@@ -34,9 +34,12 @@ additive_hp <- function(x, fixed_conc, expand = TRUE, ci = FALSE, ...){
     name.y <- comp_x[y]
     fit.y <- x[[name.y]]
     conc.y <- fixed_conc[[name.y]]
-    hp_fun(fit.y, conc = conc.y) |> 
-      mutate(proportion=est) |> 
-      select(conc, proportion)
+    lapply(conc.y, FUN = function(ci){
+      hp_fun(fit.y, conc = ci) |> 
+        mutate(proportion=est) |> 
+        select(conc, proportion)      
+    }) |> bind_rows()
+
   }) 
   names(hp_vals) <- comp_x
 
@@ -46,6 +49,7 @@ additive_hp <- function(x, fixed_conc, expand = TRUE, ci = FALSE, ...){
     additive_proportions <- 1 - apply(1-prop_vals, MARGIN = 1, prod)
     out_dat <- cbind(hc_vals, additive_proportions)    
   } else {
+
     prop_vals <- bind_cols(lapply(1:length(hp_vals), FUN = function(y){
       dat_out <- data.frame(proportion=hp_vals[[y]]$proportion)
       colnames(dat_out) <- paste(names(hp_vals)[y], "_P", sep="")

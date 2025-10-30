@@ -25,7 +25,7 @@ hp_fun <- function(x, conc, ...){
 #' @export
 hp_fun.fitdists <- function(x, conc, ...){
   ssd_hp(x, conc = conc, ...) |> 
-    mutate(est=est/100)
+    mutate(est=est, proportion = TRUE)
 }
 
 #' @noRd
