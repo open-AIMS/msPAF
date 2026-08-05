@@ -8,14 +8,18 @@ hc_fun(x, proportion, ...)
 }
 \arguments{
 \item{x}{A named list of ssd's of class "fitdists" as fitted by
-\code{\link{ssd_fit_dists}} via package \code{\link{ssdtools}}. Alternatively,
-a named list of concentration-response fits of class "bnecfit" as fitted by
-\code{\link{bnec}} via package \code{\link{bayesnec}}.}
+\code{\link[ssdtools:ssd_fit_dists]{ssdtools::ssd_fit_dists()}}. Alternatively, a named list of
+concentration-response fits of class "bnecfit" as fitted by
+\code{\link[bayesnec:bnec]{bayesnec::bnec()}}.}
 
 \item{proportion}{A numeric vector of proportion values to estimate hazard
 concentrations for. These are proportion of the community in the case of a
 fitted ssd, or effect proportions relative to the control in the case of a
 concentration-response fitted model.}
+
+\item{...}{Additional arguments passed through to the underlying method,
+ultimately to \code{\link[ssdtools:ssd_hc]{ssdtools::ssd_hc()}}, \code{\link[ssdtools:ssd_hp]{ssdtools::ssd_hp()}} or
+\code{\link[toxval:ecx]{toxval::ecx()}} depending on the class of \code{x}.}
 }
 \description{
 Extracts the hazard concentration given the proportion effected.

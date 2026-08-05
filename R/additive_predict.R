@@ -11,16 +11,16 @@
 #' 
 #' @export
 additive_predict <- function(x, proportion = 1:99/100){
-  
+
   pred_vals <- lapply(x, FUN = function(y){
-    pred <- predict_fun(y, proportion = proportion)
+    predict_fun(y, proportion = proportion)
   })
-  
+
   prop_vals <- expand.grid(lapply(pred_vals, FUN = function(y){y$proportion}))
   hc_vals <- expand.grid(lapply(pred_vals, FUN = function(y){y$est}))
   additive_proportions <- 1 - apply(1-prop_vals, MARGIN = 1, prod)
-  
-  out_dat <- cbind(hc_vals, additive_proportions)
+
+  cbind(hc_vals, additive_proportions)
 }
 
 

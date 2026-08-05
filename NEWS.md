@@ -1,0 +1,51 @@
+# msPAF 1.0.0.0
+
+## Housekeeping
+
+Functional and packaging cleanup only. No calculation was changed: the outputs of
+`hp_fun()`, `hc_fun()`, `predict_fun()`, `additive_predict()`, `additive_hp()` and
+`additive_hc()` are bit-identical to the previous commit for the `ccme_boron` /
+`ccme_cadmium` baseline.
+
+* `additive_hc()` now runs without dplyr attached. `arrange_all()` and `group_split()`
+  were called unqualified and missing from the NAMESPACE, so the function failed with
+  `could not find function "arrange_all"` in a clean session. The superseded
+  `arrange_all(.vars = cols)` (whose `.vars` argument was silently ignored) is replaced
+  by the equivalent `arrange(across(everything()))`.
+
+* `DESCRIPTION` now declares every package the NAMESPACE imports. `bayesnec`, `brms`,
+  `tibble`, `toxval` and `stats` were imported but undeclared, which was an
+  `R CMD check` ERROR.
+
+* `ssdtools` moved from `Depends` to `Imports`, and `ssddata` to `Suggests`.
+  **`library(msPAF)` no longer attaches `ssdtools`** — call `library(ssdtools)`
+  yourself if you want `ssd_fit_dists()`, `autoplot()` etc. on the search path.
+
+* `additive_predict()` and `additive_hc()` now return visibly. Both previously ended on
+  an assignment, so calling them at the console printed nothing.
+
+* `additive_hp()` loses its unused, undocumented `ci` argument.
+
+* `hp_fun()` correctly declares `@importFrom ssdtools ssd_hp` (it previously declared
+  `ssd_hc`, which it does not use).
+
+* `predict_fun.bnecfit()` no longer has the self-referential default
+  `proportion = proportion`.
+
+* `R/pedict_fun.R` renamed to `R/predict_fun.R`.
+
+* Removed `LazyData` (no `data/` directory) and `VignetteBuilder` (no `vignettes/`
+  directory); both raised `R CMD check` warnings. Re-add `VignetteBuilder: knitr` when
+  vignettes are written.
+
+* Added a `testthat` suite covering all six exported functions. Tests whose names begin
+  with `CHARACTERISATION:` deliberately lock in current behaviour that is believed to be
+  **wrong**, so that the effect of fixing it is visible. See `CLAUDE.md` section 5.
+
+## Known issues
+
+* `hp_fun.fitdists()` calls `ssdtools::ssd_hp()` without `proportion = TRUE`. ssdtools
+  deprecated that default in 2.3.1 and now returns percentages (0-100) where msPAF
+  assumes proportions (0-1). As a result `additive_hp()` returns negative values and
+  `additive_hc(fixed_conc = )` aborts with `proportion must have values between 0 and 1`.
+  Not yet fixed.

@@ -1,7 +1,7 @@
 
 <!-- README.md is generated from README.Rmd. Please edit that file -->
 
-# msPAF with ssdtools <img src="man/figures/logo.png" align="right" />
+# msPAF with ssdtools
 
 `msPAF` is an R package for predicting additive toxicity effects on
 species or communities under multiple stressors. Joint toxicity from two

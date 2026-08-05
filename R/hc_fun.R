@@ -8,10 +8,10 @@
 #' 
 #' @importFrom ssdtools ssd_hc
 #' @importFrom toxval ecx
-#' @importFrom tidyr pivot_wider
+#' @importFrom tidyr pivot_longer pivot_wider
 #' @importFrom tibble rownames_to_column
 #' @importFrom dplyr mutate
-#' 
+#'
 #' @export
 hc_fun <- function(x, proportion, ...){
   UseMethod("hc_fun")

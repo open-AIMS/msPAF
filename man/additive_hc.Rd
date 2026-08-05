@@ -15,9 +15,9 @@ additive_hc(
 }
 \arguments{
 \item{x}{A named list of ssd's of class "fitdists" as fitted by
-\code{\link{ssd_fit_dists}} via package \code{\link{ssdtools}}. Alternatively,
-a named list of concentration-response fits of class "bnecfit" as fitted by
-\code{\link{bnec}} via package \code{\link{bayesnec}}.}
+\code{\link[ssdtools:ssd_fit_dists]{ssdtools::ssd_fit_dists()}}. Alternatively, a named list of
+concentration-response fits of class "bnecfit" as fitted by
+\code{\link[bayesnec:bnec]{bayesnec::bnec()}}.}
 
 \item{proportion}{A numeric vector of proportion values to estimate hazard
 concentrations for. These are proportion of the community in the case of a

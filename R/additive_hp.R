@@ -9,11 +9,12 @@
 #'
 #' @inheritParams params
 #' 
-#' @importFrom dplyr mutate select
+#' @importFrom dplyr bind_cols bind_rows mutate select
+#' @importFrom stats na.omit
 #' @importFrom tidyr expand_grid
-#' 
+#'
 #' @export
-additive_hp <- function(x, fixed_conc, expand = TRUE, ci = FALSE, ...){
+additive_hp <- function(x, fixed_conc, expand = TRUE, ...){
   comp_x <- names(x)
 
   if(is.null(comp_x)){

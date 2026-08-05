@@ -8,13 +8,14 @@
 #' 
 #' @inheritParams params
 #' 
-#' @importFrom ssdtools ssd_hc
-#' @importFrom bayesnec bnec_newdata 
+#' @importFrom ssdtools ssd_hp
+#' @importFrom bayesnec bnec_newdata
 #' @importFrom brms posterior_epred
 #' @importFrom dplyr bind_rows filter select mutate
+#' @importFrom stats quantile
 #' @importFrom tibble rownames_to_column
-#' @importFrom tidyr pivot_longer pivot_wider
-#' 
+#' @importFrom tidyr pivot_longer pivot_wider starts_with
+#'
 #' @export
 hp_fun <- function(x, conc, ...){
   UseMethod("hp_fun")
@@ -33,8 +34,8 @@ hp_fun.fitdists <- function(x, conc, ...){
 #' @export
 hp_fun.bnecfit <- function(x, conc, type = "absolute", ...){
 
-  if(length(conc)<2) { 
-    stop("hp_fun only currently supports calculates for two or more concentratiolns")
+  if(length(conc)<2) {
+    stop("hp_fun only currently supports calculations for two or more concentrations")
     }
   
   bnec_dat <- bnec_newdata(x, resolution = 2)

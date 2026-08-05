@@ -5,9 +5,9 @@
 \title{Parameter Descriptions for msPAF Functions}
 \arguments{
 \item{x}{A named list of ssd's of class "fitdists" as fitted by
-\code{\link{ssd_fit_dists}} via package \code{\link{ssdtools}}. Alternatively,
-a named list of concentration-response fits of class "bnecfit" as fitted by
-\code{\link{bnec}} via package \code{\link{bayesnec}}.}
+\code{\link[ssdtools:ssd_fit_dists]{ssdtools::ssd_fit_dists()}}. Alternatively, a named list of
+concentration-response fits of class "bnecfit" as fitted by
+\code{\link[bayesnec:bnec]{bayesnec::bnec()}}.}
 
 \item{conc}{A names list of numeric vectors of concentrations to calculate
 the hazard proportions for.}
@@ -32,6 +32,10 @@ for additive HC estimation.}
 \item{expand}{Should fixed concentrations be expanded to include all
 combinations of values supplied, or should these be used as specific
 combinations only.}
+
+\item{...}{Additional arguments passed through to the underlying method,
+ultimately to \code{\link[ssdtools:ssd_hc]{ssdtools::ssd_hc()}}, \code{\link[ssdtools:ssd_hp]{ssdtools::ssd_hp()}} or
+\code{\link[toxval:ecx]{toxval::ecx()}} depending on the class of \code{x}.}
 }
 \description{
 Parameter Descriptions for msPAF Functions

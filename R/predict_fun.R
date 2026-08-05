@@ -19,7 +19,7 @@ predict_fun.fitdists <- function(x, proportion, ...){
 #' @noRd
 #'
 #' @export
-predict_fun.bnecfit <- function(x, proportion = proportion, ...){
-  hc_fun(x, proportion = proportion, ...) 
+predict_fun.bnecfit <- function(x, proportion, ...){
+  hc_fun(x, proportion = proportion, ...)
 }
 

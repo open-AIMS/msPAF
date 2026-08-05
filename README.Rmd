@@ -15,7 +15,7 @@ library(msPAF)
 ```
 
 
-# msPAF with ssdtools <img src="man/figures/logo.png" align="right" />
+# msPAF with ssdtools
 
 `msPAF` is an R package for predicting additive toxicity effects on species or communities under multiple stressors. Joint toxicity from two or more contaminants and/or stressors is estimated using the Independent Action (Response Addition) model, which calculates the sum of probabilistic risks when the stressors do not interact and have different modes of action (de Zwart and Posthuma 2005 Environmental Toxicology and Chemistry 24(10), 2665-2676).
 

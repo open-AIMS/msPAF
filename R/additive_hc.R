@@ -8,9 +8,10 @@
 #'
 #' @inheritParams params
 #' 
-#' @importFrom dplyr mutate select
+#' @importFrom dplyr across arrange bind_rows everything filter group_split mutate select
 #' @importFrom modelbased zero_crossings
-#' 
+#' @importFrom stats setNames weighted.mean
+#'
 #' @export
 additive_hc <- function(x, proportion = c(0.01, 0.05, 0.1, 0.2), 
                         resolution = 100, diff_error=1, 
@@ -44,7 +45,7 @@ additive_hc <- function(x, proportion = c(0.01, 0.05, 0.1, 0.2),
 
   cols <- c(names_all, "additive_proportions")
 
-  hc_vals_out <- lapply(proportion, FUN = function(p){ 
+  lapply(proportion, FUN = function(p){
     pred_vals <-   lapply(names_all, FUN = function(y){
       y_fit <- x[[y]]
 
@@ -65,11 +66,15 @@ additive_hc <- function(x, proportion = c(0.01, 0.05, 0.1, 0.2),
     additive_proportions <- 1 - apply(1-prop_vals, MARGIN = 1, prod) 
     hc_dat <- cbind(hc_vals, additive_proportions)  
     
-    tt <- hc_dat |> 
+    # arrange_all() is superseded, and its `.vars` argument was silently ignored
+    # here (arrange_all() always sorts on every column). across(everything())
+    # reproduces that exactly - verified identical on the ccme_boron/cadmium
+    # baseline - without relying on a deprecated verb.
+    tt <- hc_dat |>
           mutate(diff_vals=(additive_proportions-p)/p) |>
-          mutate(proportion=as.factor(p))|> arrange_all(.vars = cols) 
+          mutate(proportion=as.factor(p))|> arrange(across(everything()))
 
-    hc_vals_out <- lapply(names_free, FUN = function(l){
+    lapply(names_free, FUN = function(l){
         tt_l <- tt
         if(is.null(dim(tt[, setdiff(names_all, l)]))) {
           tt_l$fact_x <- as.factor(tt[, setdiff(names_all, l)])          
@@ -80,7 +85,7 @@ additive_hc <- function(x, proportion = c(0.01, 0.05, 0.1, 0.2),
         tt_list <- tt_l |> 
           group_split(fact_x)
 
-        tt_list_out <- lapply(tt_list, FUN = function(k){
+        lapply(tt_list, FUN = function(k){
           z <-which(c(diff(sign(k$diff_vals)), 0) != 0)
          
           if(length(z)==1){ #change from >0
@@ -96,9 +101,10 @@ additive_hc <- function(x, proportion = c(0.01, 0.05, 0.1, 0.2),
                }
                  k[0, cols]                    
              }          
-        }) |> 
-          na.omit() |> 
-          bind_rows()|> 
+        }) |>
+          # na.omit() was applied to the list here, which is a no-op on a list of
+          # data frames; bind_rows() already drops NULL and zero-row elements.
+          bind_rows()|>
           dplyr::filter((abs(additive_proportions-p)/p)<(diff_error/100)) |> 
           mutate(proportion = as.factor(p))          
       }) |> bind_rows()       

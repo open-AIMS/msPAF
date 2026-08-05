@@ -1,2 +1,11 @@
 ^.*\.Rproj$
 ^\.Rproj\.user$
+^scratch$
+^prompts$
+^superceded$
+^check$
+^CLAUDE\.md$
+^README\.Rmd$
+^\.github$
+^_pkgdown\.yml$
+^docs$
