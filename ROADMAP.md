@@ -1,10 +1,11 @@
 # msPAF development roadmap
 
-A plan for working through issues #1–#21, ordered by dependency and risk.
+A plan for working through the open issues, ordered by dependency and risk.
 
 Written 2026-08-05 against commit `dba3b54`, and updated 2026-12-07 when the test-gap pull
-request added the `bnecfit` tests and issues #20 and #21. If the issue list has moved on
-substantially, trust the issues over this document.
+request added the `bnecfit` tests and issues #20 and #21, and again when #1, #2, #3, #8,
+#10, #12 and #21 were fixed and #27 was filed. If the issue list has moved on substantially,
+trust the issues over this document.
 
 ---
 
@@ -17,17 +18,16 @@ A fresh session should do these four things before touching code:
    it deliberately did *not* do.
 3. **Confirm the baseline still holds:**
    ```r
-   devtools::test()      # expect 128 pass / 0 fail / 0 warn
+   devtools::test()      # expect 147 pass / 0 fail / 0 warn
    rcmdcheck::rcmdcheck(args = c("--no-manual", "--as-cran"), error_on = "never")
    # expect 0 errors, 1 warning (toxval not on CRAN - unavoidable), 0 notes
    # (a note "unable to verify current time" on some runs is an environment artefact)
    ```
    If that does not reproduce, stop and work out why before starting anything else.
 4. **Read the issue you are about to work on *and its comments*.** Several issues carry
-   follow-up comments with material that is not in the original body — notably #1 (issue
-   map and ordering), #3 (the working `fixed_prop` reference and the `mapply` merge fault),
-   #5 and #6 (the decisions and their evidence), #9 (the `manec_example` fixture),
-   #11 (acceptance criteria) and #13 (why `additive_hp()` fails on every `bnecfit` input).
+   follow-up comments with material that is not in the original body — notably #6 (the
+   decision and its evidence), #9 (the `manec_example` fixture), #11 (acceptance criteria)
+   and #13 (why `additive_hp()` fails on every `bnecfit` input).
 
 ---
 
@@ -36,27 +36,27 @@ A fresh session should do these four things before touching code:
 **What works and is trusted.** `additive_predict()` is correct — its Independent Action
 maths is verified analytically, not against stored values. `hc_fun()`, `predict_fun()` and
 the `fitdists` dispatch layer agree with ssdtools directly. `additive_hc()` works for the
-default and `fixed_prop` cases: its points satisfy Independent Action when recomputed with
-`ssd_hp(proportion = TRUE)`, and the `fixed_prop` result matches the analytic inversion.
-`hc_fun.bnecfit()` and `predict_fun.bnecfit()` are tested on `bayesnec::manec_example`.
+default, `fixed_prop` and `fixed_conc` cases: its points satisfy Independent Action when
+recomputed with `ssd_hp(proportion = TRUE)`, and the fixed results match the analytic
+inversion. `additive_hp()` returns proportions and equals Independent Action computed directly
+from `ssd_hp()`. `hc_fun.bnecfit()` and `predict_fun.bnecfit()` are tested on
+`bayesnec::manec_example`, under toxval 1.0.0.
 
 **What is broken.**
 
-- The scale bug: one root cause (#1) with two downstream symptoms (#2, #3).
+- Under toxval 2.0.0, every `bnecfit` hazard-concentration path errors (#27). The rewrite
+  needs a decision on censored ECx values.
 - `additive_hc()` internals: the dead `if()` (#4), and wrong interpolation weights that drop
   points (part of #7, which is active now and is not blocked by #4).
-- Inputs `additive_hc()` cannot handle: a target proportion above 0.909, one stressor, an
-  unnamed list (#21).
 - `additive_hp()` fails for every `bnecfit` input (#13).
 
 **What is unverified.** The binomial branch of `hp_fun.bnecfit()` (models with a trials
 column), because `manec_example` is a gaussian fit (#9).
 
-**Test suite.** 128 expectations, all passing. Fourteen tests are named
-`CHARACTERISATION:` and **deliberately assert wrong behaviour**: six for #1, eight for #7,
-#10, #12, #13 and #21. A failing `CHARACTERISATION:` test is a success signal.
-Never "fix" one by adjusting the expectation without reading its comment block — #8 is
-the checklist for retiring the six that belong to #1.
+**Test suite.** 147 expectations, all passing. Two tests are named `CHARACTERISATION:`
+and **deliberately assert wrong behaviour**, one for #7 and one for #13. A failing
+`CHARACTERISATION:` test is a success signal. Never "fix" one by adjusting the expectation
+without reading its comment block.
 
 ---
 
@@ -68,8 +68,11 @@ DECISIONS (maintainer input, no code)
   #6  bound to [0, 1], delete rounding --> decided 2026-12-07; done with #20
   #18 hazard concentrations via toxval::ecx() for bayesnec and drc -> decided 2026-12-07
 
-CRITICAL PATH (the scale bug)
-  #1 -> #2, #3 -> #8
+DONE 2026-12-07
+  #1, #2, #3, #8 (scale fix, PR #26); #10, #12 (PR #24); #21 (PR #25)
+
+TOXVAL 2.0.0
+  #27 (decision on censored ECx, then rewrite hc_fun.bnecfit) -> #16, #18
 
 additive_hc INTERNALS (all move the same golden values - do in this order)
   #4 -> #7 -> #19
@@ -77,8 +80,7 @@ additive_hc INTERNALS (all move the same golden values - do in this order)
   #7's interpolation weights are active now; only its multi-crossing half waits on #4
 
 API HYGIENE
-  #10, #12 -> #11
-  #21 (additive_hc inputs) - independent
+  #11 (unblocked)
 
 bnecfit
   #13 (additive_hp fails on every bnecfit input) - independent
@@ -88,9 +90,9 @@ TEST INFRASTRUCTURE
   #15 (ongoing harvest, feeds everything)
 
 FEATURES
-  #1 + #10 -> #16 (uncertainty)
-  #1 + #6  -> #17 (contribution)
-  toxval ecx.drc -> #18 (drc)
+  #27 -> #16 (uncertainty)
+  #17 (contribution, unblocked)
+  #27 -> #18 (drc)
 ```
 
 ---
@@ -110,46 +112,25 @@ Both decisions that blocked code were made on 2026-12-07; the evidence is on eac
   commented-out 1% rounding is deleted. Negri et al. (2020, eq. 3) defines the Independent
   Action inputs on [0, 1].
 - **#18** — hazard concentrations for every concentration-response class come from
-  `toxval::ecx()`, so `hc_fun.drc()` waits for an `ecx.drc` method in toxval.
+  `toxval::ecx()`. The review for #27 found that toxval 2.0.0 already accepts `drc` fits in
+  `ecx()`, so `hc_fun.drc()` waits only on the rewrite under #27.
 
-### Phase 1 — The scale fix (critical path)
+### Phase 1 — The scale fix (done)
 
-**Issues:** #1 → #2, #3 → #8. **Do as one PR**; they are one change plus its verification.
+#1, #2, #3 and #8 were fixed together in PR #26 (2026-12-07). `hp_fun.fitdists()` passes
+`proportion = TRUE` to `ssd_hp()`; `hp_fun()` values were divided by exactly 100 and
+`additive_hp()` values changed accordingly, while `hc_fun()`, `predict_fun()`,
+`additive_predict()` and the default `additive_hc()` were unchanged.
 
-The fix itself is one line:
+### Phase 2 — Independent corrections
 
-```r
-hp_fun.fitdists <- function(x, conc, ...){
-  ssd_hp(x, conc = conc, proportion = TRUE, ...)
-}
-```
+#10 and #12 (PR #24) and #21 (PR #25) are done. Remaining:
 
-Everything else is confirming the blast radius:
-
-- #2 (`additive_hp()` returns negatives) should resolve with no further change.
-- #3 (`additive_hc(fixed_conc = )` aborts) should start working. It has **never** worked
-  under the current dependency set, so there is no golden output — sanity-check it against
-  the `fixed_prop` path, which does work and is the reference. See the comment on #3.
-- #8 lists the six `CHARACTERISATION:` tests to retire, plus the
-  `suppress_hp_deprecation()` helper to remove.
-
-**Expect the ssdtools deprecation warning to disappear.** That is the confirmation signal.
-
-### Phase 2 — Quick independent wins
-
-Small, safe, and they unblock later work. Can be done in parallel with Phase 1 by a
-separate session.
-
-- **#12** — validate equal lengths under `expand = FALSE`. Roughly fifteen minutes; the
-  issue contains the check and the test.
-- **#10** — `additive_hp()` silently swallows unknown arguments via `...`. Small, but do
-  it **before** #11 and #16, or every new argument they add can be silently misspelled.
-- **#21** — cap the `additive_hc()` search grid below 1, and reject one-stressor and
-  unnamed inputs with a clear message (or return the single-stressor HC). Changes no stored
-  value.
 - **#13** — `additive_hp()` fails for every `bnecfit` input, because it passes `hp_fun()`
   one concentration at a time. Call `hp_fun()` once per stressor with the whole vector;
   `ssd_hp()` in ssdtools 2.7.0 accepts duplicates, so the per-value loop is no longer needed.
+- **#27** — rewrite `hc_fun.bnecfit()` for toxval 2.0.0 once the treatment of a censored ECx
+  is decided. It targets `dev` and needs `toxval (>= 2.0.0)` in DESCRIPTION.
 
 ### Phase 3 — `additive_hc()` internals
 
@@ -180,21 +161,21 @@ separate session.
 
 - **#18 (drc support)** — touches only the dispatch layer via new S3 methods, and `drc`
   fits are fast and deterministic, so it can be tested in the main suite. `hc_fun.drc()`
-  calls `toxval::ecx()`, not `drc::ED()`, so the `ecx.drc` method in
-  [open-AIMS/toxval](https://github.com/open-AIMS/toxval) comes first. `hp_fun.drc()`
-  bounds its output to [0, 1], as decided in #6.
-- **#11** — `fixed_prop` and mixed fixing in `additive_hp()`. The `fixed_prop` half is
-  unaffected by #1 and can be built immediately; only the `fixed_conc` half is blocked.
-  Extract the merge logic from `additive_hc()` into a shared helper rather than copying it.
+  calls `toxval::ecx()`, not `drc::ED()`, and reads its output with the code written under
+  #27; it must pass `seed`, because toxval bootstraps `drc` fits. `hp_fun.drc()` bounds its
+  output to [0, 1], as decided in #6.
+- **#11** — `fixed_prop` and mixed fixing in `additive_hp()`. Unblocked. Extract the merge
+  logic from `additive_hc()` into a shared helper rather than copying it.
 
 ### Phase 6 — Features
 
-- **#16 (uncertainty)** — the largest item in the backlog. Blocked by #1 and #10. The key
+- **#16 (uncertainty)** — the largest item in the backlog. Blocked by #27. The key
   design constraint is in the issue: **propagate at the draw level, do not combine the
   `lcl`/`ucl` bounds.** ssdtools exposes raw bootstrap draws via
   `ssd_hc(..., samples = TRUE)`, and `hp_fun.bnecfit()` already computes posterior draws
-  before discarding them. Start with `additive_hp()` — no grid, so it is cheapest.
-- **#17 (contribution)** — blocked by #1. The method is already
+  before discarding them. `toxval::ecx(draws = TRUE)` gives the ECx draws, with a censored
+  draw as `Inf`. Start with `additive_hp()` — no grid, so it is cheapest.
+- **#17 (contribution)** — unblocked. The method is already
   worked out in two spreadsheets, transcribed into the issue.
 
 ---
@@ -213,6 +194,7 @@ numbers independently will produce a confusing history.
 | #19 | `additive_hc()` row counts and ranges | #4, #7 |
 | #16 | adds `se`/`lcl`/`ucl` columns to all `additive_*` output | #1 |
 | #13 | `additive_hp()` on `bnecfit` — from error to output | — |
+| #27 | `bnecfit` hazard concentrations; the lowest `additive_hc()` concentrations for an `ecx4param` stressor | #16 |
 
 **`additive_hc()`'s goldens are touched by three separate issues.** Do #4 → #7 → #19 in
 sequence, in that order, and re-baseline once at the end of each rather than three times.
@@ -272,25 +254,17 @@ Two rules that follow from how this codebase fails:
   silently ignored, and removed an `na.omit()` only after confirming it was `identical()`
   to its input. Both looked obvious and both could have been wrong.
 - **State the scale at every package boundary.** Proportion-vs-percentage is the recurring
-  failure mode here — it caused #1, and #18 will meet it again in `ecx.drc`.
-  `toxval::ecx()` takes `[0, 100]`; `ssd_hp(proportion = TRUE)` returns `[0, 1]`;
-  `additive_*` requires `[0, 1]`.
+  failure mode here; it caused #1. toxval 1.0.0's `ecx()` takes `ecx_val` on `[0, 100]`,
+  and toxval 2.0.0 takes `proportion` on `[0, 1]` (#27); `ssd_hp(proportion = TRUE)`
+  returns `[0, 1]`; `additive_*` requires `[0, 1]`.
 
 ---
 
-## Suggested first session
+## Suggested next work
 
-If picking this up cold and wanting a clean, self-contained unit of work:
-
-**Best first task: #12**, then **#10**. Both are small, both are fully independent, both
-have the fix written out in the issue, and together they unblock #11. They are a good way
-to confirm the dev loop works before touching anything consequential.
-
-**Best parallel track: the `ecx.drc` method in toxval, then #18 (drc).** It exercises the
-architecture as designed and adds a third input class with fast tests.
-
-**#1 is unblocked** now that #5 is decided. It is the most important fix in the backlog,
-so use the baseline protocol under Working method.
+**#13** is the next correction: small, independent, and it makes `additive_hp()` usable on
+`bnecfit` input. **#4 then #7** follow in `additive_hc()`, using the baseline protocol under
+Working method. **#27** needs the maintainer's decision on censored ECx values before code.
 
 ---
 
@@ -298,24 +272,25 @@ so use the baseline protocol under Working method.
 
 | # | Title | Type | Blocked by | Size | Target |
 |---|---|---|---|---|---|
-| 1 | `hp_fun.fitdists()` returns percentages | bug | — | S code, L impact | dev |
-| 2 | `additive_hp()` returns negatives | bug | #1 | verify only | dev |
-| 3 | `additive_hc(fixed_conc=)` aborts | bug | #1 | verify + new tests | dev |
+| 1 | `hp_fun.fitdists()` returns percentages | bug | done (PR #26) | — | — |
+| 2 | `additive_hp()` returns negatives | bug | done (PR #26) | — | — |
+| 3 | `additive_hc(fixed_conc=)` aborts | bug | done (PR #26) | — | — |
 | 4 | Dead `if()` discards HC estimates | bug | — | S | dev |
 | 5 | Commented-out `/100` | decision | closed: delete it | — | — |
 | 6 | Bound `hp_fun.bnecfit()` to [0, 1], delete rounding | bug | done with #20 | — | — |
 | 7 | Interpolation weights; `length(z) == 1` narrowing | bug + question | narrowing half: #4 | M | dev |
-| 8 | Retire CHARACTERISATION tests | tracking | #1 | M, mechanical | dev |
+| 8 | Retire CHARACTERISATION tests | tracking | done (PR #26) | — | — |
 | 9 | `bnecfit` binomial branch untested | tests | — | S–M | dev |
-| 10 | `additive_hp()` swallows unknown args | bug | — | S | dev |
-| 11 | `fixed_prop` + mixed fixing | feature | #10, part #1 | M | predev |
-| 12 | `expand = FALSE` length validation | bug | — | XS | dev |
+| 10 | `additive_hp()` swallows unknown args | bug | done (PR #24) | — | — |
+| 11 | `fixed_prop` + mixed fixing | feature | — | M | predev |
+| 12 | `expand = FALSE` length validation | bug | done (PR #24) | — | — |
 | 13 | `hp_fun.bnecfit()` single conc; `additive_hp()` fails on `bnecfit` | bug | — | S | dev |
 | 14 | >2 stressor output hard to use | docs | #4, #19 | S–M | dev |
 | 15 | Harvest tests from `scratch/` | tracking | — | ongoing | dev |
-| 16 | Propagate uncertainty | feature | #1, #10 | **L** | predev |
-| 17 | Component contribution function | feature | #1 | M | predev |
-| 18 | drc support | feature | toxval `ecx.drc` | M | predev |
+| 16 | Propagate uncertainty | feature | #27 | **L** | predev |
+| 17 | Component contribution function | feature | — | M | predev |
+| 18 | drc support | feature | #27 | M | predev |
 | 19 | Extend curve to axes | feature | #4 | M | predev |
 | 20 | `hp_fun.bnecfit()` limits reversed | bug | done | — | — |
-| 21 | `additive_hc()` high p, one stressor, unnamed list | bug | — | S | dev |
+| 21 | `additive_hc()` high p, one stressor, unnamed list | bug | done (PR #25) | — | — |
+| 27 | `hc_fun.bnecfit()` fails under toxval 2.0.0; censored ECx | bug + decision | decision | M | dev |

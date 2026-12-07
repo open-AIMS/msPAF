@@ -265,3 +265,87 @@ below a concentration of about 1.9 to avoid the warning. 128 expectations pass (
 `Config/roxygen2/version` in `DESCRIPTION`. `NEWS.md`, `CLAUDE.md` and `ROADMAP.md` updated.
 
 ---
+
+**User:** that is merge. Let's move on to the next thing in the plan. Note that I would like you to coordinate, so where relevant allocate an an agent. If the task is relatively straightward you can use a codex agent
+
+**User (follow-up):** wait before we continue, i realised we only have main. I like to have a dev branch that is separate to main where we apply any bug fixes directly. anything that is a substantive new feature should go to a predev branch
+
+**Claude:** Created `dev` and `predev` from `main` and recorded the model in `CLAUDE.md` and
+`ROADMAP.md` (a Target column per issue: corrections to `dev`; #11, #16, #17, #18 and #19 to
+`predev`, #19 because it changes `additive_hc()` output).
+
+Allocated the next independent fixes, each in its own worktree branched from `dev`, with
+file and line ownership set to avoid overlapping edits:
+
+- Codex: #12 and #10 in `additive_hp()` (one pull request; same function). Brief specified the
+  length check, forwarding `...` to `hp_fun()` (checked first that `ssd_hp()` rejects unknown
+  arguments with "`...` must be unused"), and the "must be must be" typo. Reviewed, tests
+  rerun (130 pass), opened PR #24.
+- Codex: #21. Brief specified validation of `proportion` in (0, 1), the grid upper end
+  `p * 1.1` below 1 and `(1 + p) / 2` otherwise (so no existing result changes), the name
+  check with "x must be a named list" in `additive_hc()` and `additive_predict()`, and returning
+  `predict_fun()` for a single free stressor. Reviewed, tests rerun (138 pass; the stored
+  curves unchanged; the 0.95 curve satisfies Independent Action within 2%), opened PR #25.
+- Claude agent: #1 with #2, #3 (including the `mapply` merge fix) and #8, still running.
+
+#24 and #25 conflict only in `NEWS.md`. #13 waits for #24 (same loop in `additive_hp()`); #4
+and #7 wait for #1 and #21 (`additive_hc.R`).
+
+---
+
+**Claude (scale fix):** The Claude agent fixed #1 with #2, #3 and #8 on `fix/scale-proportions`:
+`hp_fun.fitdists()` passes `proportion = TRUE` to `ssd_hp()`; the commented `/100` in
+`additive_hc()` is deleted; `mapply()` gains `SIMPLIFY = FALSE` (equal-length `fixed_prop` and
+`fixed_conc` vectors otherwise became a matrix, and a free stressor failed with `subscript out
+of bounds`). Baseline: `hp_fun` `est` divided by exactly 100; `additive_hp` boron 1, 5 ×
+cadmium 0.1, 0.2 moved from -4.79, -38.38, -16.80, -120.05 to 0.0678, 0.2309, 0.1076, 0.2638;
+`hc_fun`, `predict_fun`, `additive_predict` and default `additive_hc` unchanged at 1e-10.
+Issue #2's expected 0.0499 was wrong: cadmium at 0.1 gives 0.0299714, not 0.0114, which I
+confirmed independently. `fixed_conc` output identical to `fixed_prop` at the equivalent
+proportions. Six CHARACTERISATION tests retired; `suppress_hp_deprecation()` removed.
+I added the README `additive_hp()` chunk (now evaluated) and removed the stale test-file header,
+rendered against a temporary library. 135 expectations pass. Opened PR #26.
+
+**User:** while i think of it, i know both toxval and bayesnec have substantial new behaviour
+regarding censored draws in ecx. You may need to launch another agent to review those code
+changes thoroughly (toxval is still being actively devoped) and open an issue. I am not sure how
+this will behave in msPAF
+
+**Claude:** Launched a Claude agent to review `ecx()` changes in toxval (1.0.0 to the current
+integration branch) and bayesnec (master 2.1.3.1 to predev 3.0.0, the D52 storage of censored
+draws as infinite values), test msPAF against those versions in a temporary library, and draft
+an issue. Running.
+
+---
+
+**User:** i have reviewed 24, 25 and 26. You can merge them. The only thing that seemed weird
+to me was the title of 25 - the actual code changes look straightforward.
+
+**Claude:** Retitled #25 to "Fix additive_hc for high target proportions and a single
+stressor, and require named lists" (the old title used the vague "Handle" and omitted
+`additive_predict()`). Merged #24, then #25 and #26 after merging `dev` into each and resolving
+`NEWS.md` and `test-additive_hp.R` (the #24 tests unwrapped from the removed
+`suppress_hp_deprecation()`). Combined suite: 147 expectations pass; two CHARACTERISATION tests
+remain (#7, #13). Closed #1, #2, #3, #8, #10, #12, #21 by hand, since closing keywords act only
+on the default branch.
+
+Censoring review (Claude agent) findings, verified by running msPAF's tests against toxval and
+bayesnec development versions in temporary libraries:
+- Under toxval 2.0.0 (`upstream/predev` 2e4c057, also `main` v2.0.0) six `bnecfit` tests error
+  with every bayesnec version: `ecx_val` is deprecated and scalar-only, and `ecx()` returns a
+  tibble with one row per proportion and direction, so `hc_fun.bnecfit()` fails.
+- toxval 1.0.0 silently dropped censored draws and, at proportions <= 0.01, 35-50% of draws
+  (reference was the median control); `ecx4param` EC0.01 is 0.544 under 1.0.0 and 0.037 under
+  2.0.0. toxval 2.0.0 reports a censored median at the boundary concentration with a warning;
+  with a candidate rewrite, `additive_hc()` returned four points at exactly the boundary.
+- bayesnec version does not change msPAF test results; bayesnec 3.0.0's `manec_example` has
+  2,400 draws (one `additive_hc()` call 50.7 s against 8.8 s).
+- toxval `predev` adds `censored` columns without a version bump, so censoring should be read
+  from `draws = TRUE`.
+Corrected the draft (overstated bayesnec claim; `...` is not passed by `additive_hc()` or
+`additive_predict()`, not a #10 matter; target branch `dev`) and filed it as #27, with a
+decision needed on what a censored ECx becomes (recommended: `Inf` with a `censored` flag,
+dropped from the `additive_hc()` grid, extrapolation not by default). Updated `CLAUDE.md` and
+`ROADMAP.md` for the merged fixes and #27.
+
+---

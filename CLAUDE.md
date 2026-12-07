@@ -26,7 +26,8 @@ additive_proportions <- 1 - apply(1 - prop_vals, MARGIN = 1, prod)
 ```
 
 `prop_vals` must be **proportions on [0, 1]**, one column per stressor. Any code path that
-lets percentages (0-100) reach this line silently produces garbage — see §5.
+lets percentages (0-100) reach this line silently produces garbage; that was the fault
+fixed under #1 (see §5).
 
 ---
 
@@ -106,7 +107,7 @@ and contains stale `bayesnec` leftovers — treat as a menu, not a script).
 
 ```r
 roxygen2::roxygenise()                                   # after any roxygen change
-devtools::test()                                         # 128 expectations, ~1 min
+devtools::test()                                         # 147 expectations, ~1 min
 devtools::install(build_vignettes = FALSE, quick = TRUE) # quick reinstall
 rmarkdown::render("README.Rmd")                          # after editing README.Rmd
 rcmdcheck::rcmdcheck(args = c("--no-manual", "--as-cran"), error_on = "never")
@@ -136,7 +137,7 @@ and re-render; never edit `README.md` by hand. Quarto still applies to all *repo
 `scratch/` is gitignored working material (`.RData`, `.xlsx`, exploratory `.R`). Never put
 package code there and never assume its contents are reproducible.
 
-**Testing:** `tests/testthat/`, one file per source file, 128 expectations. Shared fixtures
+**Testing:** `tests/testthat/`, one file per source file, 147 expectations. Shared fixtures
 live in `helper-fits.R`:
 
 * `test_fits()` memoises the `ccme_boron` / `ccme_cadmium` fits; `test_fits3()` adds
@@ -148,8 +149,7 @@ live in `helper-fits.R`:
   concentration range. Guard with `skip_if_no_bayesnec()`. Prefer the single models:
   `hc_fun()` on the model average draws at random (set a seed) and takes about 5 s a call.
 * `fake_bnecfit()` gives a bare object for `bnecfit` error paths that abort before
-  touching a model, and `suppress_hp_deprecation()` muffles the ssdtools warning
-  discussed below.
+  touching a model.
 
 Where a fix will change how many points `additive_hc()` returns, test the result against
 Independent Action recomputed with `ssd_prop()` rather than against a stored row count.
@@ -167,49 +167,22 @@ needs a fitted binomial model.
 
 ## 5. Known issues — open
 
-All open work is tracked as GitHub issues #1–#21 on
+All open work is tracked as GitHub issues on
 [open-AIMS/msPAF](https://github.com/open-AIMS/msPAF/issues). **`ROADMAP.md` at the repo
 root sequences them by dependency and risk** — read it before starting any of them, in
-particular the golden-value collision table and the two decisions that block code.
+particular the golden-value collision table.
 
-The rest of this section describes the single most important bug in detail.
+### 1. toxval 2.0.0 breaks the `bnecfit` hazard concentrations (#27)
 
-### 1. THE bug: percentages leaking into the Independent Action equation
+msPAF is tested against toxval 1.0.0. Under toxval 2.0.0 `ecx()` deprecates `ecx_val`,
+takes `proportion` on [0, 1], and returns a tibble with one row per proportion and
+direction, so `hc_fun.bnecfit()` errors and `hc_fun()`, `predict_fun()`,
+`additive_predict()` and `additive_hc()` cannot be used on a `bnecfit`. The rewrite waits on
+a decision recorded in #27: what a censored ECx (one beyond the highest concentration
+evaluated) becomes before Independent Action. Do not upgrade toxval in the user library
+to test this; install it into a temporary library.
 
-**Root cause is upstream.** ssdtools 2.3.1 deprecated `ssd_hp(proportion = FALSE)` and
-changed the return scale from percentages (0-100) to proportions (0-1). `msPAF` was never
-updated. `R/hp_fun.R` calls:
-
-```r
-ssd_hp(x, conc = conc, ...) |> mutate(est = est, proportion = TRUE)
-```
-
-`proportion = TRUE` was put inside `mutate()` instead of being passed to `ssd_hp()`, so it
-creates a dead logical column while `est` stays on the 0-100 scale. Running any
-`fitdists` path emits the ssdtools deprecation warning — that warning is the tell.
-
-Two confirmed downstream consequences:
-
-* `additive_hp()` returns large negative values, because `1 - prod(1 - p)` is fed
-  percentages:
-  ```
-  additive_hp(fits, fixed_conc = list(boron = c(1,5), cadmium = c(0.1,0.2)))
-    boron cadmium additive_proportions
-  1     1     0.1            -4.789272
-  ```
-* `additive_hc(fixed_conc = )` **errors outright** with
-  `` `proportion` must have values between 0 and 1 `` — the percentages exceed
-  `predict()`'s domain. That whole branch is currently unusable.
-
-The apparent fix is `ssd_hp(x, conc = conc, proportion = TRUE, ...)`, dropping the dead
-`mutate()`, and delete the commented-out `/100` at `R/additive_hc.R:34`. That `/100` is an
-earlier copy of the conversion, replaced when the conversion was placed in `hp_fun()`, so
-no second correction is needed (decided in #5, from the commit history).
-
-Locked in by six `CHARACTERISATION:` tests in `test-hp_fun.R`, `test-additive_hp.R` and
-`test-additive_hc.R`. Those tests are **supposed to fail** when this is fixed. The other eight
-`CHARACTERISATION:` tests lock in faults recorded in #7, #10, #12, #13 and #21;
-each names its fault in its comment.
+Two `CHARACTERISATION:` tests remain, for #7 and #13; each names its fault in its comment.
 
 ### 2. Smaller open items
 
@@ -221,7 +194,16 @@ each names its fault in its comment.
 * `man/figures/logo.png` does not exist; the `<img>` was removed from `README.Rmd`
   rather than a logo being added.
 
-### 3. Fixed in the 2026-08-05 cleanup — do not reintroduce
+### 3. Fixed — do not reintroduce
+
+`hp_fun.fitdists()` must pass `proportion = TRUE` to `ssd_hp()`. ssdtools 2.3.1 changed the
+default scale to percentages, and placing `proportion = TRUE` inside a `mutate()` instead
+left `est` on 0-100, so `additive_hp()` returned negative values and
+`additive_hc(fixed_conc = )` aborted (#1, #2, #3, fixed 2026-12-07). The ssdtools deprecation
+warning about `proportion` was the sign of it. The `mapply()` merge of `fixed_prop` and
+`fixed_conc` in `additive_hc()` needs `SIMPLIFY = FALSE` (#3).
+
+Fixed in the 2026-08-05 cleanup:
 
 NAMESPACE/DESCRIPTION mismatch (was a check ERROR); `arrange_all`/`group_split`/
 `bind_cols`/`starts_with` missing from NAMESPACE (made `additive_hc()` fail without dplyr
@@ -236,11 +218,11 @@ Note `License: GPL-2` needs **no** `LICENSE` file — R ships the standard text.
 
 ## 6. Gotchas
 
-- **Proportions vs percentages** is the recurring failure mode in this codebase, and the
-  cause of the one open bug. `toxval::ecx()` takes `ecx_val` on a **0-100** scale, so
-  `hc_fun.bnecfit()` correctly multiplies by 100 on the way in and divides by 100 on the
-  way out — that is the pattern to copy. Whenever you touch a boundary between packages,
-  state the scale in a comment.
+- **Proportions vs percentages** is the recurring failure mode in this codebase (#1).
+  toxval 1.0.0's `ecx()` takes `ecx_val` on a **0-100** scale, so `hc_fun.bnecfit()`
+  multiplies by 100 on the way in and divides by 100 on the way out. toxval 2.0.0 takes
+  `proportion` on **[0, 1]** instead, and the rewrite under #27 removes both conversions.
+  Whenever you touch a boundary between packages, state the scale in a comment.
 - Line endings are **LF** throughout, with `core.autocrlf = false` — so LF is what gets
   committed. Writing CRLF from a Windows editor produces a whole-file diff. There is no
   `.gitattributes` to enforce this.
