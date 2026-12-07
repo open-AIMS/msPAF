@@ -11,6 +11,10 @@
   1 with a warning (#6). An unknown `type` is now an error rather than being treated as
   `"relative"`.
 
+* `additive_hp()` reports each stressor and its vector length when `fixed_conc`
+  vectors have unequal lengths with `expand = FALSE` (#12). It also passes
+  `...` to `hp_fun()`, so SSD fits reject unknown arguments (#10).
+
 * `additive_hc()` validates target proportions, keeps its search grid below 1, and
   returns hazard concentrations for a single free stressor. Both `additive_hc()` and
   `additive_predict()` require all stressors to be named (#21).

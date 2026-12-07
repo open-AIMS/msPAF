@@ -18,11 +18,11 @@ additive_hp <- function(x, fixed_conc, expand = TRUE, ...){
   comp_x <- names(x)
 
   if(is.null(comp_x)){
-    stop("x must be must be a named list")
+    stop("x must be a named list")
   }
   
   if(is.null(fixed_conc)){
-    stop("fixed_conc must be must be a named list")
+    stop("fixed_conc must be a named list")
   }
   
   comp_conc <- names(fixed_conc)  
@@ -31,12 +31,20 @@ additive_hp <- function(x, fixed_conc, expand = TRUE, ...){
     stop("fixed_conc must contain values for all elements of x")
   }
 
+  if(!expand) {
+    lens <- lengths(fixed_conc[comp_x])
+    if(length(unique(lens)) > 1) {
+      stop("With expand = FALSE, all fixed_conc vectors must be the same length. Got: ",
+           paste(names(lens), lens, sep = " = ", collapse = ", "))
+    }
+  }
+
   hp_vals <- lapply(1:length(comp_x), FUN = function(y){
     name.y <- comp_x[y]
     fit.y <- x[[name.y]]
     conc.y <- fixed_conc[[name.y]]
     lapply(conc.y, FUN = function(ci){
-      hp_fun(fit.y, conc = ci) |> 
+      hp_fun(fit.y, conc = ci, ...) |>
         mutate(proportion=est) |> 
         select(conc, proportion)      
     }) |> bind_rows()
