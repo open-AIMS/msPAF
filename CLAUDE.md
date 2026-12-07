@@ -45,6 +45,10 @@ methods here and nothing else.
 | `hc_fun(x, proportion)` | `R/hc_fun.R` | proportion -> hazard conc | `ssdtools::ssd_hc()` | `toxval::ecx()` |
 | `predict_fun(x, proportion)` | `R/pedict_fun.R` | as `hc_fun`, over a grid | `ssdtools::predict()` | delegates to `hc_fun()` |
 
+Hazard concentrations for every concentration-response class come from `toxval::ecx()`:
+`hc_fun.bnecfit()` already does this, and `hc_fun.drc()` will too, not `drc::ED()`
+(decided in #18). Both classes then share `ecx()`'s definition of effect.
+
 For an SSD, "proportion" is the fraction of the **community** affected. For a
 concentration-response fit, it is the proportional effect on the **endpoint relative to
 control** — analogous to the `x` in `ECx`.
@@ -102,7 +106,7 @@ and contains stale `bayesnec` leftovers — treat as a menu, not a script).
 
 ```r
 roxygen2::roxygenise()                                   # after any roxygen change
-devtools::test()                                         # 121 expectations, ~40 s
+devtools::test()                                         # 128 expectations, ~1 min
 devtools::install(build_vignettes = FALSE, quick = TRUE) # quick reinstall
 rmarkdown::render("README.Rmd")                          # after editing README.Rmd
 rcmdcheck::rcmdcheck(args = c("--no-manual", "--as-cran"), error_on = "never")
@@ -122,7 +126,7 @@ and re-render; never edit `README.md` by hand. Quarto still applies to all *repo
 `scratch/` is gitignored working material (`.RData`, `.xlsx`, exploratory `.R`). Never put
 package code there and never assume its contents are reproducible.
 
-**Testing:** `tests/testthat/`, one file per source file, 121 expectations. Shared fixtures
+**Testing:** `tests/testthat/`, one file per source file, 128 expectations. Shared fixtures
 live in `helper-fits.R`:
 
 * `test_fits()` memoises the `ccme_boron` / `ccme_cadmium` fits; `test_fits3()` adds
@@ -188,13 +192,13 @@ Two confirmed downstream consequences:
   `predict()`'s domain. That whole branch is currently unusable.
 
 The apparent fix is `ssd_hp(x, conc = conc, proportion = TRUE, ...)`, dropping the dead
-`mutate()`. Before doing that, check `R/additive_hc.R:34` — it has a commented-out `/100`
-suggesting someone previously compensated for the scale somewhere else. Verify no second
-correction is now double-counting.
+`mutate()`, and delete the commented-out `/100` at `R/additive_hc.R:34`. That `/100` is an
+earlier copy of the conversion, replaced when the conversion was placed in `hp_fun()`, so
+no second correction is needed (decided in #5, from the commit history).
 
 Locked in by six `CHARACTERISATION:` tests in `test-hp_fun.R`, `test-additive_hp.R` and
-`test-additive_hc.R`. Those tests are **supposed to fail** when this is fixed. The other ten
-`CHARACTERISATION:` tests lock in faults recorded in #6, #7, #10, #12, #13, #20 and #21;
+`test-additive_hc.R`. Those tests are **supposed to fail** when this is fixed. The other eight
+`CHARACTERISATION:` tests lock in faults recorded in #7, #10, #12, #13 and #21;
 each names its fault in its comment.
 
 ### 2. Smaller open items
@@ -236,5 +240,8 @@ Note `License: GPL-2` needs **no** `LICENSE` file — R ships the standard text.
   `fixed_prop`/`fixed_conc` matching in `additive_hc()`.
 - The `bnecfit` branch of `hp_fun()` requires `length(conc) >= 2`. `additive_hp()` passes
   it one concentration at a time, so `additive_hp()` fails for every `bnecfit` input (#13).
-- `hp_fun.bnecfit()` maps the response through a decreasing transform, so a quantile of the
-  response becomes the opposite quantile of the proportion affected (#20).
+- `hp_fun.bnecfit()` maps the response through a decreasing transform, so the 2.5%
+  quantile of the response is the *upper* limit of the proportion; the labels are swapped
+  on purpose. Its output is bounded to [0, 1], with a warning only when the median response
+  is below zero under `type = "absolute"` (#6). Tests on the gaussian `nec4param` example
+  stay below a concentration of about 1.9 unless they test that warning.

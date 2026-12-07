@@ -5,7 +5,27 @@
 #' a toxicant. In the case of an SSD, this returns the proportion of the 
 #' community effected. In the case of concentration-response fit, this returns
 #' the proportional effect on the endpoint, relative to control.
-#' 
+#'
+#' For a concentration-response fit of class `bnecfit`, the proportion affected
+#' is `1 - response / control` with `type = "absolute"` (the default), or
+#' `1 - (response - minimum) / (control - minimum)` with `type = "relative"`.
+#' The control is the median predicted response at the lowest observed
+#' concentration, and the minimum is that at the highest. This is the scale
+#' `toxval::ecx()` uses by default, so `hp_fun()` and [hc_fun()] share one
+#' definition of effect.
+#'
+#' Proportions are bounded to \[0, 1\], the range the Independent Action
+#' equation requires (Negri et al. 2020). A value below 0, from a response
+#' above the control as under hormesis, is set to 0. A value above 1 is set to
+#' 1; under `type = "absolute"` a median above 1 means the predicted response
+#' is below zero, and a warning is given.
+#'
+#' @references
+#' Negri, A.P., Smith, R.A., King, O., Frangos, J., Warne, M.St.J. and
+#' Uthicke, S. (2020). Adjusting tropical marine water quality guideline values
+#' for elevated ocean temperatures. *Environmental Science & Technology*,
+#' 54(2), 1102-1110. \doi{10.1021/acs.est.9b05961}
+#'
 #' @inheritParams params
 #' 
 #' @importFrom ssdtools ssd_hp
@@ -37,7 +57,8 @@ hp_fun.bnecfit <- function(x, conc, type = "absolute", ...){
   if(length(conc)<2) {
     stop("hp_fun only currently supports calculations for two or more concentrations")
     }
-  
+  type <- match.arg(type, c("absolute", "relative"))
+
   bnec_dat <- bnec_newdata(x, resolution = 2)
   var_names <- colnames(bnec_dat)
   if(length(var_names)==2){
@@ -56,8 +77,10 @@ hp_fun.bnecfit <- function(x, conc, type = "absolute", ...){
   pred_vars <- apply(posterior_epred(object = x, newdata = new_dat,
                                re_formula = NA), 
                      MARGIN = 2, FUN = quantile, probs = c(0.025, 0.5, 0.975))
-  rownames(pred_vars_limits) <- c("lcl", "est", "ucl")  
-  rownames(pred_vars) <- c("lcl", "est", "ucl")
+  rownames(pred_vars_limits) <- c("lcl", "est", "ucl")
+  # The proportion affected falls as the response rises, so the 2.5% quantile
+  # of the response gives the upper limit of the proportion.
+  rownames(pred_vars) <- c("ucl", "est", "lcl")
   
   pred_dat <- pred_vars |>  
     data.frame() |>
@@ -85,13 +108,24 @@ hp_fun.bnecfit <- function(x, conc, type = "absolute", ...){
   if(type == "absolute") { min_val <- 0 } 
   
   dif_val <- control_val-min_val
-  pred_dat |> 
-    select(estimate, value, conc) |> 
-    mutate(proportion=(1-(value - min_val)/dif_val)) |> 
-    #mutate(proportion = round(proportion, 2)) |> # round to nearest 1% 
-    mutate(proportion=ifelse(proportion<0, 0, proportion)) |> # deal with values outside control and hormesis
-    select(estimate, proportion, conc) |>  
-    pivot_wider(names_from = estimate, values_from = proportion)
+  out <- pred_dat |>
+    select(estimate, value, conc) |>
+    mutate(proportion=(1-(value - min_val)/dif_val)) |>
+    select(estimate, proportion, conc) |>
+    pivot_wider(names_from = estimate, values_from = proportion) |>
+    select(conc, lcl, est, ucl)
 
+  n_below_zero <- sum(out$est > 1)
+  if(type == "absolute" && n_below_zero > 0) {
+    warning("The median predicted response is below zero at ", n_below_zero,
+            " concentration(s), giving a proportion affected above 1; set to 1. ",
+            "A model whose response cannot fall below zero may suit these data better.",
+            call. = FALSE)
+  }
+
+  # additive_*() apply 1 - prod(1 - p), which needs p on [0, 1].
+  bounds <- c("lcl", "est", "ucl")
+  out[bounds] <- lapply(out[bounds], function(p) pmin(pmax(p, 0), 1))
+  out
 }
 

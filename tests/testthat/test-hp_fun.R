@@ -75,13 +75,24 @@ test_that("hp_fun.bnecfit rejects fewer than two concentrations", {
   )
 })
 
+test_that("hp_fun.bnecfit rejects an unknown type", {
+  expect_error(
+    hp_fun(fake_bnecfit(), conc = c(1, 2), type = "linear"),
+    "should be one of"
+  )
+})
+
+# Above a concentration of about 1.9 the median response of the gaussian
+# nec4param example is below zero, which triggers a warning under
+# type = "absolute". Tests that do not exercise that keep below it.
+
 test_that("hp_fun.bnecfit returns one row per concentration", {
   skip_if_no_bayesnec()
-  out <- hp_fun(bnec_fits()$nec, conc = c(0.5, 1, 2))
+  out <- hp_fun(bnec_fits()$nec, conc = c(0.5, 1, 1.5))
 
   expect_s3_class(out, "data.frame")
-  expect_setequal(names(out), c("conc", "lcl", "est", "ucl"))
-  expect_equal(out$conc, c(0.5, 1, 2))
+  expect_equal(names(out), c("conc", "lcl", "est", "ucl"))
+  expect_equal(out$conc, c(0.5, 1, 1.5))
 })
 
 test_that("hp_fun.bnecfit dispatches on a model-averaged bayesmanecfit", {
@@ -89,14 +100,14 @@ test_that("hp_fun.bnecfit dispatches on a model-averaged bayesmanecfit", {
   out <- hp_fun(bnec_fits()$manec, conc = c(0.5, 1))
 
   expect_equal(nrow(out), 2L)
-  expect_setequal(names(out), c("conc", "lcl", "est", "ucl"))
+  expect_equal(names(out), c("conc", "lcl", "est", "ucl"))
 })
 
 test_that("hp_fun.bnecfit is 0 at the lowest observed concentration", {
   # The control response is the posterior median at the lowest concentration
   # in the data, so the effect there is zero by construction.
   skip_if_no_bayesnec()
-  out <- hp_fun(bnec_fits()$nec, conc = bnec_fits()$x_range)
+  out <- hp_fun(bnec_fits()$nec, conc = c(bnec_fits()$x_range[1], 1))
 
   expect_equal(out$est[1], 0, tolerance = 1e-12)
 })
@@ -110,7 +121,7 @@ test_that("hp_fun.bnecfit with type = 'relative' spans 0 to 1 over the observed 
 
 test_that("hp_fun.bnecfit is non-decreasing in concentration", {
   skip_if_no_bayesnec()
-  out <- hp_fun(bnec_fits()$nec, conc = seq(0.1, 3, length = 8))
+  out <- hp_fun(bnec_fits()$nec, conc = seq(0.1, 1.7, length = 8))
 
   expect_false(is.unsorted(out$est))
 })
@@ -126,22 +137,42 @@ test_that("hp_fun.bnecfit inverts hc_fun.bnecfit", {
   expect_equal(out$est, p, tolerance = 0.02)
 })
 
-test_that("CHARACTERISATION: hp_fun.bnecfit labels its limits in reverse", {
-  # UNDESIRABLE. Response quantiles are labelled lcl/est/ucl and then passed
-  # through a decreasing transform, so lcl ends up above est. Expect
-  # lcl <= est <= ucl once the labels are swapped.
+test_that("hp_fun.bnecfit limits bracket the estimate", {
   skip_if_no_bayesnec()
-  out <- hp_fun(bnec_fits()$nec, conc = c(0.5, 1, 2))
+  out <- hp_fun(bnec_fits()$nec, conc = c(1.5, 1.6, 1.7))
 
-  expect_true(all(out$lcl > out$est))
-  expect_true(all(out$est >= out$ucl))
+  expect_true(all(out$lcl <= out$est & out$est <= out$ucl))
+  expect_true(all(out$lcl < out$ucl))
 })
 
-test_that("CHARACTERISATION: hp_fun.bnecfit returns proportions above 1", {
-  # UNDESIRABLE, pending a ruling on how to bound the proportion. The gaussian
-  # example predicts responses below zero, and only values below 0 are clamped.
+test_that("hp_fun.bnecfit sets proportions below 0 to 0 without a warning", {
+  # Below the NEC the upper quantile of the response exceeds the control, so
+  # the lower limit of the proportion is negative before it is bounded.
   skip_if_no_bayesnec()
-  out <- hp_fun(bnec_fits()$nec, conc = c(1, 2))
+  expect_no_warning(out <- hp_fun(bnec_fits()$nec, conc = c(0.5, 1)))
 
-  expect_gt(out$est[2], 1)
+  expect_equal(out$lcl, c(0, 0))
+})
+
+test_that("hp_fun.bnecfit sets proportions above 1 to 1 with a warning", {
+  # The gaussian example predicts a median response below zero at conc 2.
+  skip_if_no_bayesnec()
+  expect_warning(
+    out <- hp_fun(bnec_fits()$nec, conc = c(1, 2)),
+    "below zero at 1 concentration"
+  )
+
+  expect_equal(out$est[2], 1)
+  expect_true(all(c(out$lcl, out$est, out$ucl) >= 0 & c(out$lcl, out$est, out$ucl) <= 1))
+})
+
+test_that("hp_fun.bnecfit bounds type = 'relative' to [0, 1] without a warning", {
+  # On the relative scale the upper limit passes 1 at the highest observed
+  # concentration by construction, which is not a sign of a poor model.
+  skip_if_no_bayesnec()
+  expect_no_warning(
+    out <- hp_fun(bnec_fits()$nec, conc = bnec_fits()$x_range, type = "relative")
+  )
+
+  expect_equal(out$ucl[2], 1)
 })

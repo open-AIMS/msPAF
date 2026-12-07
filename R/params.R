@@ -33,6 +33,6 @@ NULL
 # Declared here so R CMD check does not report them as undefined globals; there
 # is no runtime effect.
 globalVariables(c(
-  "additive_proportions", "conc", "est", "estimate", "fact_x", "proportion",
-  "value"
+  "additive_proportions", "conc", "est", "estimate", "fact_x", "lcl",
+  "proportion", "ucl", "value"
 ))
