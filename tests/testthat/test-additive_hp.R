@@ -1,9 +1,4 @@
 # additive_hp(): additive proportion affected at given concentrations
-#
-# NOTE: the CHARACTERISATION tests below lock in output that is KNOWN TO BE
-# WRONG (see CLAUDE.md section 5, item 1). additive_hp() inherits the
-# percentage-scale bug from hp_fun.fitdists() and currently returns large
-# negative "proportions". They exist so the fix has a visible before/after.
 
 test_that("additive_hp errors when x is not a named list", {
   skip_if_no_ssddata()
