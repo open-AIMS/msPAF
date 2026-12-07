@@ -11,6 +11,9 @@
 #' 
 #' @export
 additive_predict <- function(x, proportion = 1:99/100){
+  if(is.null(names(x)) || anyNA(names(x)) || any(names(x) == "")){
+    stop("x must be a named list")
+  }
 
   pred_vals <- lapply(x, FUN = function(y){
     predict_fun(y, proportion = proportion)
