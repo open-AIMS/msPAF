@@ -69,8 +69,9 @@ speed; `diff_error` (percent) is the tolerance for accepting a grid point as a v
 
 ## 3. Dependencies
 
-Installed and working as of 2026-08-05 (Windows R 4.5.1): ssdtools 2.4.0, ssddata 1.0.0,
-bayesnec 2.1.3.1, brms 2.23.0, toxval 1.0.0, modelbased 0.13.0.
+Installed and working as of 2026-12-07 (Windows R 4.5.1): ssdtools 2.7.0, ssddata 2.0.0.9000,
+bayesnec 2.1.3.1, brms 2.23.0, toxval 1.0.0, modelbased 0.13.0. The stored test values were
+unchanged by the move from ssdtools 2.4.0 and ssddata 1.0.0.
 
 `toxval` and `bayesnec` are open-AIMS packages, not on CRAN — install from GitHub. This
 is why `R CMD check --as-cran` always emits one unavoidable WARNING
@@ -83,7 +84,8 @@ CRAN; treat that warning as expected.
 function used in `R/` must have an explicit `@importFrom` tag; nothing is on the search
 path for free any more.
 
-The `bnecfit` paths need `cmdstanr`:
+Fitting a new `bnecfit` model needs `cmdstanr`. Predicting from a fitted one does not, so
+the tests run without Stan (see Testing below):
 ```r
 require(cmdstanr); set_cmdstan_path("C:/cmdstan"); options(brms.backend = "cmdstanr")
 ```
@@ -100,15 +102,15 @@ and contains stale `bayesnec` leftovers — treat as a menu, not a script).
 
 ```r
 roxygen2::roxygenise()                                   # after any roxygen change
-devtools::test()                                         # 72 tests, ~1 min
+devtools::test()                                         # 121 expectations, ~40 s
 devtools::install(build_vignettes = FALSE, quick = TRUE) # quick reinstall
 rmarkdown::render("README.Rmd")                          # after editing README.Rmd
 rcmdcheck::rcmdcheck(args = c("--no-manual", "--as-cran"), error_on = "never")
 ```
 
-Baseline as of 2026-08-05: **0 errors, 1 warning, 1 note**. The warning is the
-unavoidable `toxval` one above; the note is "unable to verify current time", an
-environment artefact. Anything else is a regression you introduced.
+Baseline as of 2026-12-07: **0 errors, 1 warning, 0 notes**. The warning is the
+unavoidable `toxval` one above. A note "unable to verify current time" appears on some
+runs and is an environment artefact. Anything else is a regression you introduced.
 
 `error_on = "warning"` is not usable here because of the `toxval` warning — check the
 output rather than relying on the exit status.
@@ -120,23 +122,43 @@ and re-render; never edit `README.md` by hand. Quarto still applies to all *repo
 `scratch/` is gitignored working material (`.RData`, `.xlsx`, exploratory `.R`). Never put
 package code there and never assume its contents are reproducible.
 
-**Testing:** `tests/testthat/`, one file per source file, 72 tests. Shared fixtures live
-in `helper-fits.R`: `test_fits()` memoises the `ccme_boron` / `ccme_cadmium` fits,
-`fake_bnecfit()` gives a bare object for `bnecfit` error paths that abort before touching
-a model, and `suppress_hp_deprecation()` muffles the ssdtools warning discussed below.
-Guard every test that needs data with `skip_if_no_ssddata()`.
+**Testing:** `tests/testthat/`, one file per source file, 121 expectations. Shared fixtures
+live in `helper-fits.R`:
+
+* `test_fits()` memoises the `ccme_boron` / `ccme_cadmium` fits; `test_fits3()` adds
+  `ccme_chloride`. Guard these tests with `skip_if_no_ssddata()`.
+* `ssd_prop()` is `ssd_hp(proportion = TRUE)`, for checking results independently of
+  `hp_fun()`.
+* `bnec_fits()` memoises `bayesnec::manec_example` (a fitted `bayesmanecfit` shipped with
+  bayesnec), its `nec4param` and `ecx4param` models from `pull_out()`, and the observed
+  concentration range. Guard with `skip_if_no_bayesnec()`. Prefer the single models:
+  `hc_fun()` on the model average draws at random (set a seed) and takes about 5 s a call.
+* `fake_bnecfit()` gives a bare object for `bnecfit` error paths that abort before
+  touching a model, and `suppress_hp_deprecation()` muffles the ssdtools warning
+  discussed below.
+
+Where a fix will change how many points `additive_hc()` returns, test the result against
+Independent Action recomputed with `ssd_prop()` rather than against a stored row count.
 
 Tests named **`CHARACTERISATION:`** deliberately assert behaviour we believe is WRONG, so
 that fixing it produces a visible, deliberate test failure rather than silence. Each one
 carries a comment saying what it should become. Do not "fix" a failing CHARACTERISATION
 test by adjusting the expectation without reading that comment — the failure is the point.
 
-`bnecfit` paths need Stan and are slow; keep any real ones in `tests/local/` (not yet
-created).
+`manec_example` is a gaussian fit, so the binomial branch of `hp_fun.bnecfit()` (a trials
+column, `length(var_names) == 2`) is the one `bnecfit` path still untested. Covering it
+needs a fitted binomial model.
 
 ---
 
 ## 5. Known issues — open
+
+All open work is tracked as GitHub issues #1–#21 on
+[open-AIMS/msPAF](https://github.com/open-AIMS/msPAF/issues). **`ROADMAP.md` at the repo
+root sequences them by dependency and risk** — read it before starting any of them, in
+particular the golden-value collision table and the two decisions that block code.
+
+The rest of this section describes the single most important bug in detail.
 
 ### 1. THE bug: percentages leaking into the Independent Action equation
 
@@ -166,12 +188,14 @@ Two confirmed downstream consequences:
   `predict()`'s domain. That whole branch is currently unusable.
 
 The apparent fix is `ssd_hp(x, conc = conc, proportion = TRUE, ...)`, dropping the dead
-`mutate()`. Before doing that, check `R/additive_hc.R:33` — it has a commented-out `/100`
+`mutate()`. Before doing that, check `R/additive_hc.R:34` — it has a commented-out `/100`
 suggesting someone previously compensated for the scale somewhere else. Verify no second
 correction is now double-counting.
 
-Locked in by the `CHARACTERISATION:` tests in `test-hp_fun.R`, `test-additive_hp.R` and
-`test-additive_hc.R`. Those tests are **supposed to fail** when this is fixed.
+Locked in by six `CHARACTERISATION:` tests in `test-hp_fun.R`, `test-additive_hp.R` and
+`test-additive_hc.R`. Those tests are **supposed to fail** when this is fixed. The other ten
+`CHARACTERISATION:` tests lock in faults recorded in #6, #7, #10, #12, #13, #20 and #21;
+each names its fault in its comment.
 
 ### 2. Smaller open items
 
@@ -180,9 +204,6 @@ Locked in by the `CHARACTERISATION:` tests in `test-hp_fun.R`, `test-additive_hp
 * No `.github/` workflows and no `_pkgdown.yml`. `URL:` now points at the GitHub repo
   because the pkgdown site 404s; point it back at
   `https://open-aims.github.io/msPAF/` once the site is built.
-* No `tests/local/` for the Stan-backed `bnecfit` paths, so those methods are only
-  covered by their error branches. `hc_fun.bnecfit()`, `hp_fun.bnecfit()` and
-  `predict_fun.bnecfit()` have never been exercised by an automated test.
 * `man/figures/logo.png` does not exist; the `<img>` was removed from `README.Rmd`
   rather than a logo being added.
 
@@ -213,4 +234,7 @@ Note `License: GPL-2` needs **no** `LICENSE` file — R ships the standard text.
   the history (commit 91e8a50). Check before reintroducing deduplication.
 - `x` must always be a **named** list — names become the output column names and drive the
   `fixed_prop`/`fixed_conc` matching in `additive_hc()`.
-- The `bnecfit` branch of `hp_fun()` requires `length(conc) >= 2`.
+- The `bnecfit` branch of `hp_fun()` requires `length(conc) >= 2`. `additive_hp()` passes
+  it one concentration at a time, so `additive_hp()` fails for every `bnecfit` input (#13).
+- `hp_fun.bnecfit()` maps the response through a decreasing transform, so a quantile of the
+  response becomes the opposite quantile of the proportion affected (#20).
