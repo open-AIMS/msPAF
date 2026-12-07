@@ -102,26 +102,36 @@ test_that("additive_hp keeps duplicate concentrations", {
   expect_equal(out$additive_proportions[1], out$additive_proportions[2])
 })
 
-test_that("CHARACTERISATION: additive_hp accepts unknown arguments", {
-  # UNDESIRABLE. A misspelt argument disappears into `...`. Expect an error
-  # naming the argument.
+test_that("additive_hp rejects unknown arguments for SSD fits", {
   skip_if_no_ssddata()
-  expect_no_error(suppress_hp_deprecation(additive_hp(test_fits(),
-    fixed_conc = list(boron = 1, cadmium = 0.1), not_an_argument = 3
-  )))
+  expect_error(
+    suppress_hp_deprecation(additive_hp(test_fits(),
+      fixed_conc = list(boron = 1, cadmium = 0.1), not_an_argument = 3
+    )),
+    "must be unused"
+  )
 })
 
-test_that("CHARACTERISATION: additive_hp(expand = FALSE) gives a recycling error for unequal lengths", {
-  # UNDESIRABLE. The error comes from dplyr and does not name fixed_conc.
-  # Expect a message saying the vectors must have equal lengths.
+test_that("additive_hp reports unequal lengths when expand = FALSE", {
   skip_if_no_ssddata()
   expect_error(
     suppress_hp_deprecation(additive_hp(test_fits(),
       fixed_conc = list(boron = c(1, 5, 10), cadmium = c(0.1, 0.2)),
       expand = FALSE
     )),
-    "recycle"
+    "same length.*boron = 3, cadmium = 2"
   )
+})
+
+test_that("additive_hp crosses unequal lengths when expand = TRUE", {
+  skip_if_no_ssddata()
+  out <- suppress_hp_deprecation(additive_hp(test_fits(),
+    fixed_conc = list(boron = c(1, 5, 10), cadmium = c(0.1, 0.2)),
+    expand = TRUE
+  ))
+
+  expect_equal(out$boron, c(1, 5, 10, 1, 5, 10))
+  expect_equal(out$cadmium, c(0.1, 0.1, 0.1, 0.2, 0.2, 0.2))
 })
 
 test_that("CHARACTERISATION: additive_hp errors on bnecfit inputs", {
