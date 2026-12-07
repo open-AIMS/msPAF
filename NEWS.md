@@ -28,6 +28,10 @@
   them into a matrix, and the function failed with `subscript out of bounds` whenever a
   stressor was left free (#1, #2, #3).
 
+* `additive_hp()` now supports `bnecfit` inputs by predicting once per stressor.
+  `hp_fun()` accepts a single concentration and retains input order and duplicates
+  for both fit types (#13).
+
 * `additive_hc()` now places each point on a co-dependence curve by linear interpolation
   between the two grid rows that bracket the target. The previous weights placed every
   point two thirds to three quarters of the way to the second row, and the `diff_error`
@@ -81,10 +85,3 @@ Functional and packaging cleanup only. No calculation was changed: the outputs o
 * Added a `testthat` suite covering all six exported functions. Tests whose names begin
   with `CHARACTERISATION:` deliberately lock in current behaviour that is believed to be
   **wrong**, so that the effect of fixing it is visible. See `CLAUDE.md` section 5.
-
-## Known issues
-
-* `additive_hc()` errors for a target proportion above about 0.909 or for a single
-  stressor, and returns an empty tibble for an unnamed list (#21).
-
-* `additive_hp()` fails for every `bnecfit` input (#13).

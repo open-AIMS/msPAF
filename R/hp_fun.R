@@ -5,6 +5,8 @@
 #' a toxicant. In the case of an SSD, this returns the proportion of the 
 #' community effected. In the case of concentration-response fit, this returns
 #' the proportional effect on the endpoint, relative to control.
+#' The result has one row per input concentration, in input order, including
+#' duplicates.
 #'
 #' For a concentration-response fit of class `bnecfit`, the proportion affected
 #' is `1 - response / control` with `type = "absolute"` (the default), or
@@ -55,9 +57,6 @@ hp_fun.fitdists <- function(x, conc, ...){
 #' @export
 hp_fun.bnecfit <- function(x, conc, type = "absolute", ...){
 
-  if(length(conc)<2) {
-    stop("hp_fun only currently supports calculations for two or more concentrations")
-    }
   type <- match.arg(type, c("absolute", "relative"))
 
   bnec_dat <- bnec_newdata(x, resolution = 2)
@@ -75,13 +74,20 @@ hp_fun.bnecfit <- function(x, conc, type = "absolute", ...){
   pred_vars_limits <- apply(posterior_epred(object = x, newdata = new_dat_limits,
                                      re_formula = NA), 
                      MARGIN = 2, FUN = quantile, probs = c(0.025, 0.5, 0.975))
-  pred_vars <- apply(posterior_epred(object = x, newdata = new_dat,
-                               re_formula = NA), 
+  # posterior_epred() on a bayesmanecfit returns a malformed matrix for a
+  # one-row newdata, so predict two copies and keep the first column.
+  prediction_dat <- new_dat
+  if(nrow(new_dat) == 1 && inherits(x, "bayesmanecfit")) {
+    prediction_dat <- new_dat[c(1L, 1L), , drop = FALSE]
+  }
+  pred_draws <- posterior_epred(object = x, newdata = prediction_dat, re_formula = NA)
+  pred_vars <- apply(pred_draws[, seq_len(nrow(new_dat)), drop = FALSE],
                      MARGIN = 2, FUN = quantile, probs = c(0.025, 0.5, 0.975))
   rownames(pred_vars_limits) <- c("lcl", "est", "ucl")
   # The proportion affected falls as the response rises, so the 2.5% quantile
   # of the response gives the upper limit of the proportion.
   rownames(pred_vars) <- c("ucl", "est", "lcl")
+  colnames(pred_vars) <- paste0("X", seq_len(nrow(new_dat)))
   
   pred_dat <- pred_vars |>  
     data.frame() |>
@@ -109,10 +115,10 @@ hp_fun.bnecfit <- function(x, conc, type = "absolute", ...){
   if(type == "absolute") { min_val <- 0 } 
   
   dif_val <- control_val-min_val
+  # Widen by input position so repeated concentrations retain separate rows.
   out <- pred_dat |>
-    select(estimate, value, conc) |>
     mutate(proportion=(1-(value - min_val)/dif_val)) |>
-    select(estimate, proportion, conc) |>
+    select(names, estimate, proportion, conc) |>
     pivot_wider(names_from = estimate, values_from = proportion) |>
     select(conc, lcl, est, ucl)
 
