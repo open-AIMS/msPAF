@@ -123,11 +123,14 @@ additive_hc <- function(x, proportion = c(0.01, 0.05, 0.1, 0.2),
                       MARGIN=2, FUN = weighted.mean, w=weights.z)                
               
              } else {
-               if(min(k$diff_vals)<(diff_error/100)){
-                 k[which.min(k$diff_vals), cols]                 
+               # Take the grid point closest to the target on either side;
+               # the signed minimum picks the point furthest below it.
+               if(min(abs(k$diff_vals))<(diff_error/100)){
+                 k[which.min(abs(k$diff_vals)), cols]
+               } else {
+                 k[0, cols]
                }
-                 k[0, cols]                    
-             }          
+             }
         }) |>
           # na.omit() was applied to the list here, which is a no-op on a list of
           # data frames; bind_rows() already drops NULL and zero-row elements.
