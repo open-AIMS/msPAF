@@ -222,6 +222,15 @@ Note that #1 does **not** move `additive_hc()`'s default output — that path ne
 
 ---
 
+## Branches
+
+Corrections go to `dev` and features to `predev`, as set out in `CLAUDE.md` (the Workflow
+section). The Target column of the quick-reference table gives the branch for each issue.
+#19 changes the output of `additive_hc()`, so it is treated as a feature and goes to
+`predev`, after #4 and #7 have been merged into `dev` and `dev` into `predev`.
+
+---
+
 ## Working method
 
 The housekeeping pass established that no calculation changed by capturing a baseline
@@ -287,26 +296,26 @@ so use the baseline protocol under Working method.
 
 ## Issue quick reference
 
-| # | Title | Type | Blocked by | Size |
-|---|---|---|---|---|
-| 1 | `hp_fun.fitdists()` returns percentages | bug | — | S code, L impact |
-| 2 | `additive_hp()` returns negatives | bug | #1 | verify only |
-| 3 | `additive_hc(fixed_conc=)` aborts | bug | #1 | verify + new tests |
-| 4 | Dead `if()` discards HC estimates | bug | — | S |
-| 5 | Commented-out `/100` | decision | closed: delete it | — |
-| 6 | Bound `hp_fun.bnecfit()` to [0, 1], delete rounding | bug | done with #20 | — |
-| 7 | Interpolation weights; `length(z) == 1` narrowing | bug + question | narrowing half: #4 | M |
-| 8 | Retire CHARACTERISATION tests | tracking | #1 | M, mechanical |
-| 9 | `bnecfit` binomial branch untested | tests | — | S–M |
-| 10 | `additive_hp()` swallows unknown args | bug | — | S |
-| 11 | `fixed_prop` + mixed fixing | feature | #10, part #1 | M |
-| 12 | `expand = FALSE` length validation | bug | — | XS |
-| 13 | `hp_fun.bnecfit()` single conc; `additive_hp()` fails on `bnecfit` | bug | — | S |
-| 14 | >2 stressor output hard to use | docs | #4, #19 | S–M |
-| 15 | Harvest tests from `scratch/` | tracking | — | ongoing |
-| 16 | Propagate uncertainty | feature | #1, #10 | **L** |
-| 17 | Component contribution function | feature | #1 | M |
-| 18 | drc support | feature | toxval `ecx.drc` | M |
-| 19 | Extend curve to axes | feature | #4 | M |
-| 20 | `hp_fun.bnecfit()` limits reversed | bug | done | — |
-| 21 | `additive_hc()` high p, one stressor, unnamed list | bug | — | S |
+| # | Title | Type | Blocked by | Size | Target |
+|---|---|---|---|---|---|
+| 1 | `hp_fun.fitdists()` returns percentages | bug | — | S code, L impact | dev |
+| 2 | `additive_hp()` returns negatives | bug | #1 | verify only | dev |
+| 3 | `additive_hc(fixed_conc=)` aborts | bug | #1 | verify + new tests | dev |
+| 4 | Dead `if()` discards HC estimates | bug | — | S | dev |
+| 5 | Commented-out `/100` | decision | closed: delete it | — | — |
+| 6 | Bound `hp_fun.bnecfit()` to [0, 1], delete rounding | bug | done with #20 | — | — |
+| 7 | Interpolation weights; `length(z) == 1` narrowing | bug + question | narrowing half: #4 | M | dev |
+| 8 | Retire CHARACTERISATION tests | tracking | #1 | M, mechanical | dev |
+| 9 | `bnecfit` binomial branch untested | tests | — | S–M | dev |
+| 10 | `additive_hp()` swallows unknown args | bug | — | S | dev |
+| 11 | `fixed_prop` + mixed fixing | feature | #10, part #1 | M | predev |
+| 12 | `expand = FALSE` length validation | bug | — | XS | dev |
+| 13 | `hp_fun.bnecfit()` single conc; `additive_hp()` fails on `bnecfit` | bug | — | S | dev |
+| 14 | >2 stressor output hard to use | docs | #4, #19 | S–M | dev |
+| 15 | Harvest tests from `scratch/` | tracking | — | ongoing | dev |
+| 16 | Propagate uncertainty | feature | #1, #10 | **L** | predev |
+| 17 | Component contribution function | feature | #1 | M | predev |
+| 18 | drc support | feature | toxval `ecx.drc` | M | predev |
+| 19 | Extend curve to axes | feature | #4 | M | predev |
+| 20 | `hp_fun.bnecfit()` limits reversed | bug | done | — | — |
+| 21 | `additive_hc()` high p, one stressor, unnamed list | bug | — | S | dev |

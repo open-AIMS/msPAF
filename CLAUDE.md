@@ -119,6 +119,16 @@ runs and is an environment artefact. Anything else is a regression you introduce
 `error_on = "warning"` is not usable here because of the `toxval` warning — check the
 output rather than relying on the exit status.
 
+**Branches.** `main` holds the released package and changes only when `dev` is merged
+into it at a release. `dev` is the integration branch for corrections: a pull request that
+fixes a defect, adds or repairs tests, or corrects documentation targets `dev`. `predev` is
+branched from `dev` and takes substantive new features, such as uncertainty propagation,
+the contribution function or `drc` support; a feature pull request targets `predev`. Merge
+`dev` into `predev` after each fix lands, so that features are built on corrected code, and
+merge `predev` into `dev` when a set of features is ready. Branch new work from the branch
+its pull request will target, after `git fetch origin dev` (or `predev`); this replaces the
+global instruction to fetch `main`.
+
 **README exception to the global no-Rmd rule:** `README.md` is generated from
 `README.Rmd` (`output: github_document`) — the standard R package idiom. Edit the `.Rmd`
 and re-render; never edit `README.md` by hand. Quarto still applies to all *reporting*.
