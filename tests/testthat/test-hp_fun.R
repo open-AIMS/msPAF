@@ -74,3 +74,74 @@ test_that("hp_fun.bnecfit rejects fewer than two concentrations", {
     "two or more concentrations"
   )
 })
+
+test_that("hp_fun.bnecfit returns one row per concentration", {
+  skip_if_no_bayesnec()
+  out <- hp_fun(bnec_fits()$nec, conc = c(0.5, 1, 2))
+
+  expect_s3_class(out, "data.frame")
+  expect_setequal(names(out), c("conc", "lcl", "est", "ucl"))
+  expect_equal(out$conc, c(0.5, 1, 2))
+})
+
+test_that("hp_fun.bnecfit dispatches on a model-averaged bayesmanecfit", {
+  skip_if_no_bayesnec()
+  out <- hp_fun(bnec_fits()$manec, conc = c(0.5, 1))
+
+  expect_equal(nrow(out), 2L)
+  expect_setequal(names(out), c("conc", "lcl", "est", "ucl"))
+})
+
+test_that("hp_fun.bnecfit is 0 at the lowest observed concentration", {
+  # The control response is the posterior median at the lowest concentration
+  # in the data, so the effect there is zero by construction.
+  skip_if_no_bayesnec()
+  out <- hp_fun(bnec_fits()$nec, conc = bnec_fits()$x_range)
+
+  expect_equal(out$est[1], 0, tolerance = 1e-12)
+})
+
+test_that("hp_fun.bnecfit with type = 'relative' spans 0 to 1 over the observed range", {
+  skip_if_no_bayesnec()
+  out <- hp_fun(bnec_fits()$nec, conc = bnec_fits()$x_range, type = "relative")
+
+  expect_equal(out$est, c(0, 1), tolerance = 1e-12)
+})
+
+test_that("hp_fun.bnecfit is non-decreasing in concentration", {
+  skip_if_no_bayesnec()
+  out <- hp_fun(bnec_fits()$nec, conc = seq(0.1, 3, length = 8))
+
+  expect_false(is.unsorted(out$est))
+})
+
+test_that("hp_fun.bnecfit inverts hc_fun.bnecfit", {
+  # hc_fun() goes through toxval::ecx() on a 0-100 scale and hp_fun() through
+  # posterior_epred() on [0, 1]; agreement checks both scale conversions.
+  skip_if_no_bayesnec()
+  p <- c(0.1, 0.25, 0.5)
+  conc <- hc_fun(bnec_fits()$nec, proportion = p)$est
+  out <- hp_fun(bnec_fits()$nec, conc = conc)
+
+  expect_equal(out$est, p, tolerance = 0.02)
+})
+
+test_that("CHARACTERISATION: hp_fun.bnecfit labels its limits in reverse", {
+  # UNDESIRABLE. Response quantiles are labelled lcl/est/ucl and then passed
+  # through a decreasing transform, so lcl ends up above est. Expect
+  # lcl <= est <= ucl once the labels are swapped.
+  skip_if_no_bayesnec()
+  out <- hp_fun(bnec_fits()$nec, conc = c(0.5, 1, 2))
+
+  expect_true(all(out$lcl > out$est))
+  expect_true(all(out$est >= out$ucl))
+})
+
+test_that("CHARACTERISATION: hp_fun.bnecfit returns proportions above 1", {
+  # UNDESIRABLE, pending a ruling on how to bound the proportion. The gaussian
+  # example predicts responses below zero, and only values below 0 are clamped.
+  skip_if_no_bayesnec()
+  out <- hp_fun(bnec_fits()$nec, conc = c(1, 2))
+
+  expect_gt(out$est[2], 1)
+})

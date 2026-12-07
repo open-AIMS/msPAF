@@ -23,6 +23,43 @@ test_fits <- function() {
   .mspaf_test_cache$fits
 }
 
+test_fits3 <- function() {
+  if (is.null(.mspaf_test_cache$fits3)) {
+    .mspaf_test_cache$fits3 <- c(
+      test_fits(),
+      chloride = list(ssdtools::ssd_fit_dists(ssddata::ccme_chloride))
+    )
+  }
+  .mspaf_test_cache$fits3
+}
+
+# Proportion affected on [0, 1], computed with ssdtools directly so that a check
+# does not depend on hp_fun().
+ssd_prop <- function(fit, conc) {
+  ssdtools::ssd_hp(fit, conc = conc, proportion = TRUE)$est
+}
+
+# bayesnec ships manec_example, a fitted bayesmanecfit (gaussian, nec4param and
+# ecx4param), so the bnecfit methods run without Stan. ecx() on the model
+# average draws at random; the single models pulled out of it do not.
+skip_if_no_bayesnec <- function() {
+  skip_if_not_installed("bayesnec")
+  skip_if_not_installed("brms")
+}
+
+bnec_fits <- function() {
+  if (is.null(.mspaf_test_cache$bnec)) {
+    ex <- bayesnec::manec_example
+    .mspaf_test_cache$bnec <- list(
+      manec = ex,
+      nec = suppressMessages(bayesnec::pull_out(ex, model = "nec4param")),
+      ecx = suppressMessages(bayesnec::pull_out(ex, model = "ecx4param")),
+      x_range = range(ex$mod_fits[[1]]$fit$data$x)
+    )
+  }
+  .mspaf_test_cache$bnec
+}
+
 # A minimal object that dispatches to the bnecfit methods without needing Stan.
 # Only usable for tests that fail before any model is touched.
 fake_bnecfit <- function() structure(list(), class = "bnecfit")

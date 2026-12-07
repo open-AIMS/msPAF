@@ -3,8 +3,8 @@
 # For two or more stressors these are co-dependence CURVES, not points, so the
 # tests assert shape and tolerance rather than a single expected value.
 #
-# NOTE: the CHARACTERISATION test at the bottom locks in an outright failure of
-# the fixed_conc branch (CLAUDE.md section 5, item 1).
+# NOTE: the CHARACTERISATION tests at the bottom lock in behaviour believed to
+# be wrong. Each says what it should assert once the fault is fixed.
 
 test_that("additive_hc returns the expected columns and proportion levels", {
   skip_if_no_ssddata()
@@ -64,6 +64,73 @@ test_that("additive_hc trades off along the co-dependence curve", {
   expect_lt(stats::cor(out$boron, out$cadmium), 0)
 })
 
+test_that("additive_hc points satisfy Independent Action at the returned concentrations", {
+  # Recomputes the joint proportion from the returned concentrations, so this
+  # stays valid when fixes change how many points the curve has.
+  skip_if_no_ssddata()
+  fits <- test_fits()
+  out <- additive_hc(fits, proportion = c(0.05, 0.1), resolution = 50)
+
+  target <- as.numeric(as.character(out$proportion))
+  joint <- 1 - (1 - ssd_prop(fits$boron, out$boron)) *
+    (1 - ssd_prop(fits$cadmium, out$cadmium))
+
+  expect_true(all(abs(joint - target) / target < 0.01))
+})
+
+test_that("additive_hc curve ends at the single-stressor hazard concentrations", {
+  # At each end of the curve the other stressor is at the bottom of its grid
+  # (proportion 0.0001), so the free one is close to its own HCp.
+  skip_if_no_ssddata()
+  fits <- test_fits()
+  out <- additive_hc(fits, proportion = 0.05, resolution = 50)
+
+  expect_equal(max(out$boron), ssdtools::ssd_hc(fits$boron, proportion = 0.05)$est,
+    tolerance = 0.01
+  )
+  expect_equal(max(out$cadmium), ssdtools::ssd_hc(fits$cadmium, proportion = 0.05)$est,
+    tolerance = 0.01
+  )
+})
+
+test_that("additive_hc with fixed_prop inverts Independent Action for the free stressor", {
+  # With boron fixed at q, cadmium must affect 1 - (1 - p) / (1 - q) for the
+  # joint effect to equal p.
+  skip_if_no_ssddata()
+  fits <- test_fits()
+  p <- 0.05
+  q <- c(0.01, 0.02)
+  out <- additive_hc(fits, proportion = p, resolution = 100, fixed_prop = list(boron = q))
+
+  expect_equal(nrow(out), 2L)
+  expect_equal(out$boron, ssdtools::ssd_hc(fits$boron, proportion = q)$est,
+    tolerance = 1e-8
+  )
+  expect_equal(out$cadmium,
+    ssdtools::ssd_hc(fits$cadmium, proportion = 1 - (1 - p) / (1 - q))$est,
+    tolerance = 0.01
+  )
+  expect_equal(out$additive_proportions, rep(p, 2), tolerance = 0.01)
+})
+
+test_that("additive_hc handles three stressors", {
+  skip_if_no_ssddata()
+  fits <- test_fits3()
+  out <- additive_hc(fits, proportion = 0.05, resolution = 30)
+
+  expect_equal(names(out),
+    c("boron", "cadmium", "chloride", "additive_proportions", "proportion")
+  )
+  expect_gt(nrow(out), 0L)
+
+  joint <- 1 - (1 - ssd_prop(fits$boron, out$boron)) *
+    (1 - ssd_prop(fits$cadmium, out$cadmium)) *
+    (1 - ssd_prop(fits$chloride, out$chloride))
+  # diff_error (1%) is applied to the interpolated proportion, not to this
+  # recomputed one; allow for interpolation error on the coarse grid.
+  expect_true(all(abs(joint - 0.05) / 0.05 < 0.02))
+})
+
 test_that("additive_hc errors when a fixed name is not present in x", {
   skip_if_no_ssddata()
   expect_error(
@@ -95,4 +162,45 @@ test_that("CHARACTERISATION: additive_hc(fixed_conc = ) errors", {
     ),
     "between 0 and 1"
   )
+})
+
+test_that("CHARACTERISATION: additive_hc returns no rows on a coarse grid", {
+  # UNDESIRABLE. The interpolation weights c(zc/2, zc/2 + 1) put every point
+  # two thirds to three quarters of the way to the second grid row, and the
+  # diff_error filter then drops them all. With linear weights
+  # c(2 - zc, zc - 1) this returns 36 rows; assert that instead.
+  skip_if_no_ssddata()
+  out <- additive_hc(test_fits(), proportion = 0.05, resolution = 20)
+
+  expect_equal(nrow(out), 0L)
+})
+
+test_that("CHARACTERISATION: additive_hc errors for a target proportion above 1/1.1", {
+  # UNDESIRABLE. The search grid runs to proportion * 1.1, which passes 1.
+  # Expect a curve once the grid is capped below 1.
+  skip_if_no_ssddata()
+  expect_error(
+    additive_hc(test_fits(), proportion = 0.95, resolution = 20),
+    "between 0 and 1"
+  )
+  expect_gt(nrow(additive_hc(test_fits(), proportion = 0.9, resolution = 20)), 0L)
+})
+
+test_that("CHARACTERISATION: additive_hc errors with a single stressor", {
+  # UNDESIRABLE. The grouping step selects zero columns. Expect either the
+  # single-stressor HC or an error that names the cause.
+  skip_if_no_ssddata()
+  expect_error(
+    additive_hc(test_fits()["boron"], proportion = 0.05, resolution = 50),
+    "replacement has 0 rows"
+  )
+})
+
+test_that("CHARACTERISATION: additive_hc returns an empty tibble for an unnamed list", {
+  # UNDESIRABLE. Expect an error saying x must be a named list, as
+  # additive_hp() gives.
+  skip_if_no_ssddata()
+  out <- additive_hc(unname(test_fits()), proportion = 0.05, resolution = 20)
+
+  expect_equal(dim(out), c(0L, 0L))
 })
