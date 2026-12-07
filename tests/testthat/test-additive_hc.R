@@ -113,6 +113,52 @@ test_that("additive_hc with fixed_prop inverts Independent Action for the free s
   expect_equal(out$additive_proportions, rep(p, 2), tolerance = 0.01)
 })
 
+test_that("additive_hc with fixed_conc matches fixed_prop at the same proportions", {
+  # Fixing boron at a concentration must give the same curve as fixing it at
+  # the proportion ssd_hp() returns for that concentration.
+  skip_if_no_ssddata()
+  fits <- test_fits()
+  conc <- c(0.5, 1)
+  by_conc <- additive_hc(fits, proportion = 0.05, resolution = 100,
+    fixed_conc = list(boron = conc)
+  )
+  by_prop <- additive_hc(fits, proportion = 0.05, resolution = 100,
+    fixed_prop = list(boron = ssd_prop(fits$boron, conc))
+  )
+
+  expect_s3_class(by_conc, "tbl_df")
+  expect_equal(names(by_conc), c("boron", "cadmium", "additive_proportions", "proportion"))
+  expect_equal(nrow(by_conc), 2L)
+  expect_equal(by_conc$boron, conc, tolerance = 1e-6)
+  expect_equal(by_conc, by_prop, tolerance = 1e-10)
+})
+
+test_that("additive_hc combines fixed_prop and fixed_conc vectors of equal length", {
+  # Boron is fixed by proportion and cadmium by concentration, two values
+  # each, so chloride is solved for at all four combinations.
+  skip_if_no_ssddata()
+  fits <- test_fits3()
+  p <- 0.1
+  q_boron <- c(0.01, 0.02)
+  conc_cadmium <- c(0.05, 0.1)
+  out <- additive_hc(fits, proportion = p, resolution = 100,
+    fixed_prop = list(boron = q_boron),
+    fixed_conc = list(cadmium = conc_cadmium)
+  )
+
+  expect_equal(nrow(out), 4L)
+  expect_equal(sort(ssd_prop(fits$boron, out$boron)), rep(q_boron, each = 2),
+    tolerance = 1e-6
+  )
+  expect_equal(sort(out$cadmium), rep(conc_cadmium, each = 2), tolerance = 1e-6)
+  q_chloride <- 1 - (1 - p) / ((1 - ssd_prop(fits$boron, out$boron)) *
+    (1 - ssd_prop(fits$cadmium, out$cadmium)))
+  expect_equal(out$chloride,
+    ssdtools::ssd_hc(fits$chloride, proportion = q_chloride)$est,
+    tolerance = 0.01
+  )
+})
+
 test_that("additive_hc handles three stressors", {
   skip_if_no_ssddata()
   fits <- test_fits3()
@@ -143,24 +189,6 @@ test_that("additive_hc returns visibly", {
   skip_if_no_ssddata()
   expect_true(
     withVisible(additive_hc(test_fits(), proportion = 0.05, resolution = 20))$visible
-  )
-})
-
-test_that("CHARACTERISATION: additive_hc(fixed_conc = ) errors", {
-  # UNDESIRABLE. The fixed_conc branch calls hp_fun() and feeds the result
-  # straight back in as a proportion. Because hp_fun.fitdists() returns
-  # percentages, the values exceed predict()'s [0, 1] domain and the function
-  # aborts. This branch is currently unusable; expect it to start working when
-  # item 1 is fixed.
-  skip_if_no_ssddata()
-  expect_error(
-    suppress_hp_deprecation(
-      additive_hc(test_fits(),
-        proportion = 0.05, resolution = 50,
-        fixed_conc = list(boron = c(1, 5))
-      )
-    ),
-    "between 0 and 1"
   )
 })
 

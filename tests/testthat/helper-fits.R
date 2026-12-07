@@ -63,11 +63,3 @@ bnec_fits <- function() {
 # A minimal object that dispatches to the bnecfit methods without needing Stan.
 # Only usable for tests that fail before any model is touched.
 fake_bnecfit <- function() structure(list(), class = "bnecfit")
-
-# hp_fun.fitdists() calls ssd_hp() without proportion = TRUE, which ssdtools
-# deprecated in 2.3.1. That warning is asserted once, explicitly, in
-# test-hp_fun.R so the root cause is documented; everywhere else it is muffled
-# to keep test output readable. Once the call is fixed these wrappers become
-# harmless no-ops and the explicit assertion fails, flagging the tests for
-# review.
-suppress_hp_deprecation <- function(expr) suppressWarnings(expr)
