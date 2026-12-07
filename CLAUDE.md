@@ -45,6 +45,10 @@ methods here and nothing else.
 | `hc_fun(x, proportion)` | `R/hc_fun.R` | proportion -> hazard conc | `ssdtools::ssd_hc()` | `toxval::ecx()` |
 | `predict_fun(x, proportion)` | `R/pedict_fun.R` | as `hc_fun`, over a grid | `ssdtools::predict()` | delegates to `hc_fun()` |
 
+Hazard concentrations for every concentration-response class come from `toxval::ecx()`:
+`hc_fun.bnecfit()` already does this, and `hc_fun.drc()` will too, not `drc::ED()`
+(decided in #18). Both classes then share `ecx()`'s definition of effect.
+
 For an SSD, "proportion" is the fraction of the **community** affected. For a
 concentration-response fit, it is the proportional effect on the **endpoint relative to
 control** — analogous to the `x` in `ECx`.
@@ -188,9 +192,9 @@ Two confirmed downstream consequences:
   `predict()`'s domain. That whole branch is currently unusable.
 
 The apparent fix is `ssd_hp(x, conc = conc, proportion = TRUE, ...)`, dropping the dead
-`mutate()`. Before doing that, check `R/additive_hc.R:34` — it has a commented-out `/100`
-suggesting someone previously compensated for the scale somewhere else. Verify no second
-correction is now double-counting.
+`mutate()`, and delete the commented-out `/100` at `R/additive_hc.R:34`. That `/100` is an
+earlier copy of the conversion, replaced when the conversion was placed in `hp_fun()`, so
+no second correction is needed (decided in #5, from the commit history).
 
 Locked in by six `CHARACTERISATION:` tests in `test-hp_fun.R`, `test-additive_hp.R` and
 `test-additive_hc.R`. Those tests are **supposed to fail** when this is fixed. The other ten

@@ -148,3 +148,78 @@ Committed the tests and the documents separately on `tests/fill-gaps` and opened
 request.
 
 ---
+
+**User:** Ok i am happy ewith that. merge it. DO we have a plant to tackel the open issues?
+
+**Claude:** Merged #22. Pointed to `ROADMAP.md` as the plan. Traced the history of the
+commented-out `/100` (#5) to settle whether fixing #1 would correct the scale twice:
+
+- Before 2025-04-01 the call sites divided by 100 themselves:
+  `ssd_hp(...)$est/100` in `additive_hc()` and `mutate(proportion = est/100)` in
+  `additive_hp()`.
+- `05ee2d1` (2025-04-01) routed both through the new `hp_fun()` generic, moved the division
+  into `hp_fun.fitdists()` (`mutate(est = est/100)`), and commented out the call-site `/100`.
+- `91e8a50` replaced `mutate(est = est/100)` with `mutate(est = est, proportion = TRUE)`,
+  intending to pass `proportion = TRUE` to `ssd_hp()` for ssdtools 2.3.1. This removed the
+  only remaining conversion, which is #1.
+
+The commented `/100` is therefore an earlier copy of the conversion that was replaced, not a
+correction that was switched off. Passing `proportion = TRUE` to `ssd_hp()` converts the
+scale once, and the commented `/100` should be deleted. Proposed this as the answer to #5,
+pending RF's confirmation. The rounding and the clamp in `hp_fun.bnecfit()` (#6) were added
+in the same commit with no recorded reason, so history does not settle #6.
+
+---
+
+**User:** I agree with your assessment on #5. For #6, Negri et al. 2020 is now in the references folder. The only other resource i have is the amterial in scratch. Review that. But otherwise, I agree delete the rounding. We should probably keep the clamping to 0-1. WOuld it be hard to unravel that later?
+
+**Claude:** Posted the #5 decision with the commit history and closed #5. Reviewed the sources for #6:
+
+- Negri et al. 2020 (eq. 3) defines the inputs to the Independent Action equation as PAFs
+  "scaled from 0 (0% of species in the community affected) to 1 (100% ...)". The paper uses
+  SSDs only (Burr III, Burrlioz 2.0) and says nothing on concentration-response curves,
+  hormesis or rounding.
+- `scratch/`: the only rounding is `round(additive_proportions, 3)` for display in
+  `scratch.R`. `contribution of each to msPAF_negative.xlsx` takes PAFs of -0.2, 0.1, 0.1
+  through the product and records 0.028 against an expected 0, so the sheet shows that
+  Independent Action is not defined for negative inputs. `Text_drafts.docx` defines the
+  single-species fraction as the effect relative to control, analogous to the x in ECx.
+  `pz_mdea.R` and `scratch.R` evaluate `bnecfit` fits at concentrations near zero, where the
+  lower clamp applies.
+- `toxval::ecx()` defaults to `type = "absolute"`, `hormesis_def = "control"`: the effect
+  scale runs from the control response (100% response, 0 effect) to zero response (100%
+  effect). `hp_fun.bnecfit()` uses the same scale by default, so bounding its output to
+  [0, 1] matches the range `hc_fun()` can return.
+
+On whether the clamp is hard to undo later: the code is one line in one method, SSDs cannot
+leave [0, 1], and clamping is monotone, so clamping the quantiles equals clamping each
+posterior draw and then taking quantiles; it does not constrain the draw-level design of #16.
+What would be hard to undo is the method, not the code: allowing negative proportions needs
+a combination rule other than Independent Action, and neither the paper nor the scratch
+material offers one. Recommended keeping [0, 1], deleting the rounding, documenting the bound
+in `hp_fun()`, and warning when a value above 1 is bounded. Awaiting RF's confirmation before
+recording the decision on #6.
+
+---
+
+**User:** I'll agree with your recommendation. ye rename negri. And while i remember, we will be using the toxval implementation of extracting ecx for both the bayesnec and drc methods.
+
+**Claude:** Recorded three decisions:
+
+- #6: `hp_fun.bnecfit()` bounds proportions to [0, 1]; values below 0 are set to 0 without
+  a warning, values above 1 are set to 1 with a warning; the 1% rounding is deleted; the
+  bound is documented in `hp_fun()`. Posted with the evidence (Negri et al. 2020 eq. 3, the
+  negative-PAF spreadsheet, `toxval::ecx()` defaults) and the reversibility analysis.
+  Retitled as a bug, to be implemented with #20.
+- #18: `hc_fun()` for every concentration-response class uses `toxval::ecx()`; `hc_fun.drc()`
+  does not call `drc::ED()` directly, so toxval's `ecx.drc` method is a prerequisite.
+- Both recorded in `CLAUDE.md` (architecture section; #1 fix now says delete the commented
+  `/100`) and `ROADMAP.md` (Phase 0 rewritten as decided; #1 unblocked; #20 with #6 as one
+  pull request; #18 behind toxval `ecx.drc`; quick-reference table), on branch
+  `fix/hp-fun-bnecfit`.
+
+Renamed `references/Negri_etal2020.pdf` to `negri2020.pdf` (no text file under
+`C:/Rworking` referred to the old name) and added the `negri2020` entry to
+`references.bib`.
+
+---
