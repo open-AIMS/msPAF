@@ -1,3 +1,16 @@
+# msPAF (development version)
+
+## Bug fixes
+
+* `hp_fun()` on a `bnecfit` now returns `lcl` below `ucl`. The two were reversed, because
+  the proportion affected falls as the response rises (#20).
+
+* `hp_fun()` on a `bnecfit` now bounds proportions to [0, 1], the range the Independent
+  Action equation requires. Values below 0 (hormesis) were already set to 0; values above
+  1, which a gaussian fit gives where the predicted response is below zero, are now set to
+  1 with a warning (#6). An unknown `type` is now an error rather than being treated as
+  `"relative"`.
+
 # msPAF 1.0.0.0
 
 ## Housekeeping
@@ -57,6 +70,4 @@ Functional and packaging cleanup only. No calculation was changed: the outputs o
 * `additive_hc()` errors for a target proportion above about 0.909 or for a single
   stressor, and returns an empty tibble for an unnamed list (#21).
 
-* `hp_fun()` on a `bnecfit` returns `lcl` and `ucl` reversed (#20), and can return a
-  proportion above 1 for a gaussian fit (#6). `additive_hp()` fails for every `bnecfit`
-  input (#13).
+* `additive_hp()` fails for every `bnecfit` input (#13).

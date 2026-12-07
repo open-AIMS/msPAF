@@ -223,3 +223,45 @@ Renamed `references/Negri_etal2020.pdf` to `negri2020.pdf` (no text file under
 `references.bib`.
 
 ---
+
+**User:** yes go ahead
+
+**Claude:** Implemented #20 and #6 in `hp_fun.bnecfit()` on branch `fix/hp-fun-bnecfit`:
+
+```r
+type <- match.arg(type, c("absolute", "relative"))
+...
+# The proportion affected falls as the response rises, so the 2.5% quantile
+# of the response gives the upper limit of the proportion.
+rownames(pred_vars) <- c("ucl", "est", "lcl")
+...
+out <- pred_dat |> ... |> pivot_wider(...) |> select(conc, lcl, est, ucl)
+n_below_zero <- sum(out$est > 1)
+if(type == "absolute" && n_below_zero > 0) warning(...)
+out[bounds] <- lapply(out[bounds], function(p) pmin(pmax(p, 0), 1))
+```
+
+The commented-out rounding and the old lower-only clamp were removed. Implementation choices,
+within the #6 decision: the warning fires only when the median (`est`) exceeds 1 under
+`type = "absolute"`, because there that means a median response below zero; a limit above 1,
+or any value above 1 under `type = "relative"` (where the upper limit passes 1 at the highest
+observed concentration by construction), is bounded without a warning. `type` is now
+validated with `match.arg()`, which accepts partial matches; an unknown value previously fell
+through to the relative scale. The help page documents both scales, the bound and the
+warning, and cites Negri et al. (2020).
+
+Baseline comparison (`all.equal`, tolerance 1e-10) before and after: all `fitdists` outputs,
+`hc_fun()` and `additive_predict()` on `bnecfit` unchanged; `hp_fun()` on `nec4param` and
+`ecx4param` changed only by the swapped limits and the bound (each `est` already inside
+[0, 1] unchanged).
+
+Tests: the two `CHARACTERISATION:` tests for #20 and #6 replaced by tests that the limits
+bracket the estimate, that values below 0 are set to 0 without a warning, that values above
+1 are set to 1 with a warning naming the count, that `type = "relative"` is bounded without a
+warning, and that an unknown `type` errors. Absolute-scale tests on the gaussian example kept
+below a concentration of about 1.9 to avoid the warning. 128 expectations pass (about 60 s);
+14 `CHARACTERISATION:` tests remain. `R CMD check --as-cran`: 0 errors, 1 warning (toxval),
+1 note (clock artefact). roxygen 8.0.0 replaced `RoxygenNote` with
+`Config/roxygen2/version` in `DESCRIPTION`. `NEWS.md`, `CLAUDE.md` and `ROADMAP.md` updated.
+
+---

@@ -17,7 +17,7 @@ A fresh session should do these four things before touching code:
    it deliberately did *not* do.
 3. **Confirm the baseline still holds:**
    ```r
-   devtools::test()      # expect 121 pass / 0 fail / 0 warn
+   devtools::test()      # expect 128 pass / 0 fail / 0 warn
    rcmdcheck::rcmdcheck(args = c("--no-manual", "--as-cran"), error_on = "never")
    # expect 0 errors, 1 warning (toxval not on CRAN - unavoidable), 0 notes
    # (a note "unable to verify current time" on some runs is an environment artefact)
@@ -47,16 +47,14 @@ default and `fixed_prop` cases: its points satisfy Independent Action when recom
   points (part of #7, which is active now and is not blocked by #4).
 - Inputs `additive_hc()` cannot handle: a target proportion above 0.909, one stressor, an
   unnamed list (#21).
-- `hp_fun.bnecfit()` returns its confidence limits reversed (#20) and can return
-  proportions above 1 (#6).
 - `additive_hp()` fails for every `bnecfit` input (#13).
 
 **What is unverified.** The binomial branch of `hp_fun.bnecfit()` (models with a trials
 column), because `manec_example` is a gaussian fit (#9).
 
-**Test suite.** 121 expectations, all passing; line coverage 97.7%. Sixteen tests are named
-`CHARACTERISATION:` and **deliberately assert wrong behaviour**: six for #1, ten for #6,
-#7, #10, #12, #13, #20 and #21. A failing `CHARACTERISATION:` test is a success signal.
+**Test suite.** 128 expectations, all passing. Fourteen tests are named
+`CHARACTERISATION:` and **deliberately assert wrong behaviour**: six for #1, eight for #7,
+#10, #12, #13 and #21. A failing `CHARACTERISATION:` test is a success signal.
 Never "fix" one by adjusting the expectation without reading its comment block — #8 is
 the checklist for retiring the six that belong to #1.
 
@@ -67,7 +65,7 @@ the checklist for retiring the six that belong to #1.
 ```
 DECISIONS (maintainer input, no code)
   #5  commented /100 -------------------> decided 2026-12-07, closed: delete it
-  #6  bound to [0, 1], delete rounding --> decided 2026-12-07; implement with #20
+  #6  bound to [0, 1], delete rounding --> decided 2026-12-07; done with #20
   #18 hazard concentrations via toxval::ecx() for bayesnec and drc -> decided 2026-12-07
 
 CRITICAL PATH (the scale bug)
@@ -83,7 +81,6 @@ API HYGIENE
   #21 (additive_hc inputs) - independent
 
 bnecfit
-  #20 (reversed limits) - independent, before #16
   #13 (additive_hp fails on every bnecfit input) - independent
   #9 binomial branch only (rest done with bayesnec::manec_example)
 
@@ -147,9 +144,6 @@ separate session.
   issue contains the check and the test.
 - **#10** — `additive_hp()` silently swallows unknown arguments via `...`. Small, but do
   it **before** #11 and #16, or every new argument they add can be silently misspelled.
-- **#20** with **#6** — swap the `lcl`/`ucl` labels in `hp_fun.bnecfit()`, bound its
-  output to [0, 1], and delete the rounding. One pull request, since all three change the
-  same lines; do it before #16, which builds on those columns.
 - **#21** — cap the `additive_hc()` search grid below 1, and reject one-stressor and
   unnamed inputs with a clear message (or return the single-stressor HC). Changes no stored
   value.
@@ -195,12 +189,12 @@ separate session.
 
 ### Phase 6 — Features
 
-- **#16 (uncertainty)** — the largest item in the backlog. Blocked by #1, #10 and #20. The key
+- **#16 (uncertainty)** — the largest item in the backlog. Blocked by #1 and #10. The key
   design constraint is in the issue: **propagate at the draw level, do not combine the
   `lcl`/`ucl` bounds.** ssdtools exposes raw bootstrap draws via
   `ssd_hc(..., samples = TRUE)`, and `hp_fun.bnecfit()` already computes posterior draws
   before discarding them. Start with `additive_hp()` — no grid, so it is cheapest.
-- **#17 (contribution)** — blocked by #1 and by implementing #6. The method is already
+- **#17 (contribution)** — blocked by #1. The method is already
   worked out in two spreadsheets, transcribed into the issue.
 
 ---
@@ -217,8 +211,7 @@ numbers independently will produce a confusing history.
 | #4 | `additive_hc()` row counts and ranges | #7, #19 |
 | #7 | `additive_hc()` row counts (interpolation weights add rows on every grid) | #4, #19 |
 | #19 | `additive_hc()` row counts and ranges | #4, #7 |
-| #16 | adds `se`/`lcl`/`ucl` columns to all `additive_*` output | #1, #20 |
-| #20 / #6 | `hp_fun.bnecfit()` `lcl`/`ucl`, and values above 1 | #16 |
+| #16 | adds `se`/`lcl`/`ucl` columns to all `additive_*` output | #1 |
 | #13 | `additive_hp()` on `bnecfit` — from error to output | — |
 
 **`additive_hc()`'s goldens are touched by three separate issues.** Do #4 → #7 → #19 in
@@ -301,7 +294,7 @@ so use the baseline protocol under Working method.
 | 3 | `additive_hc(fixed_conc=)` aborts | bug | #1 | verify + new tests |
 | 4 | Dead `if()` discards HC estimates | bug | — | S |
 | 5 | Commented-out `/100` | decision | closed: delete it | — |
-| 6 | Bound `hp_fun.bnecfit()` to [0, 1], delete rounding | bug (decided) | — | S, with #20 |
+| 6 | Bound `hp_fun.bnecfit()` to [0, 1], delete rounding | bug | done with #20 | — |
 | 7 | Interpolation weights; `length(z) == 1` narrowing | bug + question | narrowing half: #4 | M |
 | 8 | Retire CHARACTERISATION tests | tracking | #1 | M, mechanical |
 | 9 | `bnecfit` binomial branch untested | tests | — | S–M |
@@ -311,9 +304,9 @@ so use the baseline protocol under Working method.
 | 13 | `hp_fun.bnecfit()` single conc; `additive_hp()` fails on `bnecfit` | bug | — | S |
 | 14 | >2 stressor output hard to use | docs | #4, #19 | S–M |
 | 15 | Harvest tests from `scratch/` | tracking | — | ongoing |
-| 16 | Propagate uncertainty | feature | #1, #10, #20 | **L** |
-| 17 | Component contribution function | feature | #1, #6 | M |
+| 16 | Propagate uncertainty | feature | #1, #10 | **L** |
+| 17 | Component contribution function | feature | #1 | M |
 | 18 | drc support | feature | toxval `ecx.drc` | M |
 | 19 | Extend curve to axes | feature | #4 | M |
-| 20 | `hp_fun.bnecfit()` limits reversed | bug | — | XS |
+| 20 | `hp_fun.bnecfit()` limits reversed | bug | done | — |
 | 21 | `additive_hc()` high p, one stressor, unnamed list | bug | — | S |
