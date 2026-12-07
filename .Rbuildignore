@@ -5,6 +5,7 @@
 ^superceded$
 ^check$
 ^CLAUDE\.md$
+^ROADMAP\.md$
 ^README\.Rmd$
 ^\.github$
 ^_pkgdown\.yml$

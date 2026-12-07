@@ -49,3 +49,14 @@ Functional and packaging cleanup only. No calculation was changed: the outputs o
   assumes proportions (0-1). As a result `additive_hp()` returns negative values and
   `additive_hc(fixed_conc = )` aborts with `proportion must have values between 0 and 1`.
   Not yet fixed.
+
+* `additive_hc()` interpolates each crossing with the wrong weights, so points are placed
+  away from the crossing and many are then dropped by the `diff_error` filter; at
+  `resolution = 20` none remain (#7).
+
+* `additive_hc()` errors for a target proportion above about 0.909 or for a single
+  stressor, and returns an empty tibble for an unnamed list (#21).
+
+* `hp_fun()` on a `bnecfit` returns `lcl` and `ucl` reversed (#20), and can return a
+  proportion above 1 for a gaussian fit (#6). `additive_hp()` fails for every `bnecfit`
+  input (#13).

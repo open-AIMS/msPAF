@@ -78,3 +78,50 @@ test_that("additive_predict returns visibly", {
   skip_if_no_ssddata()
   expect_true(withVisible(additive_predict(test_fits(), proportion = c(0.1, 0.2)))$visible)
 })
+
+test_that("additive_predict with one stressor returns that stressor's hazard concentrations", {
+  skip_if_no_ssddata()
+  p <- c(0.05, 0.1)
+  out <- additive_predict(test_fits()["boron"], proportion = p)
+
+  expect_equal(names(out), c("boron", "additive_proportions"))
+  expect_equal(out$boron, predict_fun(test_fits()$boron, proportion = p)$est,
+    tolerance = 1e-10
+  )
+  expect_equal(out$additive_proportions, p)
+})
+
+test_that("additive_predict applies Independent Action across three stressors", {
+  skip_if_no_ssddata()
+  p <- c(0.05, 0.1)
+  out <- additive_predict(test_fits3(), proportion = p)
+
+  expect_equal(nrow(out), 8L)
+  expect_equal(out$additive_proportions,
+    1 - apply(1 - expand.grid(p, p, p), MARGIN = 1, prod),
+    tolerance = 1e-12
+  )
+})
+
+test_that("additive_predict works on bnecfit inputs", {
+  skip_if_no_bayesnec()
+  fits <- bnec_fits()
+  p <- c(0.1, 0.2)
+  out <- additive_predict(list(nec = fits$nec, ecx = fits$ecx), proportion = p)
+
+  expect_equal(names(out), c("nec", "ecx", "additive_proportions"))
+  expect_equal(unique(out$nec), hc_fun(fits$nec, proportion = p)$est)
+  expect_equal(out$additive_proportions,
+    1 - apply(1 - expand.grid(p, p), MARGIN = 1, prod),
+    tolerance = 1e-12
+  )
+})
+
+test_that("CHARACTERISATION: additive_predict names columns Var1, Var2 for an unnamed list", {
+  # UNDESIRABLE. Expect an error saying x must be a named list, as
+  # additive_hp() gives.
+  skip_if_no_ssddata()
+  out <- additive_predict(unname(test_fits()), proportion = 0.05)
+
+  expect_equal(names(out), c("Var1", "Var2", "additive_proportions"))
+})

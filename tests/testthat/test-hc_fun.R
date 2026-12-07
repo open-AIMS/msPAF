@@ -36,3 +36,33 @@ test_that("hc_fun.fitdists is monotonically increasing in proportion", {
 
   expect_false(is.unsorted(out$est))
 })
+
+test_that("hc_fun.bnecfit returns proportions on the scale they were given", {
+  # toxval::ecx() takes 0-100; hc_fun() converts in and back out.
+  skip_if_no_bayesnec()
+  p <- c(0.07, 0.1, 0.25, 0.5)
+  out <- hc_fun(bnec_fits()$nec, proportion = p)
+
+  expect_setequal(names(out), c("proportion", "est", "lcl", "ucl"))
+  expect_equal(out$proportion, p)
+})
+
+test_that("hc_fun.bnecfit gives ordered limits inside the observed range", {
+  skip_if_no_bayesnec()
+  out <- hc_fun(bnec_fits()$nec, proportion = c(0.1, 0.25, 0.5))
+  x_range <- bnec_fits()$x_range
+
+  expect_true(all(out$lcl <= out$est & out$est <= out$ucl))
+  expect_true(all(out$est > x_range[1] & out$est < x_range[2]))
+  expect_false(is.unsorted(out$est))
+})
+
+test_that("hc_fun.bnecfit dispatches on a model-averaged bayesmanecfit", {
+  # ecx() samples across the averaged models, hence the seed.
+  skip_if_no_bayesnec()
+  set.seed(1)
+  out <- hc_fun(bnec_fits()$manec, proportion = c(0.1, 0.5))
+
+  expect_equal(out$proportion, c(0.1, 0.5))
+  expect_true(all(out$lcl <= out$est & out$est <= out$ucl))
+})

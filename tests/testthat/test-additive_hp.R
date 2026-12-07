@@ -89,3 +89,51 @@ test_that("CHARACTERISATION: additive_hp output is not a valid proportion", {
 
   expect_false(all(out$additive_proportions >= 0 & out$additive_proportions <= 1))
 })
+
+test_that("additive_hp keeps duplicate concentrations", {
+  # ssd_hp() once rejected duplicate concentrations; additive_hp() calls it
+  # one value at a time to avoid that.
+  skip_if_no_ssddata()
+  out <- suppress_hp_deprecation(additive_hp(test_fits(),
+    fixed_conc = list(boron = c(1, 1), cadmium = 0.1)
+  ))
+
+  expect_equal(nrow(out), 2L)
+  expect_equal(out$additive_proportions[1], out$additive_proportions[2])
+})
+
+test_that("CHARACTERISATION: additive_hp accepts unknown arguments", {
+  # UNDESIRABLE. A misspelt argument disappears into `...`. Expect an error
+  # naming the argument.
+  skip_if_no_ssddata()
+  expect_no_error(suppress_hp_deprecation(additive_hp(test_fits(),
+    fixed_conc = list(boron = 1, cadmium = 0.1), not_an_argument = 3
+  )))
+})
+
+test_that("CHARACTERISATION: additive_hp(expand = FALSE) gives a recycling error for unequal lengths", {
+  # UNDESIRABLE. The error comes from dplyr and does not name fixed_conc.
+  # Expect a message saying the vectors must have equal lengths.
+  skip_if_no_ssddata()
+  expect_error(
+    suppress_hp_deprecation(additive_hp(test_fits(),
+      fixed_conc = list(boron = c(1, 5, 10), cadmium = c(0.1, 0.2)),
+      expand = FALSE
+    )),
+    "recycle"
+  )
+})
+
+test_that("CHARACTERISATION: additive_hp errors on bnecfit inputs", {
+  # UNDESIRABLE. additive_hp() passes hp_fun() one concentration at a time,
+  # and hp_fun.bnecfit() refuses fewer than two, so no bnecfit input works.
+  # Expect a data frame with one row per combination.
+  skip_if_no_bayesnec()
+  fits <- bnec_fits()
+  expect_error(
+    additive_hp(list(nec = fits$nec, ecx = fits$ecx),
+      fixed_conc = list(nec = c(1, 2), ecx = c(1, 2))
+    ),
+    "two or more concentrations"
+  )
+})

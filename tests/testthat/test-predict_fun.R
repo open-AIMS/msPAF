@@ -35,3 +35,13 @@ test_that("predict_fun.fitdists rejects proportions outside [0, 1]", {
     "between 0 and 1"
   )
 })
+
+test_that("predict_fun.bnecfit equals hc_fun.bnecfit", {
+  skip_if_no_bayesnec()
+  p <- c(0.1, 0.25, 0.5)
+
+  expect_identical(
+    predict_fun(bnec_fits()$nec, proportion = p),
+    hc_fun(bnec_fits()$nec, proportion = p)
+  )
+})
