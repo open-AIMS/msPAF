@@ -17,6 +17,24 @@ additive_hc <- function(x, proportion = c(0.01, 0.05, 0.1, 0.2),
                         resolution = 100, diff_error=1, 
                         fixed_prop = NA, fixed_conc = NA){
   names_all <- names(x)
+  if(is.null(names_all) || anyNA(names_all) || any(names_all == "")){
+    stop("x must be a named list")
+  }
+  if(!is.numeric(proportion) || is.complex(proportion) ||
+     anyNA(proportion) || any(proportion <= 0 | proportion >= 1)){
+    stop("proportion must have values strictly between 0 and 1")
+  }
+
+  if(length(x) == 1){
+    if(!identical(fixed_prop, NA) || !identical(fixed_conc, NA)){
+      stop("At least one stressor must be left free")
+    }
+    est <- predict_fun(x[[1]], proportion = proportion)$est
+    return(bind_rows(setNames(list(est, proportion, as.factor(proportion)),
+      c(names_all, "additive_proportions", "proportion")
+    )))
+  }
+
   names_fixedP <- names(fixed_prop) 
   names_fixedC <- names(fixed_conc)  
 
@@ -46,14 +64,19 @@ additive_hc <- function(x, proportion = c(0.01, 0.05, 0.1, 0.2),
   cols <- c(names_all, "additive_proportions")
 
   lapply(proportion, FUN = function(p){
+    upper <- p*1.1
+    if(upper >= 1){
+      # The midpoint can round to 1 for targets closest to 1.
+      upper <- min((1 + p)/2, 1 - .Machine$double.eps/2)
+    }
     pred_vals <-   lapply(names_all, FUN = function(y){
       y_fit <- x[[y]]
 
       if(is.null(names_fixed)){
-        predict_fun(y_fit, proportion = seq(0.0001, p*1.1, length = resolution))           
+        predict_fun(y_fit, proportion = seq(0.0001, upper, length = resolution))
       } else {
         if(is.null(fixed_prop[[y]])){
-          predict_fun(y_fit, proportion = seq(0.0001, p*1.1, length = resolution)) 
+          predict_fun(y_fit, proportion = seq(0.0001, upper, length = resolution))
         } else {
           predict_fun(y_fit, proportion = fixed_prop[[y]])          
         }
