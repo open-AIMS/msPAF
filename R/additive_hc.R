@@ -10,7 +10,7 @@
 #' 
 #' @importFrom dplyr across arrange bind_rows everything filter group_split mutate select
 #' @importFrom modelbased zero_crossings
-#' @importFrom stats setNames weighted.mean
+#' @importFrom stats setNames
 #'
 #' @export
 additive_hc <- function(x, proportion = c(0.01, 0.05, 0.1, 0.2), 
@@ -112,26 +112,8 @@ additive_hc <- function(x, proportion = c(0.01, 0.05, 0.1, 0.2),
         tt_list <- tt_l |> 
           group_split(fact_x)
 
-        lapply(tt_list, FUN = function(k){
-          z <-which(c(diff(sign(k$diff_vals)), 0) != 0)
-         
-          if(length(z)==1){ #change from >0
-              dat.z <- k[c(z, z+1),]
-              zc.z <- zero_crossings(dat.z$diff_vals)/2
-              weights.z <- c(zc.z, zc.z+1)
-                apply(dat.z[, cols], 
-                      MARGIN=2, FUN = weighted.mean, w=weights.z)                
-              
-             } else {
-               # Take the grid point closest to the target on either side;
-               # the signed minimum picks the point furthest below it.
-               if(min(abs(k$diff_vals))<(diff_error/100)){
-                 k[which.min(abs(k$diff_vals)), cols]
-               } else {
-                 k[0, cols]
-               }
-             }
-        }) |>
+        lapply(tt_list, FUN = crossing_points, cols = cols,
+               diff_error = diff_error) |>
           # na.omit() was applied to the list here, which is a no-op on a list of
           # data frames; bind_rows() already drops NULL and zero-row elements.
           bind_rows()|>
@@ -139,6 +121,46 @@ additive_hc <- function(x, proportion = c(0.01, 0.05, 0.1, 0.2),
           mutate(proportion = as.factor(p))          
       }) |> bind_rows()       
   }) |> bind_rows()
+}
+
+#' Locate the crossings of the target within one grid group
+#'
+#' @param k A data frame sorted along the free stressor's grid, with a
+#'   `diff_vals` column holding the relative difference from the target.
+#' @param cols The columns to return.
+#' @param diff_error Percent tolerance for the closest-grid-point fallback.
+#' @return One row per crossing: each row of `k` where `diff_vals` is exactly
+#'   0, and a linear interpolation between each pair of adjacent rows whose
+#'   signs differ. With no crossing, the row closest to the target if its
+#'   proportion is within `diff_error` of it, otherwise zero rows.
+#' @noRd
+crossing_points <- function(k, cols, diff_error){
+  d <- k$diff_vals
+  n <- length(d)
+  hits <- which(d == 0)
+  # A pair that includes a row at exactly 0 has no sign change, so that row
+  # is returned once rather than interpolated from both sides.
+  z <- which(sign(d[-n]) * sign(d[-1]) < 0)
+
+  if(length(hits) == 0 && length(z) == 0){
+    # Take the grid point closest to the target on either side;
+    # the signed minimum picks the point furthest below it.
+    i <- which.min(abs(d))
+    if(abs(d[i]) < (diff_error/100)){
+      return(k[i, cols, drop = FALSE])
+    } else {
+      return(k[0, cols, drop = FALSE])
+    }
+  }
+
+  # zero_crossings() returns 1 + f for a crossing a fraction f of the way
+  # from the first row of the pair to the second.
+  zc <- vapply(z, FUN = function(i){zero_crossings(d[c(i, i + 1)])},
+               FUN.VALUE = numeric(1))
+  interp <- k[z, cols, drop = FALSE] * (2 - zc) +
+    k[z + 1, cols, drop = FALSE] * (zc - 1)
+  out <- bind_rows(k[hits, cols, drop = FALSE], interp)
+  out[order(c(hits, z + zc - 1)), , drop = FALSE]
 }
 
 

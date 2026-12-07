@@ -2,9 +2,6 @@
 #
 # For two or more stressors these are co-dependence CURVES, not points, so the
 # tests assert shape and tolerance rather than a single expected value.
-#
-# NOTE: the CHARACTERISATION tests at the bottom lock in behaviour believed to
-# be wrong. Each says what it should assert once the fault is fixed.
 
 test_that("additive_hc returns the expected columns and proportion levels", {
   skip_if_no_ssddata()
@@ -17,19 +14,29 @@ test_that("additive_hc returns the expected columns and proportion levels", {
 })
 
 test_that("additive_hc reproduces the ccme_boron/cadmium co-dependence curves", {
+  # Row counts change with any fix to the crossing step, so none are stored.
   skip_if_no_ssddata()
-  out <- additive_hc(test_fits(), proportion = c(0.05, 0.1), resolution = 50)
+  fits <- test_fits()
+  p <- c(0.05, 0.1)
+  out <- additive_hc(fits, proportion = p, resolution = 50)
 
-  expect_equal(nrow(out), 150L)
-  expect_equal(as.integer(table(out$proportion)), c(74L, 76L))
-  expect_equal(range(out$boron),
-    c(0.00227016706682, 2.38970035308),
-    tolerance = 1e-6
-  )
-  expect_equal(range(out$cadmium),
-    c(0.000636603482595, 0.276761200626),
-    tolerance = 1e-6
-  )
+  target <- as.numeric(as.character(out$proportion))
+  joint <- 1 - (1 - ssd_prop(fits$boron, out$boron)) *
+    (1 - ssd_prop(fits$cadmium, out$cadmium))
+  expect_true(all(abs(joint - target) / target < 0.005))
+
+  # The low end of each curve is the bottom of the grid (proportion 0.0001).
+  expect_equal(min(out$boron), 0.00227016706682, tolerance = 1e-6)
+  expect_equal(min(out$cadmium), 0.000636603482595, tolerance = 1e-6)
+  for (i in seq_along(p)) {
+    sub <- out[out$proportion == p[i], ]
+    expect_equal(max(sub$boron),
+      ssdtools::ssd_hc(fits$boron, proportion = p[i])$est, tolerance = 0.01
+    )
+    expect_equal(max(sub$cadmium),
+      ssdtools::ssd_hc(fits$cadmium, proportion = p[i])$est, tolerance = 0.01
+    )
+  }
 })
 
 test_that("additive_hc keeps every point within diff_error of the target proportion", {
@@ -192,15 +199,104 @@ test_that("additive_hc returns visibly", {
   )
 })
 
-test_that("CHARACTERISATION: additive_hc returns no rows on a coarse grid", {
-  # UNDESIRABLE. The interpolation weights c(zc/2, zc/2 + 1) put every point
-  # two thirds to three quarters of the way to the second grid row, and the
-  # diff_error filter then drops them all. With linear weights
-  # c(2 - zc, zc - 1) this returns 36 rows; assert that instead.
+test_that("additive_hc returns points that satisfy Independent Action on a coarse grid", {
   skip_if_no_ssddata()
-  out <- additive_hc(test_fits(), proportion = 0.05, resolution = 20)
+  fits <- test_fits()
+  out <- additive_hc(fits, proportion = 0.05, resolution = 20)
 
-  expect_equal(nrow(out), 0L)
+  expect_gt(nrow(out), 0L)
+  joint <- 1 - (1 - ssd_prop(fits$boron, out$boron)) *
+    (1 - ssd_prop(fits$cadmium, out$cadmium))
+  expect_true(all(abs(joint - 0.05) / 0.05 < 0.01))
+})
+
+test_that("additive_hc returns points for three stressors on a coarse grid", {
+  skip_if_no_ssddata()
+  fits <- test_fits3()
+  out <- additive_hc(fits, proportion = 0.05, resolution = 20)
+
+  expect_gt(nrow(out), 0L)
+  joint <- 1 - (1 - ssd_prop(fits$boron, out$boron)) *
+    (1 - ssd_prop(fits$cadmium, out$cadmium)) *
+    (1 - ssd_prop(fits$chloride, out$chloride))
+  expect_true(all(abs(joint - 0.05) / 0.05 < 0.01))
+})
+
+test_that("additive_hc interpolates each crossing linearly", {
+  # Weights that misplace the point between the bracketing rows gave a
+  # recomputed error of 0.008 here.
+  skip_if_no_ssddata()
+  fits <- test_fits()
+  p <- 0.05
+  resolution <- 100
+  out <- additive_hc(fits, proportion = p, resolution = resolution)
+
+  grid <- lapply(fits, function(f) {
+    predict_fun(f, proportion = seq(0.0001, p * 1.1, length = resolution))$est
+  })
+  interpolated <- !(out$boron %in% grid$boron & out$cadmium %in% grid$cadmium)
+  joint <- 1 - (1 - ssd_prop(fits$boron, out$boron)) *
+    (1 - ssd_prop(fits$cadmium, out$cadmium))
+
+  expect_gt(sum(interpolated), 0L)
+  expect_true(all(abs(joint[interpolated] - p) / p < 0.001))
+  expect_equal(out$additive_proportions[interpolated],
+    rep(p, sum(interpolated)), tolerance = 1e-5
+  )
+})
+
+test_that("additive_hc falls back to the grid point closest to the target", {
+  # At this resolution some grid groups never cross the target, but one of
+  # their points is within diff_error of it.
+  skip_if_no_ssddata()
+  fits <- test_fits()
+  p <- 0.05
+  resolution <- 100
+  out <- additive_hc(fits, proportion = p, resolution = resolution)
+
+  grid <- lapply(fits, function(f) {
+    predict_fun(f, proportion = seq(0.0001, p * 1.1, length = resolution))$est
+  })
+  on_grid <- out[out$boron %in% grid$boron & out$cadmium %in% grid$cadmium, ]
+
+  expect_gt(nrow(on_grid), 0L)
+  expect_true(all(on_grid$additive_proportions != p))
+  expect_true(all(abs(on_grid$additive_proportions - p) / p < 0.01))
+})
+
+test_that("crossing_points interpolates linearly between bracketing rows", {
+  k <- data.frame(conc = c(1, 2), additive_proportions = c(0, 0.4),
+    diff_vals = c(-1, 3)
+  )
+  out <- crossing_points(k, c("conc", "additive_proportions"), diff_error = 1)
+
+  expect_equal(out$conc, 1.25)
+  expect_equal(out$additive_proportions, 0.1)
+})
+
+test_that("crossing_points returns one row per crossing", {
+  k <- data.frame(conc = 1:5, diff_vals = c(-1, 1, 3, -1, 1))
+  out <- crossing_points(k, "conc", diff_error = 1)
+
+  expect_equal(out$conc, c(1.5, 3.75, 4.5))
+})
+
+test_that("crossing_points returns a grid row at exactly the target once", {
+  k <- data.frame(conc = 1:6, diff_vals = c(-2, 0, 2, 1, -1, 0))
+  out <- crossing_points(k, "conc", diff_error = 1)
+
+  expect_equal(out$conc, c(2, 4.5, 6))
+})
+
+test_that("crossing_points falls back to the closest grid row on either side", {
+  cols <- "conc"
+  below <- data.frame(conc = 1:3, diff_vals = c(-0.5, -0.2, -0.005))
+  above <- data.frame(conc = 1:3, diff_vals = c(0.005, 0.2, 0.5))
+  far <- data.frame(conc = 1:3, diff_vals = c(0.5, 0.2, 0.05))
+
+  expect_equal(crossing_points(below, cols, diff_error = 1)$conc, 3L)
+  expect_equal(crossing_points(above, cols, diff_error = 1)$conc, 1L)
+  expect_equal(nrow(crossing_points(far, cols, diff_error = 1)), 0L)
 })
 
 test_that("additive_hc returns a curve for a target proportion above 1/1.1", {
