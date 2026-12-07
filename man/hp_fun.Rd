@@ -27,6 +27,8 @@ This function calculates the proportion effected given a concentration of
 a toxicant. In the case of an SSD, this returns the proportion of the
 community effected. In the case of concentration-response fit, this returns
 the proportional effect on the endpoint, relative to control.
+The result has one row per input concentration, in input order, including
+duplicates.
 
 For a concentration-response fit of class \code{bnecfit}, the proportion affected
 is \code{1 - response / control} with \code{type = "absolute"} (the default), or

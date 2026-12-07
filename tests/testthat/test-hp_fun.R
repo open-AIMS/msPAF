@@ -47,11 +47,38 @@ test_that("hp_fun.fitdists gives no ssdtools deprecation warning", {
   expect_no_warning(hp_fun(test_fits()$boron, conc = c(1, 5, 10)))
 })
 
-test_that("hp_fun.bnecfit rejects fewer than two concentrations", {
-  expect_error(
-    hp_fun(fake_bnecfit(), conc = 1),
-    "two or more concentrations"
-  )
+test_that("hp_fun.bnecfit accepts one concentration for single and averaged fits", {
+  skip_if_no_bayesnec()
+  for (fit in bnec_fits()[c("nec", "manec")]) {
+    set.seed(13)
+    single <- hp_fun(fit, conc = 1.5)
+    set.seed(13)
+    several <- hp_fun(fit, conc = c(0.5, 1.5))
+
+    expect_equal(single$conc, 1.5)
+    expect_equal(nrow(single), 1L)
+    expect_equal(single$est, several$est[2], tolerance = 1e-12)
+  }
+})
+
+test_that("hp_fun.fitdists keeps input order and duplicate concentrations", {
+  skip_if_no_ssddata()
+  fit <- test_fits()$boron
+  conc <- c(1.5, 0.5, 1.5)
+  out <- hp_fun(fit, conc = conc)
+
+  expect_equal(out$conc, conc)
+  expect_equal(out$est, vapply(conc, function(ci) ssd_prop(fit, ci), numeric(1)))
+})
+
+test_that("hp_fun.bnecfit keeps input order and duplicate concentrations", {
+  skip_if_no_bayesnec()
+  fit <- bnec_fits()$nec
+  conc <- c(1.5, 0.5, 1.5)
+  out <- hp_fun(fit, conc = conc)
+
+  expect_equal(out$conc, conc)
+  expect_equal(out$est, hp_fun(fit, conc = c(0.5, 1.5))$est[c(2, 1, 2)])
 })
 
 test_that("hp_fun.bnecfit rejects an unknown type", {
