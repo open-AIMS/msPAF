@@ -117,11 +117,11 @@ test_that("additive_predict works on bnecfit inputs", {
   )
 })
 
-test_that("CHARACTERISATION: additive_predict names columns Var1, Var2 for an unnamed list", {
-  # UNDESIRABLE. Expect an error saying x must be a named list, as
-  # additive_hp() gives.
+test_that("additive_predict requires names for all stressors", {
   skip_if_no_ssddata()
-  out <- additive_predict(unname(test_fits()), proportion = 0.05)
+  fits <- test_fits()
 
-  expect_equal(names(out), c("Var1", "Var2", "additive_proportions"))
+  expect_error(additive_predict(unname(fits), proportion = 0.05), "x must be a named list")
+  names(fits)[1] <- ""
+  expect_error(additive_predict(fits, proportion = 0.05), "x must be a named list")
 })

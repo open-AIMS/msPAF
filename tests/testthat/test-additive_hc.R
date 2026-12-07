@@ -175,32 +175,46 @@ test_that("CHARACTERISATION: additive_hc returns no rows on a coarse grid", {
   expect_equal(nrow(out), 0L)
 })
 
-test_that("CHARACTERISATION: additive_hc errors for a target proportion above 1/1.1", {
-  # UNDESIRABLE. The search grid runs to proportion * 1.1, which passes 1.
-  # Expect a curve once the grid is capped below 1.
+test_that("additive_hc returns a curve for a target proportion above 1/1.1", {
   skip_if_no_ssddata()
-  expect_error(
-    additive_hc(test_fits(), proportion = 0.95, resolution = 20),
-    "between 0 and 1"
-  )
-  expect_gt(nrow(additive_hc(test_fits(), proportion = 0.9, resolution = 20)), 0L)
+  fits <- test_fits()
+  p <- 0.95
+  out <- additive_hc(fits, proportion = p)
+
+  expect_gt(nrow(out), 0L)
+  joint <- 1 - (1 - ssd_prop(fits$boron, out$boron)) *
+    (1 - ssd_prop(fits$cadmium, out$cadmium))
+  expect_true(all(abs(joint - p) / p < 0.02))
+  expect_error(additive_hc(fits, proportion = 1), "proportion")
+  expect_error(additive_hc(fits, proportion = 0), "proportion")
 })
 
-test_that("CHARACTERISATION: additive_hc errors with a single stressor", {
-  # UNDESIRABLE. The grouping step selects zero columns. Expect either the
-  # single-stressor HC or an error that names the cause.
+test_that("additive_hc returns hazard concentrations for a single stressor", {
   skip_if_no_ssddata()
+  fits <- test_fits()["boron"]
+  p <- c(0.05, 0.1)
+  out <- additive_hc(fits, proportion = p)
+
+  expect_s3_class(out, "tbl_df")
+  expect_equal(names(out), c("boron", "additive_proportions", "proportion"))
+  expect_equal(out$boron, predict_fun(fits$boron, proportion = p)$est)
+  expect_equal(out$additive_proportions, p)
+  expect_equal(out$proportion, as.factor(p))
   expect_error(
-    additive_hc(test_fits()["boron"], proportion = 0.05, resolution = 50),
-    "replacement has 0 rows"
+    additive_hc(fits, proportion = p, fixed_prop = list(boron = 0.01)),
+    "at least one stressor must be left free", ignore.case = TRUE
+  )
+  expect_error(
+    additive_hc(fits, proportion = p, fixed_conc = list(boron = 1)),
+    "at least one stressor must be left free", ignore.case = TRUE
   )
 })
 
-test_that("CHARACTERISATION: additive_hc returns an empty tibble for an unnamed list", {
-  # UNDESIRABLE. Expect an error saying x must be a named list, as
-  # additive_hp() gives.
+test_that("additive_hc requires names for all stressors", {
   skip_if_no_ssddata()
-  out <- additive_hc(unname(test_fits()), proportion = 0.05, resolution = 20)
+  fits <- test_fits()
 
-  expect_equal(dim(out), c(0L, 0L))
+  expect_error(additive_hc(unname(fits), proportion = 0.05), "x must be a named list")
+  names(fits)[1] <- ""
+  expect_error(additive_hc(fits, proportion = 0.05), "x must be a named list")
 })
