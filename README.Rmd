@@ -45,7 +45,7 @@ remotes::install_github("open-aims/msPAF", ref = "main")
 
 `ssdtools` accesses examples SSD data from the [ssddata](https://CRAN.R-project.org/package=ssddata) package for a range of chemicals. We will use the Boron and Cadmium datasets here as a two component mixture example.
 
-```{r, message=FALSE}
+```{r, message=FALSE, warning=FALSE}
 library(ssdtools)
 ssddata::ccme_boron
 ssddata::ccme_cadmium
@@ -111,7 +111,7 @@ hc_vals_out |>
 ```
 The model-averaged additive hazard proportion values can be obtained via `additive_hp` by providing the list of fitted SSDs and a named list of concentrations for each contaminant.
 
-```{r, eval=FALSE}
+```{r}
 hp_vals_out <- additive_hp(fits, 
                            fixed_conc = list(boron = c(1, 5, 10), 
                                        cadmium = c(0.1, 0.2)))

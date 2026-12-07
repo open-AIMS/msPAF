@@ -19,6 +19,15 @@
   returns hazard concentrations for a single free stressor. Both `additive_hc()` and
   `additive_predict()` require all stressors to be named (#21).
 
+* `hp_fun()` on a `fitdists` now returns proportions on [0, 1] rather than percentages,
+  by passing `proportion = TRUE` to `ssdtools::ssd_hp()`, and no longer gives the ssdtools
+  deprecation warning or a logical `proportion` column. As a result `additive_hp()` now
+  returns proportions where it returned negative values, and `additive_hc(fixed_conc = )`
+  now returns hazard concentrations where it aborted. `additive_hc()` also now accepts
+  `fixed_prop` and `fixed_conc` vectors of equal length together; `mapply()` had merged
+  them into a matrix, and the function failed with `subscript out of bounds` whenever a
+  stressor was left free (#1, #2, #3).
+
 # msPAF 1.0.0.0
 
 ## Housekeeping
@@ -64,12 +73,6 @@ Functional and packaging cleanup only. No calculation was changed: the outputs o
   **wrong**, so that the effect of fixing it is visible. See `CLAUDE.md` section 5.
 
 ## Known issues
-
-* `hp_fun.fitdists()` calls `ssdtools::ssd_hp()` without `proportion = TRUE`. ssdtools
-  deprecated that default in 2.3.1 and now returns percentages (0-100) where msPAF
-  assumes proportions (0-1). As a result `additive_hp()` returns negative values and
-  `additive_hc(fixed_conc = )` aborts with `proportion must have values between 0 and 1`.
-  Not yet fixed.
 
 * `additive_hc()` interpolates each crossing with the wrong weights, so points are placed
   away from the crossing and many are then dropped by the `diff_error` filter; at

@@ -48,8 +48,9 @@ additive_hc <- function(x, proportion = c(0.01, 0.05, 0.1, 0.2),
   }
   
   if(!is.null(names_fixedC)){
+    # hp_fun() returns proportions on [0, 1], the scale predict_fun() takes.
     fixed_prop_add <- lapply(names_fixedC, FUN = function(k){
-      hp_fun(x[[k]], conc = fixed_conc[[k]])$est#/100
+      hp_fun(x[[k]], conc = fixed_conc[[k]])$est
     })
     names(fixed_prop_add) <- names_fixedC 
     
@@ -57,7 +58,10 @@ additive_hc <- function(x, proportion = c(0.01, 0.05, 0.1, 0.2),
       fixed_prop <- fixed_prop_add
     } else {
       keys <- unique(c(names(fixed_prop), names(fixed_prop_add)))
-      fixed_prop <- setNames(mapply(c, fixed_prop[keys], fixed_prop_add[keys]), keys)        
+      # mapply() collapses equal-length vectors into a matrix unless
+      # SIMPLIFY = FALSE, and fixed_prop[[y]] then returns one value.
+      fixed_prop <- setNames(mapply(c, fixed_prop[keys], fixed_prop_add[keys],
+                                    SIMPLIFY = FALSE), keys)
     }
   }
 

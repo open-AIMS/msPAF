@@ -66,34 +66,34 @@ two component mixture example.
 ``` r
 library(ssdtools)
 ssddata::ccme_boron
-#> # A tibble: 28 × 5
-#>    Chemical Species                  Conc Group        Units
-#>    <chr>    <chr>                   <dbl> <fct>        <chr>
-#>  1 Boron    Oncorhynchus mykiss       2.1 Fish         mg/L 
-#>  2 Boron    Ictalurus punctatus       2.4 Fish         mg/L 
-#>  3 Boron    Micropterus salmoides     4.1 Fish         mg/L 
-#>  4 Boron    Brachydanio rerio        10   Fish         mg/L 
-#>  5 Boron    Carassius auratus        15.6 Fish         mg/L 
-#>  6 Boron    Pimephales promelas      18.3 Fish         mg/L 
-#>  7 Boron    Daphnia magna             6   Invertebrate mg/L 
-#>  8 Boron    Opercularia bimarginata  10   Invertebrate mg/L 
-#>  9 Boron    Ceriodaphnia dubia       13.4 Invertebrate mg/L 
-#> 10 Boron    Entosiphon sulcatum      15   Invertebrate mg/L 
+#> # A tibble: 28 × 6
+#>    Chemical Species                  Conc Group        Units Medium    
+#>    <chr>    <chr>                   <dbl> <fct>        <chr> <chr>     
+#>  1 Boron    Oncorhynchus mykiss       2.1 Fish         mg/L  Freshwater
+#>  2 Boron    Ictalurus punctatus       2.4 Fish         mg/L  Freshwater
+#>  3 Boron    Micropterus salmoides     4.1 Fish         mg/L  Freshwater
+#>  4 Boron    Brachydanio rerio        10   Fish         mg/L  Freshwater
+#>  5 Boron    Carassius auratus        15.6 Fish         mg/L  Freshwater
+#>  6 Boron    Pimephales promelas      18.3 Fish         mg/L  Freshwater
+#>  7 Boron    Daphnia magna             6   Invertebrate mg/L  Freshwater
+#>  8 Boron    Opercularia bimarginata  10   Invertebrate mg/L  Freshwater
+#>  9 Boron    Ceriodaphnia dubia       13.4 Invertebrate mg/L  Freshwater
+#> 10 Boron    Entosiphon sulcatum      15   Invertebrate mg/L  Freshwater
 #> # ℹ 18 more rows
 ssddata::ccme_cadmium
-#> # A tibble: 36 × 5
-#>    Chemical Species                   Conc Group Units
-#>    <chr>    <chr>                    <dbl> <fct> <chr>
-#>  1 Cadmium  Oncorhynchus mykiss       0.23 Fish  ug/L 
-#>  2 Cadmium  Salvelinus confluentus    0.83 Fish  ug/L 
-#>  3 Cadmium  Cottus bairdi             0.96 Fish  ug/L 
-#>  4 Cadmium  Salmo salar               0.99 Fish  ug/L 
-#>  5 Cadmium  Acipenser transmontanus   1.14 Fish  ug/L 
-#>  6 Cadmium  Prosopium williamsoni     1.25 Fish  ug/L 
-#>  7 Cadmium  Salmo trutta              1.36 Fish  ug/L 
-#>  8 Cadmium  Salvelinus fontinalis     2.23 Fish  ug/L 
-#>  9 Cadmium  Oncorhynchus tshawytscha  2.29 Fish  ug/L 
-#> 10 Cadmium  Pimephales promelas       2.36 Fish  ug/L 
+#> # A tibble: 36 × 6
+#>    Chemical Species                   Conc Group Units Medium    
+#>    <chr>    <chr>                    <dbl> <fct> <chr> <chr>     
+#>  1 Cadmium  Oncorhynchus mykiss       0.23 Fish  ug/L  Freshwater
+#>  2 Cadmium  Salvelinus confluentus    0.83 Fish  ug/L  Freshwater
+#>  3 Cadmium  Cottus bairdi             0.96 Fish  ug/L  Freshwater
+#>  4 Cadmium  Salmo salar               0.99 Fish  ug/L  Freshwater
+#>  5 Cadmium  Acipenser transmontanus   1.14 Fish  ug/L  Freshwater
+#>  6 Cadmium  Prosopium williamsoni     1.25 Fish  ug/L  Freshwater
+#>  7 Cadmium  Salmo trutta              1.36 Fish  ug/L  Freshwater
+#>  8 Cadmium  Salvelinus fontinalis     2.23 Fish  ug/L  Freshwater
+#>  9 Cadmium  Oncorhynchus tshawytscha  2.29 Fish  ug/L  Freshwater
+#> 10 Cadmium  Pimephales promelas       2.36 Fish  ug/L  Freshwater
 #> # ℹ 26 more rows
 ```
 
@@ -198,6 +198,13 @@ hp_vals_out <- additive_hp(fits,
                            fixed_conc = list(boron = c(1, 5, 10), 
                                        cadmium = c(0.1, 0.2)))
 hp_vals_out
+#>   boron cadmium additive_proportions
+#> 1     1     0.1           0.06779069
+#> 2     5     0.1           0.23094237
+#> 3    10     0.1           0.38846537
+#> 4     1     0.2           0.10759568
+#> 5     5     0.2           0.26378084
+#> 6    10     0.2           0.41457767
 ```
 
 ## Further Information
