@@ -97,8 +97,6 @@ test_that("additive_hp applies Independent Action to the ssd_hp proportions", {
 })
 
 test_that("additive_hp keeps duplicate concentrations", {
-  # ssd_hp() once rejected duplicate concentrations; additive_hp() calls it
-  # one value at a time to avoid that.
   skip_if_no_ssddata()
   out <- additive_hp(test_fits(),
     fixed_conc = list(boron = c(1, 1), cadmium = 0.1)
@@ -106,6 +104,20 @@ test_that("additive_hp keeps duplicate concentrations", {
 
   expect_equal(nrow(out), 2L)
   expect_equal(out$additive_proportions[1], out$additive_proportions[2])
+})
+
+test_that("additive_hp on SSDs with unsorted duplicates agrees with per-value predictions", {
+  skip_if_no_ssddata()
+  fits <- test_fits()
+  conc <- list(boron = c(10, 1, 5, 1), cadmium = c(0.1, 0.2))
+  out <- additive_hp(fits, fixed_conc = conc)
+  expected <- expand.grid(conc)
+  p1 <- vapply(expected$boron, function(ci) ssd_prop(fits$boron, ci), numeric(1))
+  p2 <- vapply(expected$cadmium, function(ci) ssd_prop(fits$cadmium, ci), numeric(1))
+
+  expect_equal(out$boron, expected$boron)
+  expect_equal(out$cadmium, expected$cadmium)
+  expect_equal(out$additive_proportions, 1 - (1 - p1) * (1 - p2), tolerance = 1e-10)
 })
 
 test_that("additive_hp rejects unknown arguments for SSD fits", {
@@ -140,16 +152,32 @@ test_that("additive_hp crosses unequal lengths when expand = TRUE", {
   expect_equal(out$cadmium, c(0.1, 0.1, 0.1, 0.2, 0.2, 0.2))
 })
 
-test_that("CHARACTERISATION: additive_hp errors on bnecfit inputs", {
-  # UNDESIRABLE. additive_hp() passes hp_fun() one concentration at a time,
-  # and hp_fun.bnecfit() refuses fewer than two, so no bnecfit input works.
-  # Expect a data frame with one row per combination.
+test_that("additive_hp crosses bnecfit concentrations and applies Independent Action", {
   skip_if_no_bayesnec()
-  fits <- bnec_fits()
-  expect_error(
-    additive_hp(list(nec = fits$nec, ecx = fits$ecx),
-      fixed_conc = list(nec = c(1, 2), ecx = c(1, 2))
-    ),
-    "two or more concentrations"
+  fits <- bnec_fits()[c("nec", "ecx")]
+  conc <- list(nec = c(1.5, 0.5, 1.5), ecx = c(1, 1.5))
+  p1 <- hp_fun(fits$nec, conc = conc$nec)$est
+  p2 <- hp_fun(fits$ecx, conc = conc$ecx)$est
+  out <- additive_hp(fits, fixed_conc = conc, expand = TRUE)
+
+  expect_equal(nrow(out), 6L)
+  expect_equal(out$nec, rep(conc$nec, times = 2))
+  expect_equal(out$ecx, rep(conc$ecx, each = 3))
+  expect_equal(out$additive_proportions,
+    1 - (1 - rep(p1, times = 2)) * (1 - rep(p2, each = 3))
   )
+})
+
+test_that("additive_hp pairs bnecfit concentrations and applies Independent Action", {
+  skip_if_no_bayesnec()
+  fits <- bnec_fits()[c("nec", "ecx")]
+  conc <- list(nec = c(1.5, 0.5), ecx = c(1, 1.5))
+  p1 <- hp_fun(fits$nec, conc = conc$nec)$est
+  p2 <- hp_fun(fits$ecx, conc = conc$ecx)$est
+  out <- additive_hp(fits, fixed_conc = conc, expand = FALSE)
+
+  expect_equal(nrow(out), 2L)
+  expect_equal(out$nec, conc$nec)
+  expect_equal(out$ecx, conc$ecx)
+  expect_equal(out$additive_proportions, 1 - (1 - p1) * (1 - p2))
 })

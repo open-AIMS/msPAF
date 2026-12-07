@@ -28,6 +28,10 @@
   them into a matrix, and the function failed with `subscript out of bounds` whenever a
   stressor was left free (#1, #2, #3).
 
+* `additive_hp()` now supports `bnecfit` inputs by predicting once per stressor.
+  `hp_fun()` accepts a single concentration and retains input order and duplicates
+  for both fit types (#13).
+
 # msPAF 1.0.0.0
 
 ## Housekeeping

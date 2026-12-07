@@ -43,12 +43,9 @@ additive_hp <- function(x, fixed_conc, expand = TRUE, ...){
     name.y <- comp_x[y]
     fit.y <- x[[name.y]]
     conc.y <- fixed_conc[[name.y]]
-    lapply(conc.y, FUN = function(ci){
-      hp_fun(fit.y, conc = ci, ...) |>
-        mutate(proportion=est) |> 
-        select(conc, proportion)      
-    }) |> bind_rows()
-
+    hp_fun(fit.y, conc = conc.y, ...) |>
+      mutate(proportion=est) |>
+      select(conc, proportion)
   }) 
   names(hp_vals) <- comp_x
 
