@@ -8,9 +8,9 @@
 #'
 #' @inheritParams params
 #' 
-#' @importFrom dplyr across arrange bind_rows everything filter group_split mutate select
-#' @importFrom modelbased zero_crossings
-#' @importFrom stats setNames weighted.mean
+#' @importFrom dplyr across all_of bind_rows filter group_by group_rows mutate select
+#' @importFrom stats setNames
+#' @importFrom tibble as_tibble
 #'
 #' @export
 additive_hc <- function(x, proportion = c(0.01, 0.05, 0.1, 0.2), 
@@ -73,14 +73,15 @@ additive_hc <- function(x, proportion = c(0.01, 0.05, 0.1, 0.2),
       # The midpoint can round to 1 for targets closest to 1.
       upper <- min((1 + p)/2, 1 - .Machine$double.eps/2)
     }
+    lower <- min(0.0001, p/(2 * length(x)))
     pred_vals <-   lapply(names_all, FUN = function(y){
       y_fit <- x[[y]]
 
       if(is.null(names_fixed)){
-        predict_fun(y_fit, proportion = seq(0.0001, upper, length = resolution))
+        predict_fun(y_fit, proportion = seq(lower, upper, length = resolution))
       } else {
         if(is.null(fixed_prop[[y]])){
-          predict_fun(y_fit, proportion = seq(0.0001, upper, length = resolution))
+          predict_fun(y_fit, proportion = seq(lower, upper, length = resolution))
         } else {
           predict_fun(y_fit, proportion = fixed_prop[[y]])          
         }
@@ -88,54 +89,71 @@ additive_hc <- function(x, proportion = c(0.01, 0.05, 0.1, 0.2),
     }) 
     names(pred_vals) <- names_all
       
-    prop_vals <- expand.grid(lapply(pred_vals, FUN = function(y){y$proportion}))
-    hc_vals <- expand.grid(lapply(pred_vals, FUN = function(y){y$est}))
-    additive_proportions <- 1 - apply(1-prop_vals, MARGIN = 1, prod) 
-    hc_dat <- cbind(hc_vals, additive_proportions)  
-    
-    # arrange_all() is superseded, and its `.vars` argument was silently ignored
-    # here (arrange_all() always sorts on every column). across(everything())
-    # reproduces that exactly - verified identical on the ccme_boron/cadmium
-    # baseline - without relying on a deprecated verb.
-    tt <- hc_dat |>
-          mutate(diff_vals=(additive_proportions-p)/p) |>
-          mutate(proportion=as.factor(p))|> arrange(across(everything()))
+    grid <- expand.grid(lapply(pred_vals, function(y) seq_along(y$proportion)))
+    prop_vals <- Map(function(y, i) y$proportion[i], pred_vals, grid)
+    hc_vals <- Map(function(y, i) y$est[i], pred_vals, grid)
+    # Evaluate 1 - prod(1 - p) without cancellation at small proportions.
+    additive_proportions <- -expm1(rowSums(log1p(-do.call(cbind, unname(prop_vals)))))
+    hc_dat <- as_tibble(hc_vals, .name_repair = "minimal")
+    hc_dat$additive_proportions <- additive_proportions
+    hc_dat$diff_vals <- (additive_proportions - p)/p
 
     lapply(names_free, FUN = function(l){
-        tt_l <- tt
-        if(is.null(dim(tt[, setdiff(names_all, l)]))) {
-          tt_l$fact_x <- as.factor(tt[, setdiff(names_all, l)])          
-        } else {
-          tt_l$fact_x <- as.factor(do.call("paste", tt[, setdiff(names_all, l)]))          
-        }
+        # Equal concentrations can represent different prediction rows.
+        slice_cols <- setdiff(names_all, l)
+        slices <- grid |> group_by(across(all_of(slice_cols))) |> group_rows()
 
-        tt_list <- tt_l |> 
-          group_split(fact_x)
-
-        lapply(tt_list, FUN = function(k){
-          z <-which(c(diff(sign(k$diff_vals)), 0) != 0)
-         
-          if(length(z)==1){ #change from >0
-              dat.z <- k[c(z, z+1),]
-              zc.z <- zero_crossings(dat.z$diff_vals)/2
-              weights.z <- c(zc.z, zc.z+1)
-                apply(dat.z[, cols], 
-                      MARGIN=2, FUN = weighted.mean, w=weights.z)                
-              
-             } else {
-               if(min(k$diff_vals)<(diff_error/100)){
-                 k[which.min(k$diff_vals), cols]                 
-               }
-                 k[0, cols]                    
-             }          
+        lapply(slices, function(rows){
+          crossing_points(hc_dat[rows, , drop = FALSE], cols, diff_error, l)
         }) |>
-          # na.omit() was applied to the list here, which is a no-op on a list of
-          # data frames; bind_rows() already drops NULL and zero-row elements.
-          bind_rows()|>
+          bind_rows() |>
           dplyr::filter((abs(additive_proportions-p)/p)<(diff_error/100)) |> 
           mutate(proportion = as.factor(p))          
       }) |> bind_rows()       
   }) |> bind_rows()
+}
+
+#' Locate the crossings of the target within one grid group
+#'
+#' @param k A data frame in free-stressor prediction order, with a
+#'   `diff_vals` column holding the relative difference from the target.
+#' @param cols The columns to return.
+#' @param diff_error Percent tolerance for the closest-grid-point fallback.
+#' @param free_col The free stressor's concentration column, if sorting is needed.
+#' @return One row per crossing: each row of `k` where `diff_vals` is exactly
+#'   0, and a linear interpolation between each pair of adjacent rows whose
+#'   signs differ. With no crossing, the row closest to the target if its
+#'   proportion is within `diff_error` of it, otherwise zero rows.
+#' @noRd
+crossing_points <- function(k, cols, diff_error, free_col = NULL){
+  d <- k$diff_vals
+  valid <- is.finite(d) & Reduce(`&`, lapply(k[, cols, drop = FALSE], is.finite))
+  d[!valid] <- NA_real_
+  if(!is.null(free_col)){
+    # Sort each valid run by concentration without crossing prediction gaps.
+    run <- 2 * cumsum(!valid) - !valid
+    index <- order(run, k[[free_col]])
+    k <- k[index, , drop = FALSE]
+    d <- d[index]
+  }
+
+  hits <- which(d == 0)
+  left <- seq_len(max(0L, length(d) - 1L))
+  z <- which(sign(d[left]) * sign(d[left + 1L]) < 0)
+
+  if(length(hits) == 0 && length(z) == 0){
+    i <- which.min(abs(d))
+    if(length(i) && abs(d[i]) < (diff_error/100)){
+      return(k[i, cols, drop = FALSE])
+    }
+    return(k[0, cols, drop = FALSE])
+  }
+
+  fraction <- -d[z] / (d[z + 1L] - d[z])
+  start <- k[z, cols, drop = FALSE]
+  interp <- start + (k[z + 1L, cols, drop = FALSE] - start) * fraction
+  out <- bind_rows(k[hits, cols, drop = FALSE], interp)
+  out[order(c(2 * hits, 2 * z + 1)), , drop = FALSE]
 }
 
 

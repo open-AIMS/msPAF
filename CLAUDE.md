@@ -60,7 +60,7 @@ frame out (one column per stressor plus `additive_proportions`).
 | Function | File | Purpose |
 |---|---|---|
 | `additive_predict(x, proportion)` | `R/additive_predict.R` | Full response surface over a grid of proportions. |
-| `additive_hc(x, proportion, ...)` | `R/additive_hc.R` | Additive hazard concentrations at target proportions. For >1 stressor these are **co-dependence curves, not points** — the function searches a grid and interpolates the zero-crossing of `(additive_proportions - p)/p` via `modelbased::zero_crossings()`. |
+| `additive_hc(x, proportion, ...)` | `R/additive_hc.R` | Additive hazard concentrations at target proportions. For >1 stressor these are **co-dependence curves, not points** — the function searches a grid and interpolates the zero-crossing of `(additive_proportions - p)/p` by linear interpolation. |
 | `additive_hp(x, fixed_conc, expand)` | `R/additive_hp.R` | Additive proportion affected at given concentrations. `expand = TRUE` crosses all concentrations; `FALSE` treats them as paired combinations. |
 
 `additive_hc()` is the most intricate function in the package. `fixed_prop` / `fixed_conc`
@@ -75,7 +75,7 @@ speed; `diff_error` (percent) is the tolerance for accepting a grid point as a v
 ## 3. Dependencies
 
 Installed and working as of 2026-12-07 (Windows R 4.5.1): ssdtools 2.7.0, ssddata 2.0.0.9000,
-bayesnec 2.1.3.1, brms 2.23.0, toxval 1.0.0, modelbased 0.13.0. The stored test values were
+bayesnec 2.1.3.1, brms 2.23.0, toxval 1.0.0. The stored test values were
 unchanged by the move from ssdtools 2.4.0 and ssddata 1.0.0.
 
 `toxval` and `bayesnec` are open-AIMS packages, not on CRAN — install from GitHub. This

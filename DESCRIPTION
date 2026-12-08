@@ -12,7 +12,6 @@ Imports:
     bayesnec,
     brms,
     dplyr,
-    modelbased,
     ssdtools,
     stats,
     tibble,
@@ -26,7 +25,7 @@ Suggests:
     plotly,
     rmarkdown,
     ssddata,
-    testthat (>= 3.0.0)
+    testthat (>= 3.1.7)
 URL: https://github.com/open-AIMS/msPAF
 BugReports: https://github.com/open-AIMS/msPAF/issues
 Roxygen: list(markdown = TRUE)

@@ -32,6 +32,23 @@
   `hp_fun()` accepts a single concentration and retains input order and duplicates
   for both fit types (#13).
 
+* `additive_hc()` now places each point on a co-dependence curve by linear interpolation
+  between the two grid rows that bracket the target. The previous weights placed every
+  point two thirds to three quarters of the way to the second row, and the `diff_error`
+  filter then dropped many of them: for `ccme_boron` and `ccme_cadmium` at proportion
+  0.05, 36, 90 and 182 rows are now returned at `resolution` 20, 50 and 100, where 0, 74
+  and 180 were. A grid slice that crosses the target more than once now returns one row
+  per crossing rather than none. Where a slice does not cross the target, the grid point
+  closest to it is returned if its proportion is within `diff_error` of the target; this
+  point was previously computed and then discarded (#4, #7).
+
+* `additive_hc()` now keeps distinct predictions separate when their concentrations are
+  equal, does not interpolate across a missing or non-finite prediction, and returns
+  hazard concentrations for targets as small as `1e-20`. The grid now starts below the
+  target, and Independent Action is evaluated with `log1p()` and `expm1()` so that small
+  proportions are not lost to rounding. The crossing is computed directly from the two
+  bracketing rows, and msPAF no longer imports modelbased (#4, #7).
+
 # msPAF 1.0.0.0
 
 ## Housekeeping
@@ -75,14 +92,3 @@ Functional and packaging cleanup only. No calculation was changed: the outputs o
 * Added a `testthat` suite covering all six exported functions. Tests whose names begin
   with `CHARACTERISATION:` deliberately lock in current behaviour that is believed to be
   **wrong**, so that the effect of fixing it is visible. See `CLAUDE.md` section 5.
-
-## Known issues
-
-* `additive_hc()` interpolates each crossing with the wrong weights, so points are placed
-  away from the crossing and many are then dropped by the `diff_error` filter; at
-  `resolution = 20` none remain (#7).
-
-* `additive_hc()` errors for a target proportion above about 0.909 or for a single
-  stressor, and returns an empty tibble for an unnamed list (#21).
-
-* `additive_hp()` fails for every `bnecfit` input (#13).
