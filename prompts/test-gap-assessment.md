@@ -349,3 +349,72 @@ dropped from the `additive_hc()` grid, extrapolation not by default). Updated `C
 `ROADMAP.md` for the merged fixes and #27.
 
 ---
+
+**User:** go with option 2 for #27, and start on #13
+
+**Claude:** Recorded the decision on #27 as a comment: a censored ECx becomes `Inf` with a
+`censored` flag; `additive_predict()` keeps the row; `additive_hc()` drops non-finite grid
+points before the crossing search with one warning naming stressor and target; toxval's
+`extrapolate` is not applied by default. Started #13 with a Codex agent on
+`fix/additive-hp-bnecfit`: both fixes (accept one concentration in `hp_fun.bnecfit()`; call
+`hp_fun()` once per stressor in `additive_hp()`), with the brief requiring that `hp_fun()`
+return one row per input concentration in input order, keeping duplicates, because
+`additive_hp()` pairs rows by position, and that SSD `additive_hp()` output be unchanged.
+
+---
+
+**User:** just to clarify, i think we should fix any remaining try bugs on msPAF with the
+existing toxval etc, before we move to the development phase on predev
+
+**Claude:** Deferred the toxval/bayesnec upgrade and #27; retargeted #27 to `predev` (body
+edited, comment posted). Launched a Claude agent on #4 and #7 (`fix/additive-hc-crossings`),
+having found a further fault in the same lines: the fallback uses the signed `diff_vals`, so
+`which.min()` picks the grid point furthest below the target, which the `diff_error` filter
+then drops; it needs `abs()`. Multi-crossing groups: interpolate each crossing (each is a
+solution of the IA equation), with an exact zero returned once.
+
+#13 (Codex) reviewed: `additive_hp()` calls `hp_fun()` once per stressor; `hp_fun.bnecfit()`
+accepts one concentration, names quantile columns by input position and widens by position so
+duplicates survive. Verified order with 12 unsorted concentrations and single-vs-vector
+agreement on `nec4param` and `manec_example`. Found that `posterior_epred()` on a
+`bayesmanecfit` (bayesnec 2.1.3.1) returns a malformed 2 x 83 matrix for one-row `newdata`;
+the method predicts two copies and keeps the first. SSD outputs identical at 1e-10. 166
+expectations pass. Opened PR #28.
+
+---
+
+**User:** go ahead and merge 28
+
+**Claude:** Merged #28, closed #13, synced `predev`.
+
+#4 and #7 (Claude agent) reviewed. Per-slice step extracted to `crossing_points()`: exact
+hits returned once; one linearly interpolated row per strict sign change (`zc` from
+`zero_crossings()`, weights `c(2 - zc, zc - 1)`); otherwise the `abs()`-closest grid point if
+within `diff_error`. Multi-crossing: one row per crossing (each is a solution of the IA
+equation for that slice). The signed fallback was confirmed wrong in general but gives
+identical output on CCME data, because every fallback slice ends at 1.1p and so lies above
+the target. Rows at proportion 0.05, resolution 20/50/100: 0/74/180 before, 36/90/182 after;
+largest recomputed IA error 0.0083 -> 0.0021 at resolution 100 (interpolated points 0.00013;
+the 0.0021 is the fallback points within 1%); three stressors at resolution 20: 0 -> 513 rows.
+Other functions unchanged at 1e-10. Merged `dev` in, removed the 1.0.0.0 Known issues section
+(all entries now fixed). 185 expectations pass; no CHARACTERISATION tests remain. Opened PR #29.
+
+---
+
+**User:** I did my own review as well and there is a follow up commit. If you are happy with
+those changes go ahead with the merge and then the next steps
+
+**Claude:** Reviewed `5c7954e` (the maintainer's Codex review cycle): slices grouped by
+prediction-row index via `group_rows()` instead of pasted concentration labels; non-finite
+predictions set to `NA` and sorting confined to valid runs so interpolation never bridges a
+gap; crossing fraction computed directly as `-d[z] / (d[z + 1] - d[z])`, removing the
+modelbased import; grid floor `min(0.0001, p/(2 * length(x)))` and Independent Action as
+`-expm1(rowSums(log1p(-P)))` for small targets. Roxygen output current; 196 expectations
+pass. Re-ran the CCME row counts: 36/90/182 at resolution 20/50/100, so corrected the NEWS
+entry (it said 180 at resolution 100) and added a NEWS bullet for the hardening and the
+dropped modelbased dependency. Merged #29, closed #4 and #7. Updated `CLAUDE.md` and
+`ROADMAP.md`: 196 expectations, no CHARACTERISATION tests, #13/#4/#7 done, #27 decided and
+targeting `predev`, #13 gotcha replaced by the one-row `bayesmanecfit` workaround and the
+slice-by-prediction-index rule.
+
+---

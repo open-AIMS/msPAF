@@ -107,7 +107,7 @@ and contains stale `bayesnec` leftovers — treat as a menu, not a script).
 
 ```r
 roxygen2::roxygenise()                                   # after any roxygen change
-devtools::test()                                         # 147 expectations, ~1 min
+devtools::test()                                         # 196 expectations, ~1 min
 devtools::install(build_vignettes = FALSE, quick = TRUE) # quick reinstall
 rmarkdown::render("README.Rmd")                          # after editing README.Rmd
 rcmdcheck::rcmdcheck(args = c("--no-manual", "--as-cran"), error_on = "never")
@@ -137,7 +137,7 @@ and re-render; never edit `README.md` by hand. Quarto still applies to all *repo
 `scratch/` is gitignored working material (`.RData`, `.xlsx`, exploratory `.R`). Never put
 package code there and never assume its contents are reproducible.
 
-**Testing:** `tests/testthat/`, one file per source file, 147 expectations. Shared fixtures
+**Testing:** `tests/testthat/`, one file per source file, 196 expectations. Shared fixtures
 live in `helper-fits.R`:
 
 * `test_fits()` memoises the `ccme_boron` / `ccme_cadmium` fits; `test_fits3()` adds
@@ -177,12 +177,15 @@ particular the golden-value collision table.
 msPAF is tested against toxval 1.0.0. Under toxval 2.0.0 `ecx()` deprecates `ecx_val`,
 takes `proportion` on [0, 1], and returns a tibble with one row per proportion and
 direction, so `hc_fun.bnecfit()` errors and `hc_fun()`, `predict_fun()`,
-`additive_predict()` and `additive_hc()` cannot be used on a `bnecfit`. The rewrite waits on
-a decision recorded in #27: what a censored ECx (one beyond the highest concentration
-evaluated) becomes before Independent Action. Do not upgrade toxval in the user library
-to test this; install it into a temporary library.
+`additive_predict()` and `additive_hc()` cannot be used on a `bnecfit`. The treatment of a
+censored ECx (one beyond the highest concentration evaluated) was decided on 2026-12-07 and
+is recorded in #27: the ECx becomes `Inf` with a `censored` flag, `additive_predict()` keeps
+such rows, `additive_hc()` drops non-finite grid points before the crossing search with one
+warning, and toxval's `extrapolate` is not applied by default. The rewrite targets `predev`
+and is built against the `predev` branches of toxval and bayesnec. Until that work starts,
+do not upgrade toxval in the user library; install it into a temporary library.
 
-Two `CHARACTERISATION:` tests remain, for #7 and #13; each names its fault in its comment.
+No `CHARACTERISATION:` tests remain.
 
 ### 2. Smaller open items
 
@@ -230,8 +233,13 @@ Note `License: GPL-2` needs **no** `LICENSE` file — R ships the standard text.
   the history (commit 91e8a50). Check before reintroducing deduplication.
 - `x` must always be a **named** list — names become the output column names and drive the
   `fixed_prop`/`fixed_conc` matching in `additive_hc()`.
-- The `bnecfit` branch of `hp_fun()` requires `length(conc) >= 2`. `additive_hp()` passes
-  it one concentration at a time, so `additive_hp()` fails for every `bnecfit` input (#13).
+- `hp_fun()` returns one row per input concentration, in input order and including
+  duplicates, for both fit types. `posterior_epred()` on a `bayesmanecfit` returns a
+  malformed matrix for a one-row `newdata`, so `hp_fun.bnecfit()` predicts a single
+  concentration twice and keeps the first column (#13).
+- `additive_hc()` groups grid rows into slices by prediction index, not by concentration
+  value, so that distinct predictions at equal concentrations stay separate, and it does not
+  interpolate across a missing or non-finite prediction (#4, #7).
 - `hp_fun.bnecfit()` maps the response through a decreasing transform, so the 2.5%
   quantile of the response is the *upper* limit of the proportion; the labels are swapped
   on purpose. Its output is bounded to [0, 1], with a warning only when the median response

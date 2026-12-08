@@ -3,9 +3,9 @@
 A plan for working through the open issues, ordered by dependency and risk.
 
 Written 2026-08-05 against commit `dba3b54`, and updated 2026-12-07 when the test-gap pull
-request added the `bnecfit` tests and issues #20 and #21, and again when #1, #2, #3, #8,
-#10, #12 and #21 were fixed and #27 was filed. If the issue list has moved on substantially,
-trust the issues over this document.
+request added the `bnecfit` tests and issues #20 and #21, again when #1, #2, #3, #8,
+#10, #12 and #21 were fixed, #27 was filed and #13 was fixed, and on 2026-12-08 when #4
+and #7 were fixed. If the issue list has moved on substantially, trust the issues over this document.
 
 ---
 
@@ -18,7 +18,7 @@ A fresh session should do these four things before touching code:
    it deliberately did *not* do.
 3. **Confirm the baseline still holds:**
    ```r
-   devtools::test()      # expect 147 pass / 0 fail / 0 warn
+   devtools::test()      # expect 196 pass / 0 fail / 0 warn
    rcmdcheck::rcmdcheck(args = c("--no-manual", "--as-cran"), error_on = "never")
    # expect 0 errors, 1 warning (toxval not on CRAN - unavoidable), 0 notes
    # (a note "unable to verify current time" on some runs is an environment artefact)
@@ -27,7 +27,7 @@ A fresh session should do these four things before touching code:
 4. **Read the issue you are about to work on *and its comments*.** Several issues carry
    follow-up comments with material that is not in the original body — notably #6 (the
    decision and its evidence), #9 (the `manec_example` fixture), #11 (acceptance criteria)
-   and #13 (why `additive_hp()` fails on every `bnecfit` input).
+   and #27 (the treatment of a censored ECx).
 
 ---
 
@@ -36,27 +36,23 @@ A fresh session should do these four things before touching code:
 **What works and is trusted.** `additive_predict()` is correct — its Independent Action
 maths is verified analytically, not against stored values. `hc_fun()`, `predict_fun()` and
 the `fitdists` dispatch layer agree with ssdtools directly. `additive_hc()` works for the
-default, `fixed_prop` and `fixed_conc` cases: its points satisfy Independent Action when
-recomputed with `ssd_hp(proportion = TRUE)`, and the fixed results match the analytic
-inversion. `additive_hp()` returns proportions and equals Independent Action computed directly
-from `ssd_hp()`. `hc_fun.bnecfit()` and `predict_fun.bnecfit()` are tested on
-`bayesnec::manec_example`, under toxval 1.0.0.
+default, `fixed_prop` and `fixed_conc` cases: its points are interpolated linearly between
+the bracketing grid rows, satisfy Independent Action when recomputed with
+`ssd_hp(proportion = TRUE)`, and the fixed results match the analytic inversion.
+`additive_hp()` returns proportions, equals Independent Action computed directly from
+`ssd_hp()`, and accepts `bnecfit` input. `hc_fun.bnecfit()` and `predict_fun.bnecfit()` are
+tested on `bayesnec::manec_example`, under toxval 1.0.0.
 
 **What is broken.**
 
-- Under toxval 2.0.0, every `bnecfit` hazard-concentration path errors (#27). The rewrite
-  needs a decision on censored ECx values.
-- `additive_hc()` internals: the dead `if()` (#4), and wrong interpolation weights that drop
-  points (part of #7, which is active now and is not blocked by #4).
-- `additive_hp()` fails for every `bnecfit` input (#13).
+- Under toxval 2.0.0, every `bnecfit` hazard-concentration path errors (#27). The
+  treatment of censored ECx values is decided, and the rewrite is the first `predev` task.
 
 **What is unverified.** The binomial branch of `hp_fun.bnecfit()` (models with a trials
 column), because `manec_example` is a gaussian fit (#9).
 
-**Test suite.** 147 expectations, all passing. Two tests are named `CHARACTERISATION:`
-and **deliberately assert wrong behaviour**, one for #7 and one for #13. A failing
-`CHARACTERISATION:` test is a success signal. Never "fix" one by adjusting the expectation
-without reading its comment block.
+**Test suite.** 196 expectations, all passing. No `CHARACTERISATION:` tests remain; the
+convention for them is in `CLAUDE.md`.
 
 ---
 
@@ -72,18 +68,16 @@ DONE 2026-12-07
   #1, #2, #3, #8 (scale fix, PR #26); #10, #12 (PR #24); #21 (PR #25)
 
 TOXVAL 2.0.0
-  #27 (decision on censored ECx, then rewrite hc_fun.bnecfit) -> #16, #18
+  #27 (censored ECx decided 2026-12-07; rewrite hc_fun.bnecfit on predev) -> #16, #18
 
-additive_hc INTERNALS (all move the same golden values - do in this order)
-  #4 -> #7 -> #19
-                 #14 (docs, once shape is settled)
-  #7's interpolation weights are active now; only its multi-crossing half waits on #4
+additive_hc INTERNALS
+  #4, #7 done 2026-12-08 (PR #29) -> #19 -> #14 (docs, once shape is settled)
 
 API HYGIENE
   #11 (unblocked)
 
 bnecfit
-  #13 (additive_hp fails on every bnecfit input) - independent
+  #13 done 2026-12-07 (PR #28)
   #9 binomial branch only (rest done with bayesnec::manec_example)
 
 TEST INFRASTRUCTURE
@@ -124,27 +118,27 @@ Both decisions that blocked code were made on 2026-12-07; the evidence is on eac
 
 ### Phase 2 — Independent corrections
 
-#10 and #12 (PR #24) and #21 (PR #25) are done. Remaining:
+#10 and #12 (PR #24), #21 (PR #25) and #13 (PR #28) are done. `additive_hp()` now calls
+`hp_fun()` once per stressor with the whole concentration vector.
 
-- **#13** — `additive_hp()` fails for every `bnecfit` input, because it passes `hp_fun()`
-  one concentration at a time. Call `hp_fun()` once per stressor with the whole vector;
-  `ssd_hp()` in ssdtools 2.7.0 accepts duplicates, so the per-value loop is no longer needed.
-- **#27** — rewrite `hc_fun.bnecfit()` for toxval 2.0.0 once the treatment of a censored ECx
-  is decided. It targets `dev` and needs `toxval (>= 2.0.0)` in DESCRIPTION.
+- **#27** — rewrite `hc_fun.bnecfit()` for toxval 2.0.0. The treatment of a censored ECx
+  was decided on 2026-12-07 and is recorded on the issue. It targets `predev`, is built
+  against the `predev` branches of toxval and bayesnec, and needs `toxval (>= 2.0.0)` in
+  DESCRIPTION.
 
 ### Phase 3 — `additive_hc()` internals
 
-**Issues:** #4 → #7 → #19. **Order matters, and all three move the same golden values.**
+#4 and #7 were fixed together in PR #29 (2026-12-08). Each crossing is now interpolated
+linearly, a slice with several crossings returns one row per crossing, and a slice with
+none returns its closest grid point when the proportion there is within `diff_error` of
+the target. The follow-up review grouped slices by prediction index, stopped interpolation
+across missing predictions, extended the grid to small targets, and removed the modelbased
+dependency.
+At proportion 0.05 for `ccme_boron` and `ccme_cadmium`, 36, 90 and 182 rows are returned
+at `resolution` 20, 50 and 100, where 0, 74 and 180 were.
 
-- **#4** first — a genuine control-flow bug where an `if()` result is computed and
-  discarded, so the fallback branch always returns zero rows. Independent of the scale bug.
-  Fixing it *adds* rows that are currently dropped.
-- **#7** second. It has two parts. The interpolation weights are wrong now and drop points
-  on any grid (all of them at `resolution = 20`); fixing them changes the row counts in
-  `test-additive_hc.R`. The multi-crossing narrowing cannot be observed until #4 is fixed,
-  because both branches currently end in zero rows.
-- **#19** third — appending the exact axis intercepts. Cleanest once the acceptance logic
-  is settled.
+- **#19** next — appending the exact axis intercepts. It changes `additive_hc()` output, so
+  it goes to `predev`.
 - **#14** last — documenting the >2 stressor output shape, once it has stopped moving.
 
 ### Phase 4 — Test infrastructure
@@ -189,15 +183,13 @@ numbers independently will produce a confusing history.
 |---|---|---|
 | #1 / #2 | `hp_fun()`, `additive_hp()` values | #16 (adds columns) |
 | #3 | `additive_hc(fixed_conc=)` — from error to output | — |
-| #4 | `additive_hc()` row counts and ranges | #7, #19 |
-| #7 | `additive_hc()` row counts (interpolation weights add rows on every grid) | #4, #19 |
-| #19 | `additive_hc()` row counts and ranges | #4, #7 |
+| #4, #7 | `additive_hc()` row counts and ranges (done, PR #29) | #19 |
+| #19 | `additive_hc()` row counts and ranges | — |
 | #16 | adds `se`/`lcl`/`ucl` columns to all `additive_*` output | #1 |
 | #13 | `additive_hp()` on `bnecfit` — from error to output | — |
 | #27 | `bnecfit` hazard concentrations; the lowest `additive_hc()` concentrations for an `ecx4param` stressor | #16 |
 
-**`additive_hc()`'s goldens are touched by three separate issues.** Do #4 → #7 → #19 in
-sequence, in that order, and re-baseline once at the end of each rather than three times.
+`additive_hc()`'s stored values were re-baselined under PR #29. #19 changes them again.
 
 Note that #1 does **not** move `additive_hc()`'s default output — that path never calls
 `hp_fun()`. Only the `fixed_conc` branch is affected.
@@ -209,7 +201,7 @@ Note that #1 does **not** move `additive_hc()`'s default output — that path ne
 Corrections go to `dev` and features to `predev`, as set out in `CLAUDE.md` (the Workflow
 section). The Target column of the quick-reference table gives the branch for each issue.
 #19 changes the output of `additive_hc()`, so it is treated as a feature and goes to
-`predev`, after #4 and #7 have been merged into `dev` and `dev` into `predev`.
+`predev`.
 
 ---
 
@@ -262,9 +254,11 @@ Two rules that follow from how this codebase fails:
 
 ## Suggested next work
 
-**#13** is the next correction: small, independent, and it makes `additive_hp()` usable on
-`bnecfit` input. **#4 then #7** follow in `additive_hc()`, using the baseline protocol under
-Working method. **#27** needs the maintainer's decision on censored ECx values before code.
+Every known defect on `dev` is fixed. The remaining `dev` items are tests and
+documentation: #9 (the binomial branch), #14 (once #19 has settled the output shape) and
+#15 (the `scratch/` harvest). The next phase is on `predev`: install toxval and bayesnec
+from their `predev` branches, rewrite `hc_fun.bnecfit()` under #27, then #19, #11, #17 and
+#16.
 
 ---
 
@@ -275,22 +269,22 @@ Working method. **#27** needs the maintainer's decision on censored ECx values b
 | 1 | `hp_fun.fitdists()` returns percentages | bug | done (PR #26) | — | — |
 | 2 | `additive_hp()` returns negatives | bug | done (PR #26) | — | — |
 | 3 | `additive_hc(fixed_conc=)` aborts | bug | done (PR #26) | — | — |
-| 4 | Dead `if()` discards HC estimates | bug | — | S | dev |
+| 4 | Dead `if()` discards HC estimates | bug | done (PR #29) | — | — |
 | 5 | Commented-out `/100` | decision | closed: delete it | — | — |
 | 6 | Bound `hp_fun.bnecfit()` to [0, 1], delete rounding | bug | done with #20 | — | — |
-| 7 | Interpolation weights; `length(z) == 1` narrowing | bug + question | narrowing half: #4 | M | dev |
+| 7 | Interpolation weights; `length(z) == 1` narrowing | bug | done (PR #29) | — | — |
 | 8 | Retire CHARACTERISATION tests | tracking | done (PR #26) | — | — |
 | 9 | `bnecfit` binomial branch untested | tests | — | S–M | dev |
 | 10 | `additive_hp()` swallows unknown args | bug | done (PR #24) | — | — |
 | 11 | `fixed_prop` + mixed fixing | feature | — | M | predev |
 | 12 | `expand = FALSE` length validation | bug | done (PR #24) | — | — |
-| 13 | `hp_fun.bnecfit()` single conc; `additive_hp()` fails on `bnecfit` | bug | — | S | dev |
-| 14 | >2 stressor output hard to use | docs | #4, #19 | S–M | dev |
+| 13 | `hp_fun.bnecfit()` single conc; `additive_hp()` fails on `bnecfit` | bug | done (PR #28) | — | — |
+| 14 | >2 stressor output hard to use | docs | #19 | S–M | dev |
 | 15 | Harvest tests from `scratch/` | tracking | — | ongoing | dev |
 | 16 | Propagate uncertainty | feature | #27 | **L** | predev |
 | 17 | Component contribution function | feature | — | M | predev |
 | 18 | drc support | feature | #27 | M | predev |
-| 19 | Extend curve to axes | feature | #4 | M | predev |
+| 19 | Extend curve to axes | feature | — | M | predev |
 | 20 | `hp_fun.bnecfit()` limits reversed | bug | done | — | — |
 | 21 | `additive_hc()` high p, one stressor, unnamed list | bug | done (PR #25) | — | — |
-| 27 | `hc_fun.bnecfit()` fails under toxval 2.0.0; censored ECx | bug + decision | decision | M | dev |
+| 27 | `hc_fun.bnecfit()` fails under toxval 2.0.0; censored ECx | bug | decided 2026-12-07 | M | predev |
