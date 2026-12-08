@@ -1,5 +1,15 @@
 # msPAF (development version)
 
+## New features
+
+* `additive_contribution()` apportions the joint proportion affected (the msPAF) among
+  stressors. It takes the same inputs as `additive_hp()` and returns one row per scenario
+  and stressor. Each stressor's percentage contribution is its proportion affected divided
+  by the sum over stressors, and its absolute contribution is that share of the msPAF, so
+  the absolute contributions in a scenario sum to the msPAF (#17).
+
+* Input errors from `additive_hp()` now begin with the function name.
+
 ## Changes in behaviour
 
 * `additive_hp()` gains `fixed_prop`, so each stressor can be fixed by concentration or by
