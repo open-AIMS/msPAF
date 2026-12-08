@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Censored ECx in msPAF</title>
+<meta name="claude:search" content="An explainer of how a pull request to the msPAF R package treats censored hazard concentrations from bayesnec fits. It shows, with diagrams and results on the manec_example data, how censoring of posterior draws becomes Inf, how that changes additive_predict and additive_hc, and where a slightly censored fit loses part of a co-dependence curve. A technical review note.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a careful review note, clinical and plain.
+   IDEA: a laboratory notebook page: mechanism drawn, then the measured result.
+   PICTURE: the co-dependence curve with its lost end, beside the per-draw censoring mechanism.
+   COLOUR and TYPE: black and white plus one mint field; Space Grotesk headings, Inter text.
+   LAYOUT: lead band with the two key figures, then numbered-free sections, each figure followed by its reading. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d0d0d);--ink:light-dark(#111111,#f2f2f2);--mute:light-dark(#5c5c5c,#a8a8a8);--mint:#b8f5d0;--mintk:light-dark(#b8f5d0,#1f4a33);--line:light-dark(#d9d9d9,#333333)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;line-height:1.1;text-wrap:balance;margin:0 0 .5em}
+h1{font-size:clamp(30px,4.4vw,48px);font-weight:700}
+h2{font-size:26px;font-weight:700;margin-top:.2em}
+p,li{max-width:70ch}
+.band{padding:clamp(28px,4vw,64px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.lead{background:var(--mintk)}
+.lead p{font-size:17px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:32px;align-items:start}
+figure{margin:24px 0}
+figcaption{color:var(--mute);font-size:14px;margin-top:8px;max-width:70ch}
+svg.d{width:100%;height:auto;display:block;color:var(--ink)}
+.fig{position:relative;min-height:340px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.nav{display:flex;gap:18px;flex-wrap:wrap;font-size:14px;border-bottom:1px solid var(--line);padding:12px max(5vw,16px)}
+.nav a{color:var(--ink)}
+table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums}
+th,td{padding:6px 10px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th{font-weight:600}
+td.inf{background:var(--mintk);font-weight:600}
+code{font-size:.92em;overflow-wrap:anywhere}
+pre,.scroll{overflow-x:auto}
+ol li,ul li{margin-bottom:.6em}
+.small{font-size:14px;color:var(--mute)}
+@media(max-width:600px){table{font-size:13px}}
+</style>
+</head>
+<body>
+<nav class="nav scroll" aria-label="Sections"><a href="#draws">Censoring of draws</a><a href="#hcfun">Effect on hc_fun()</a><a href="#flow">Path through the package</a><a href="#curve">Co-dependence curves</a><a href="#slight">Slightly censored fits</a><a href="#review">Points for the review</a></nav>
+
+<header class="band lead"><div class="wrap">
+<h1>Censored hazard concentrations from bayesnec fits in msPAF</h1>
+<p>Pull request #30 returns a hazard concentration as <code>Inf</code> when more than half of the posterior draws do not reach the target effect within the concentrations evaluated. A fit that is only slightly censored therefore gives the same additive results as an uncensored one, provided the target lies below the proportion at which that switch occurs. Above it, <code>additive_hc()</code> returns a co-dependence curve with one end missing: the stretch where the censored stressor would contribute most of the effect. The points it does return are correct.</p>
+<p class="small">All numbers below were computed on the pull request branch (<code>7c6fc4a</code>) with toxval 2.0.0 (<code>predev</code>, <code>2e4c057</code>) and bayesnec 3.0.0, on the <code>nec4param</code> and <code>ecx4param</code> equations of <code>bayesnec::manec_example</code> (concentrations 0.032 to 3.22). Censoring was induced by passing <code>x_range = c(0.032, 1.6)</code>, which stands in for a study whose highest concentration was 1.6.</p>
+</div></header>
+
+<main>
+<section class="band" id="draws"><div class="wrap">
+<h2>Censoring of individual draws</h2>
+<p>toxval computes an ECx separately for each posterior draw of the curve. A draw is censored at a proportion <i>p</i> when its predicted response has not fallen by <i>p</i> by the highest concentration evaluated. By default that is the highest concentration in the data; <code>x_range</code> or <code>extrapolate</code> changes it. A censored draw has an ECx of <code>Inf</code>, which records only that the true value is higher.</p>
+<figure>
+<svg class="d" viewBox="0 0 720 300" role="img" aria-label="Five posterior draws of a decreasing curve. Three cross the EC30 threshold before the highest concentration evaluated and give finite ECx values; two cross after it and are censored as Inf.">
+<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+<line x1="70" y1="260" x2="680" y2="260" stroke="currentColor"/><line x1="70" y1="260" x2="70" y2="30" stroke="currentColor"/>
+<text x="375" y="292" text-anchor="middle" font-size="13" fill="currentColor">Concentration</text>
+<text x="22" y="150" text-anchor="middle" font-size="13" fill="currentColor" transform="rotate(-90 22 150)">Response</text>
+<line x1="70" y1="60" x2="680" y2="60" stroke="currentColor" stroke-dasharray="3 4" opacity=".5"/><text x="676" y="52" text-anchor="end" font-size="12" fill="currentColor">control</text>
+<line x1="70" y1="120" x2="680" y2="120" stroke="currentColor" stroke-dasharray="6 4"/><text x="676" y="112" text-anchor="end" font-size="12" fill="currentColor">70% of control (EC30)</text>
+<rect x="500" y="30" width="180" height="230" fill="#b8f5d0" opacity=".45"/>
+<line x1="500" y1="30" x2="500" y2="260" stroke="currentColor" stroke-width="2"/>
+<text x="508" y="246" font-size="12" fill="currentColor">beyond the highest</text><text x="508" y="232" font-size="12" fill="currentColor">concentration evaluated</text>
+<g fill="none" stroke="currentColor" stroke-width="1.6" id="curves"></g>
+<g id="marks" font-size="12" fill="currentColor"></g>
+</svg>
+<figcaption>Schematic. The three draws on the left cross the EC30 line inside the range and give finite EC30 values. The two on the right cross it beyond the highest concentration evaluated; their EC30 is recorded as <code>Inf</code>. Here two of five draws (40%) are censored, so the median is still finite and the upper 97.5% limit is <code>Inf</code>.</figcaption>
+</figure>
+</div></section>
+
+<section class="band" id="hcfun" style="border-top:1px solid var(--line)"><div class="wrap">
+<h2>Effect on <code>hc_fun()</code></h2>
+<p><code>hc_fun()</code> reports the median and the 2.5% and 97.5% quantiles of the ECx draws. Because a censored draw is larger than every finite one, each quantile becomes <code>Inf</code> once the share of censored draws exceeds its complement: the upper limit at 2.5%, the estimate at 50%, and the lower limit at 97.5%. A median computed with fewer than half of the draws censored is the same as if the censored draws had been observed, so the estimate stays valid in that range. toxval itself returns each censored quantile as the highest concentration evaluated, 1.6 here, which looks like an estimate but is a bound; the pull request replaces it with <code>Inf</code>.</p>
+<div class="grid2">
+<figure style="margin-top:0"><div class="fig" id="f1" role="img" aria-label="Share of nec4param draws censored rises from zero at proportion 0.15 to 0.03 at 0.2, 0.30 at 0.3, 0.59 at 0.35 and 1 at 0.55."><svg></svg></div>
+<figcaption>Share of <code>nec4param</code> draws censored at each proportion, with the highest concentration evaluated set to 1.6. The dashed lines mark where the upper limit, the estimate and the lower limit become <code>Inf</code>.</figcaption></figure>
+<div class="scroll"><table id="t1"><thead><tr><th>Proportion</th><th>Draws censored</th><th><code>est</code></th><th><code>lcl</code></th><th><code>ucl</code></th></tr></thead><tbody></tbody></table>
+<p class="small">Shaded cells are <code>Inf</code>. With the full data range none of these proportions has a censored draw, and the EC35 is 1.607.</p></div>
+</div>
+<p>For this curve the switch of the estimate to <code>Inf</code> occurs between proportions 0.30 and 0.35. That value, roughly the effect the median curve reaches at the highest concentration evaluated, is called the censoring proportion below. <code>hp_fun(nec, conc = 1.6)</code> gives a median proportion of 0.333, consistent with it.</p>
+</div></section>
+
+<section class="band" id="flow" style="border-top:1px solid var(--line)"><div class="wrap">
+<h2>Path of a censored value through the package</h2>
+<p>Only the estimate column enters the Independent Action calculation, so only an <code>Inf</code> estimate changes the additive results. A censored limit is reported by <code>hc_fun()</code> and <code>predict_fun()</code> but not by the additive functions, which suppress that warning and give their own only for an <code>Inf</code> estimate. <code>hp_fun()</code> is not censored at all: it evaluates the fitted curve at any concentration, including concentrations above the data.</p>
+<figure>
+<svg class="d" viewBox="0 0 900 330" role="img" aria-label="Flow diagram: toxval ecx draws feed hc_fun, then predict_fun, which feeds additive_predict and additive_hc. hp_fun is not censored and feeds additive_hp and the fixed_conc path of additive_hc, which converts back through predict_fun.">
+<defs><marker id="ar2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+<g font-size="13" fill="currentColor">
+<rect x="10" y="40" width="150" height="70" rx="6" fill="none" stroke="currentColor"/><text x="85" y="68" text-anchor="middle" font-weight="600">toxval::ecx()</text><text x="85" y="88" text-anchor="middle" font-size="12">one ECx per draw</text>
+<rect x="210" y="40" width="170" height="70" rx="6" fill="#b8f5d0" fill-opacity=".5" stroke="currentColor"/><text x="295" y="64" text-anchor="middle" font-weight="600">hc_fun()</text><text x="295" y="82" text-anchor="middle" font-size="12">est, lcl, ucl may be Inf</text><text x="295" y="98" text-anchor="middle" font-size="12">censored = share of draws</text>
+<rect x="430" y="40" width="130" height="70" rx="6" fill="none" stroke="currentColor"/><text x="495" y="80" text-anchor="middle" font-weight="600">predict_fun()</text>
+<rect x="620" y="10" width="270" height="70" rx="6" fill="none" stroke="currentColor"/><text x="755" y="34" text-anchor="middle" font-weight="600">additive_predict()</text><text x="755" y="52" text-anchor="middle" font-size="12">keeps Inf rows; censored column</text><text x="755" y="68" text-anchor="middle" font-size="12">is TRUE where any est is Inf</text>
+<rect x="620" y="110" width="270" height="70" rx="6" fill="none" stroke="currentColor"/><text x="755" y="134" text-anchor="middle" font-weight="600">additive_hc()</text><text x="755" y="152" text-anchor="middle" font-size="12">grid points with Inf are skipped;</text><text x="755" y="168" text-anchor="middle" font-size="12">returns finite points only</text>
+<rect x="210" y="230" width="170" height="70" rx="6" fill="none" stroke="currentColor"/><text x="295" y="256" text-anchor="middle" font-weight="600">hp_fun()</text><text x="295" y="274" text-anchor="middle" font-size="12">no censoring; extrapolates</text><text x="295" y="290" text-anchor="middle" font-size="12">the curve above the data</text>
+<rect x="620" y="230" width="270" height="70" rx="6" fill="none" stroke="currentColor"/><text x="755" y="270" text-anchor="middle" font-weight="600">additive_hp()</text>
+</g>
+<g stroke="currentColor" fill="none" stroke-width="1.4">
+<line x1="160" y1="75" x2="206" y2="75" marker-end="url(#ar2)"/><line x1="380" y1="75" x2="426" y2="75" marker-end="url(#ar2)"/>
+<path d="M560 65 L590 65 L590 45 L616 45" marker-end="url(#ar2)"/><path d="M560 85 L590 85 L590 145 L616 145" marker-end="url(#ar2)"/>
+<line x1="380" y1="265" x2="616" y2="265" marker-end="url(#ar2)"/>
+<path d="M380 245 L470 245 L470 116" stroke-dasharray="5 4" marker-end="url(#ar2)"/>
+</g>
+<g font-size="12" fill="currentColor"><text x="183" y="68" text-anchor="middle">draws</text><text x="478" y="200" >fixed_conc: concentration</text><text x="478" y="216">to proportion, then back</text><text x="525" y="258" text-anchor="middle">proportions</text></g>
+</svg>
+<figcaption>Where censoring enters and where it is handled. The dashed arrow is the <code>fixed_conc</code> route in <code>additive_hc()</code>: a fixed concentration is converted to a proportion with <code>hp_fun()</code> and then back to a concentration with <code>predict_fun()</code>. The return leg can be censored even though the outbound leg is not.</figcaption>
+</figure>
+</div></section>
+
+<section class="band" id="curve" style="border-top:1px solid var(--line)"><div class="wrap">
+<h2>Co-dependence curves with a censored stressor</h2>
+<p>For two stressors A and B, the Independent Action curve for a target <i>p</i> is every pair of proportions with 1 − (1 − p<sub>A</sub>)(1 − p<sub>B</sub>) = <i>p</i>. It runs from B alone causing <i>p</i> to A alone causing <i>p</i>. If A cannot be assigned a concentration above its censoring proportion, the part of the curve beyond that proportion has no finite concentration for A, and <code>additive_hc()</code> does not return it.</p>
+<div class="grid2">
+<figure style="margin-top:0">
+<svg class="d" viewBox="0 0 380 330" role="img" aria-label="Proportion space. The target 0.4 curve runs from pA 0 to 0.4. Beyond A's censoring proportion of 0.33 the curve is dashed and labelled lost.">
+<g id="ps" font-size="12" fill="currentColor"></g>
+</svg>
+<figcaption>Schematic in proportion space for a target of 0.4 and a censoring proportion for A of 0.33. The dashed segment is not returned; along it B would contribute less than 10% and A the rest.</figcaption>
+</figure>
+<figure style="margin-top:0"><div class="fig" id="f2" role="img" aria-label="Co-dependence curve for target 0.4 on nec4param and ecx4param. With the full range it reaches ecx 0.037 at nec 1.629. With the highest concentration evaluated at 1.6 it stops at nec 1.597 and ecx 1.05."><svg></svg></div>
+<figcaption><code>additive_hc(list(nec = nec, ecx = ecx), proportion = 0.4, resolution = 40)</code>, with the full data range (72 points) and with <code>x_range = c(0.032, 1.6)</code> (56 points).</figcaption></figure>
+</div>
+<p>The two runs return the same points wherever both return one; they agree to within 0.002. With the range cut at 1.6, the curve ends at a <code>nec4param</code> concentration of 1.597 and an <code>ecx4param</code> concentration of 1.05. The missing end covers <code>ecx4param</code> concentrations from 1.05 down to 0.037. Because the <code>nec4param</code> curve is steep there, the same stretch spans only 0.03 on the <code>nec4param</code> axis. A slightly censored stressor can therefore remove a small range of its own concentrations and a large range of the other stressor's.</p>
+</div></section>
+
+<section class="band" id="slight" style="border-top:1px solid var(--line)"><div class="wrap">
+<h2>Use with slightly censored fits</h2>
+<p>A fit is slightly censored when only a few of its draws fail to reach the effects of interest within the tested range: the data stop shortly before the curve does. The consequences follow from the censoring proportion of each <code>bayesnec</code> stressor, compared with the target.</p>
+<ol>
+<li>Targets well below the censoring proportion give the same results as before. Censored draws widen only the upper limit, which the additive functions do not use and do not report. In the table above, proportions 0.2 to 0.3 have up to 30% of draws censored and unchanged estimates.</li>
+<li>Targets between the censoring proportion divided by 1.1 and the censoring proportion give a warning but usually lose nothing. <code>additive_hc()</code> searches each stressor on a grid up to 1.1 times the target, and warns if any grid point is <code>Inf</code>, including points above the target that the curve never uses.</li>
+<li>Targets above the censoring proportion give a co-dependence curve without its end near the censored stressor's own axis, as in the figure, and the hazard concentration of that stressor alone is absent. A single-stressor call drops that target. A plotted curve will stop short of the axis, and the warning is the only sign.</li>
+<li>A <code>bayesnec</code> stressor held at a concentration through <code>fixed_conc</code> near or above the highest concentration evaluated returns no points. With the range cut at 1.6, <code>fixed_conc = list(nec = 1.62)</code> at a target of 0.5 returned zero rows, although <code>nec4param</code> at 1.62 causes about 0.37 and <code>ecx4param</code> could supply the rest. The fixed concentration is converted to a proportion and back, and the return leg is censored. With the default range this arises only near or above the highest concentration in the data.</li>
+<li><code>additive_predict()</code> keeps the <code>Inf</code> rows. Code that plots or summarises its output needs to filter on the <code>censored</code> column first.</li>
+<li>The remedy for a fit censored by a narrow tested range is to widen the range with <code>x_range</code> or <code>extrapolate</code>, which treats the fitted curve above the data as credible. These arguments reach toxval through <code>...</code>, which goes to every fit in the list. In a list that mixes an <code>ssdtools</code> fit with a <code>bayesnec</code> fit, the pattern of Negri et al. (2020), ssdtools rejects them: <code>predict(fit, proportion = 0.1, x_range = c(0, 1))</code> stops with "<code>...</code> must be unused". The remedy is therefore unavailable in the main use case of the package.</li>
+</ol>
+</div></section>
+
+<section class="band" id="review" style="border-top:1px solid var(--line)"><div class="wrap">
+<h2>Points for the review</h2>
+<ul>
+<li>Per-stressor toxval options. Accepting a named list of arguments for each <code>bayesnec</code> stressor, rather than passing <code>...</code> to every fit, would let <code>x_range</code> and <code>extrapolate</code> be used alongside an SSD. Without it, point 6 above holds.</li>
+<li>The <code>fixed_conc</code> round trip. Using the fixed concentration directly for a stressor in <code>fixed_conc</code>, and its proportion from <code>hp_fun()</code> only in the Independent Action sum, would avoid the empty result in point 4. The round trip predates this pull request, but censoring is what makes it fail.</li>
+<li>The warning in <code>additive_hc()</code>. It could name only stressors with an <code>Inf</code> at a grid proportion at or below the target, so that it appears only when part of the curve is lost.</li>
+<li>Censored limits. These are silent in the additive functions now, which is correct while only the estimate is used. The planned propagation of uncertainty will use the limits or the draws, and will need its own rule for them.</li>
+<li>A record of the switch. The pull request sets the estimate to <code>Inf</code> once more than half of the draws are censored. That threshold is a consequence of reporting the median, and is worth stating in the documentation of <code>additive_hc()</code> so that users can see why a curve may end early.</li>
+</ul>
+<p class="small">Script and outputs: the R script that produced these numbers is <code>demo.R</code> and <code>demo2.R</code> in the session scratchpad. Reference: Negri, A.P. et al. (2020) Environmental Science &amp; Technology 54(2):1102–1110.</p>
+</div></section>
+</main>
+
+<script>
+{
+const ns='http://www.w3.org/2000/svg';
+// Schematic draws: logistic curves in viewBox units.
+const xs=[];for(let x=70;x<=680;x+=6)xs.push(x);
+const mids=[300,360,430,545,610];
+const cv=document.getElementById('curves'),mk=document.getElementById('marks');
+mids.forEach(m=>{const y=x=>60+190/(1+Math.exp(-(x-m)/38));cv.insertAdjacentHTML('beforeend',`<polyline points="${xs.map(x=>x+','+y(x).toFixed(1)).join(' ')}"/>`);
+ const xc=m+38*Math.log(60/130);const fin=xc<500;
+ if(fin){mk.insertAdjacentHTML('beforeend',`<circle cx="${xc.toFixed(1)}" cy="120" r="4.5"/>`)}
+ else{mk.insertAdjacentHTML('beforeend',`<circle cx="${xc.toFixed(1)}" cy="120" r="4.5" fill="none" stroke="currentColor"/><text x="${(xc+8).toFixed(1)}" y="${m<580?100:146}" >Inf</text>`)}
+});
+mk.insertAdjacentHTML('beforeend','<text x="300" y="250" text-anchor="middle">finite EC30 draws</text>');
+
+// Proportion space schematic.
+const ps=document.getElementById('ps');const X=p=>50+p/0.45*300,Y=p=>290-p/0.45*270;
+let h=`<line x1="50" y1="290" x2="365" y2="290" stroke="currentColor"/><line x1="50" y1="290" x2="50" y2="12" stroke="currentColor"/>`;
+[0,0.1,0.2,0.3,0.4].forEach(t=>{h+=`<text x="${X(t)}" y="306" text-anchor="middle">${t}</text><text x="44" y="${Y(t)+4}" text-anchor="end">${t}</text>`});
+h+=`<text x="200" y="326" text-anchor="middle">proportion from A (censored stressor)</text><text x="14" y="150" text-anchor="middle" transform="rotate(-90 14 150)">proportion from B</text>`;
+h+=`<rect x="${X(0.33)}" y="12" width="${X(0.45)-X(0.33)}" height="278" fill="#b8f5d0" opacity=".45"/><line x1="${X(0.33)}" y1="12" x2="${X(0.33)}" y2="290" stroke="currentColor" stroke-width="2"/><text x="${X(0.33)+6}" y="28">A is Inf</text>`;
+const pts=(a,b)=>{const o=[];for(let i=0;i<=40;i++){const pa=a+(b-a)*i/40;o.push(X(pa).toFixed(1)+','+Y(1-0.6/(1-pa)).toFixed(1))}return o.join(' ')};
+h+=`<polyline points="${pts(0,0.33)}" fill="none" stroke="currentColor" stroke-width="2.4"/><polyline points="${pts(0.33,0.4)}" fill="none" stroke="currentColor" stroke-width="2.4" stroke-dasharray="5 4"/>`;
+h+=`<text x="${X(0.08)}" y="${Y(0.36)}">target 0.4, returned</text><text x="${X(0.345)}" y="${Y(0.06)}">lost</text>`;
+ps.innerHTML=h;
+
+// Data.
+const cut=[[0.05,1.4797,1.4113,1.5456,0],[0.1,1.5002,1.4335,1.5641,0.0008],[0.15,1.5212,1.4567,1.5826,0.0042],[0.2,1.5422,1.4802,Infinity,0.0279],[0.25,1.5638,1.5034,Infinity,0.0958],[0.3,1.5855,1.5271,Infinity,0.295],[0.35,Infinity,1.5513,Infinity,0.5938],[0.4,Infinity,1.5754,Infinity,0.8621],[0.45,Infinity,1.5989,Infinity,0.9733],[0.5,Infinity,Infinity,Infinity,0.9975],[0.55,Infinity,Infinity,Infinity,1],[0.6,Infinity,Infinity,Infinity,1]];
+const f=v=>v===Infinity?'Inf':v.toFixed(3);
+document.querySelector('#t1 tbody').innerHTML=cut.map(r=>`<tr><td>${r[0].toFixed(2)}</td><td>${(r[4]*100).toFixed(1)}%</td>${[1,2,3].map(i=>`<td class="${r[i]===Infinity?'inf':''}">${f(r[i])}</td>`).join('')}</tr>`).join('');
+const full=[[1.4572,1.5699],[1.4639,1.5626],[1.4731,1.5468],[1.4824,1.5297],[1.491,1.5126],[1.5008,1.491],[1.5098,1.4703],[1.5198,1.4447],[1.5292,1.4178],[1.5387,1.3871],[1.5481,1.3535],[1.5579,1.314],[1.5671,1.27],[1.5759,1.2208],[1.5842,1.1657],[1.5921,1.1019],[1.5973,1.05],[1.6022,0.9944],[1.6064,0.9358],[1.6099,0.8812],[1.6133,0.8189],[1.617,0.7354],[1.6199,0.6519],[1.6219,0.5739],[1.623,0.532],[1.6261,0.359],[1.6269,0.2755],[1.629,0.0368]];
+const kept=full.filter(p=>p[0]<=1.5973);
+
+function chart(id,fn){const box=document.getElementById(id),s=box.querySelector('svg');const draw=()=>{const W=s.clientWidth,H=s.clientHeight;if(!W)return;s.setAttribute('viewBox',`0 0 ${W} ${H}`);s.innerHTML=fn(W,H,W<520)};const ro=new ResizeObserver(draw);ro.observe(s);draw()}
+const axes=(W,H,m,xt,yt,sx,sy,xl,yl)=>{let o=`<g font-size="12" fill="currentColor" style="color:var(--ink)"><line x1="${m.l}" y1="${H-m.b}" x2="${W-m.r}" y2="${H-m.b}" stroke="currentColor"/><line x1="${m.l}" y1="${m.t}" x2="${m.l}" y2="${H-m.b}" stroke="currentColor"/>`;
+ xt.forEach(t=>o+=`<text x="${sx(t)}" y="${H-m.b+16}" text-anchor="middle">${t}</text>`);yt.forEach(t=>o+=`<text x="${m.l-6}" y="${sy(t)+4}" text-anchor="end">${t}</text><line x1="${m.l}" x2="${W-m.r}" y1="${sy(t)}" y2="${sy(t)}" stroke="currentColor" opacity=".08"/>`);
+ return o+`<text x="${(m.l+W-m.r)/2}" y="${H-4}" text-anchor="middle">${xl}</text><text x="14" y="${(m.t+H-m.b)/2}" text-anchor="middle" transform="rotate(-90 14 ${(m.t+H-m.b)/2})">${yl}</text></g>`};
+
+chart('f1',(W,H,sm)=>{const m={l:52,r:sm?14:120,t:14,b:44};const sx=p=>m.l+(p-0.05)/0.55*(W-m.l-m.r),sy=v=>H-m.b-v*(H-m.t-m.b);
+ let o=axes(W,H,m,sm?[0.1,0.3,0.5]:[0.1,0.2,0.3,0.4,0.5,0.6],[0,0.25,0.5,0.75,1],sx,sy,'proportion','share of draws censored');
+ [[0.025,'ucl Inf'],[0.5,'est Inf'],[0.975,'lcl Inf']].forEach(([v,l])=>{o+=`<line x1="${m.l}" x2="${W-m.r}" y1="${sy(v)}" y2="${sy(v)}" stroke="currentColor" stroke-dasharray="5 4" opacity=".7"/>`;if(!sm)o+=`<text x="${W-m.r+6}" y="${sy(v)+4}" font-size="12" fill="currentColor">above: ${l}</text>`});
+ o+=`<polyline fill="none" stroke="currentColor" stroke-width="2.2" points="${cut.map(r=>sx(r[0])+','+sy(r[4])).join(' ')}"/>`+cut.map(r=>`<circle cx="${sx(r[0])}" cy="${sy(r[4])}" r="3.5" fill="currentColor"/>`).join('');
+ return o});
+chart('f2',(W,H,sm)=>{const m={l:52,r:16,t:14,b:44};const sx=v=>m.l+(v-1.45)/0.19*(W-m.l-m.r),sy=v=>H-m.b-v/1.65*(H-m.t-m.b);
+ let o=axes(W,H,m,sm?[1.5,1.6]:[1.45,1.5,1.55,1.6],[0,0.4,0.8,1.2,1.6],sx,sy,'nec4param concentration','ecx4param concentration');
+ o+=`<rect x="${sx(1.6)}" y="${m.t}" width="${W-m.r-sx(1.6)}" height="${H-m.t-m.b}" fill="#b8f5d0" opacity=".45"/><line x1="${sx(1.6)}" x2="${sx(1.6)}" y1="${m.t}" y2="${H-m.b}" stroke="currentColor" stroke-width="1.5"/>`;
+ o+=`<polyline fill="none" stroke="currentColor" stroke-width="1.6" stroke-dasharray="5 4" points="${full.map(p=>sx(p[0])+','+sy(p[1])).join(' ')}"/>`;
+ o+=`<polyline fill="none" stroke="currentColor" stroke-width="3" points="${kept.map(p=>sx(p[0])+','+sy(p[1])).join(' ')}"/>`;
+ o+=`<g font-size="12" fill="currentColor"><text x="${sx(1.47)}" y="${sy(1.25)}">returned in both runs</text><text x="${sx(1.6)-6}" y="${sy(0.3)}" text-anchor="end">lost when range</text><text x="${sx(1.6)-6}" y="${sy(0.3)+15}" text-anchor="end">ends at 1.6 (dashed)</text></g>`;
+ return o});
+}
+</script>
+</body>
+</html>

@@ -117,7 +117,7 @@ and contains stale `bayesnec` leftovers — treat as a menu, not a script).
 
 ```r
 roxygen2::roxygenise()                                   # after any roxygen change
-devtools::test()                                         # 241 expectations, ~90 s
+devtools::test()                                         # 257 expectations, ~95 s
 devtools::install(build_vignettes = FALSE, quick = TRUE) # quick reinstall
 rmarkdown::render("README.Rmd")                          # after editing README.Rmd
 rcmdcheck::rcmdcheck(args = c("--no-manual", "--as-cran"), error_on = "never")
@@ -147,7 +147,12 @@ and re-render; never edit `README.md` by hand. Quarto still applies to all *repo
 `scratch/` is gitignored working material (`.RData`, `.xlsx`, exploratory `.R`). Never put
 package code there and never assume its contents are reproducible.
 
-**Testing:** `tests/testthat/`, one file per source file, 241 expectations. Shared fixtures
+`notes/` is tracked, build-ignored material for a future FAQ and vignettes: explainers of
+package behaviour written during reviews, one folder per topic with the script that
+produced its numbers. Add each new topic to the table in `notes/README.md`, with the
+package versions it was computed with.
+
+**Testing:** `tests/testthat/`, one file per source file, 257 expectations. Shared fixtures
 live in `helper-fits.R`:
 
 * `test_fits()` memoises the `ccme_boron` / `ccme_cadmium` fits; `test_fits3()` adds
