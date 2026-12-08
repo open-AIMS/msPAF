@@ -24,18 +24,30 @@
 #'
 #' @export
 additive_hp <- function(x, fixed_conc = NA, expand = TRUE, ..., fixed_prop = NA, xform = identity){
+  values <- additive_hp_values(x, fixed_conc, expand, ..., fixed_prop = fixed_prop,
+                               xform = xform, .function_name = "additive_hp")
+  cbind(values$concentrations, additive_proportions = values$additive_proportions)
+}
+
+#' Resolve fixed stressors and calculate their joint proportion affected
+#'
+#' Takes the additive function inputs and the public function name for errors.
+#' Returns scenario-aligned proportions, concentrations and joint proportions.
+#' @noRd
+additive_hp_values <- function(x, fixed_conc, expand, ..., fixed_prop, xform, .function_name){
   if(!identical(xform, identity)){
-    stop("additive_hp() requires concentrations in fitted units. Transform the result after prediction.",
+    stop(.function_name, "() requires concentrations in fitted units. Transform the result after prediction.",
          call. = FALSE)
   }
+  fail <- function(...) stop(.function_name, "(): ", ..., call. = FALSE)
   comp_x <- names(x)
   if(!is.list(x) || is.null(comp_x) || anyNA(comp_x) ||
      any(comp_x == "") || anyDuplicated(comp_x)){
-    stop("x must be a named list with unique stressor names")
+    fail("x must be a named list with unique stressor names")
   }
 
   if("additive_proportions" %in% comp_x){
-    stop("additive_proportions is reserved for the output column")
+    fail("additive_proportions is reserved for the output column")
   }
 
   fixed <- list(fixed_conc = fixed_conc, fixed_prop = fixed_prop)
@@ -45,7 +57,7 @@ additive_hp <- function(x, fixed_conc = NA, expand = TRUE, ..., fixed_prop = NA,
       fixed[arg] <- list(NULL)
     } else if(!is.list(values) || (length(values) &&
               (is.null(names(values)) || anyNA(names(values)) || any(names(values) == "")))){
-      stop(arg, " must be a named list")
+      fail(arg, " must be a named list")
     }
   }
   fixed_conc <- fixed$fixed_conc
@@ -55,38 +67,38 @@ additive_hp <- function(x, fixed_conc = NA, expand = TRUE, ..., fixed_prop = NA,
 
   unknown <- setdiff(fixed_names, comp_x)
   if(length(unknown)){
-    stop("Fixed stressors not in x: ", paste(unknown, collapse = ", "))
+    fail("Fixed stressors not in x: ", paste(unknown, collapse = ", "))
   }
   overlap <- intersect(names(fixed_conc), names(fixed_prop))
   if(length(overlap)){
-    stop("Stressors occur in both fixed_conc and fixed_prop: ", paste(overlap, collapse = ", "))
+    fail("Stressors occur in both fixed_conc and fixed_prop: ", paste(overlap, collapse = ", "))
   }
   duplicates <- unique(fixed_names[duplicated(fixed_names)])
   if(length(duplicates)){
-    stop("Stressors have duplicate fixed entries: ", paste(duplicates, collapse = ", "))
+    fail("Stressors have duplicate fixed entries: ", paste(duplicates, collapse = ", "))
   }
   missing <- setdiff(comp_x, fixed_names)
   if(length(missing)){
-    stop("The fixed_conc and fixed_prop named lists must contain values for all elements of x. Missing: ",
+    fail("The fixed_conc and fixed_prop named lists must contain values for all elements of x. Missing: ",
          paste(missing, collapse = ", "))
   }
 
   empty <- lengths(all_fixed) == 0L
   if(any(empty)){
-    stop("Supply at least one fixed value for: ", paste(fixed_names[empty], collapse = ", "))
+    fail("Supply at least one fixed value for: ", paste(fixed_names[empty], collapse = ", "))
   }
 
   valid <- vapply(fixed_prop, function(p){
     is.numeric(p) && is.null(dim(p)) && !is.complex(p) && !anyNA(p) && all(p >= 0 & p <= 1)
   }, logical(1))
   if(any(!valid)){
-    stop("fixed_prop must contain numeric, non-missing values within [0, 1] for: ",
+    fail("fixed_prop must contain numeric, non-missing values within [0, 1] for: ",
          paste(names(fixed_prop)[!valid], collapse = ", "))
   }
   if(!expand){
     lens <- lengths(all_fixed[comp_x])
     if(length(unique(lens)) > 1){
-      stop("With expand = FALSE, all vectors in fixed_conc and fixed_prop must be the same length. Got: ",
+      fail("With expand = FALSE, all vectors in fixed_conc and fixed_prop must be the same length. Got: ",
            paste(names(lens), lens, sep = " = ", collapse = ", "))
     }
   }
@@ -100,5 +112,6 @@ additive_hp <- function(x, fixed_conc = NA, expand = TRUE, ..., fixed_prop = NA,
   bnec_prop <- names(fixed_prop)[vapply(x[names(fixed_prop)], inherits, logical(1), "bnecfit")]
   warn_censored(lapply(pred[bnec_prop], function(y) y$proportion[is.infinite(y$est)]),
                 at = "proportion(s)", action = "They are returned as Inf.")
-  cbind(hc_vals, additive_proportions)
+  list(proportions = prop_vals, concentrations = hc_vals,
+       additive_proportions = additive_proportions)
 }
