@@ -114,6 +114,19 @@ test_that("additive_hc curve ends at the single-stressor hazard concentrations",
   }
 })
 
+test_that("additive_hc puts exact axis predictions at both ends with signed concentrations", {
+  testthat::local_mocked_bindings(predict_fun = function(x, proportion) {
+    data.frame(est = proportion - x, proportion = proportion)
+  })
+  p <- 0.01
+  out <- additive_hc(list(a = 0.02, b = 0.03), proportion = p, resolution = 20)
+
+  expect_gt(nrow(out), 2L)
+  expect_identical(c(out$a[1], out$b[1]), c(0, p - 0.03))
+  expect_identical(c(tail(out$a, 1), tail(out$b, 1)), c(p - 0.02, 0))
+  expect_identical(out$additive_proportions[c(1, nrow(out))], rep(p, 2))
+})
+
 test_that("additive_hc gives each of three free stressors its own axis point", {
   skip_if_no_ssddata()
   fits <- test_fits3()

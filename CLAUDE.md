@@ -273,8 +273,9 @@ Note `License: GPL-2` needs **no** `LICENSE` file — R ships the standard text.
 - A stressor named in neither `fixed_prop` nor `fixed_conc` is *free*: `additive_hc()`
   solves for its concentration. With two or more free stressors, `additive_hc()` appends
   one axis point per free stressor and combination of fixed values, with the other free
-  stressors at concentration 0, and orders each target's rows from axis to axis (#19). Tests that select grid rows must
-  exclude rows with a 0, and on a log-scaled axis ggplot2 draws those rows on the panel edge.
+  stressors at concentration 0, and orders each target's rows from axis to axis (#19).
+  The axis points assume zero represents absence in the fitted units. Keep only positive
+  concentrations in each column plotted on a log scale.
 - `hp_fun.bnecfit()` maps the response through a decreasing transform, so the 2.5%
   quantile of the response is the *upper* limit of the proportion; the labels are swapped
   on purpose. Its output is bounded to [0, 1], with a warning only when the median response

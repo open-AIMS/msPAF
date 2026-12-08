@@ -60,18 +60,19 @@ held at the values supplied for it.
 
 With two or more free stressors, each curve includes its axis points: for
 each free stressor, the point at which every other free stressor is at
-concentration 0 and the fixed stressors are at their fixed values. That
-stressor's concentration is then its own hazard concentration for the effect
+concentration 0 and the fixed stressors are at their fixed values.
+The remaining free stressor is at its own hazard concentration for the effect
 the fixed stressors leave to reach the target, computed directly with
-\code{\link[=predict_fun]{predict_fun()}} rather than by the grid search. No axis point is returned
+\code{\link[=predict_fun]{predict_fun()}} rather than by the grid search. The axis points assume zero
+represents absence in the fitted concentration units. No axis point is returned
 where the fixed stressors alone reach the target. Within each target the rows
 are grouped by the fixed concentrations and ordered by the first free
 stressor, from the axis point at which it is 0 to its own axis point, so that
 \code{ggplot2::geom_path()} draws each two-stressor curve from one axis to the
 other. A log-scaled axis cannot show a concentration of 0: ggplot2
 transforms it to \code{-Inf}, warns, and draws the axis point on the edge of the
-panel. Remove the rows with a concentration of 0 before plotting on a log
-scale.
+panel. Keep only rows with positive concentrations in each column plotted
+on a log scale.
 
 A hazard concentration of a concentration-response fit that is above the
 highest concentration evaluated is \code{Inf} (see \code{\link[=hc_fun]{hc_fun()}}). Grid points with

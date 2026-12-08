@@ -181,9 +181,8 @@ For only two contaminants, these co-dependence curves can easily be
 visualized. Each curve ends on both axes, where one contaminant is
 absent and the other is at its own hazard concentration. The rows of
 each curve are ordered from one axis to the other, so `geom_path()`
-draws it directly. A concentration of 0 cannot be shown on a log scale,
-so remove those rows before using `scale_x_log10()` or
-`scale_y_log10()`.
+draws it directly. If you use `scale_x_log10()` or `scale_y_log10()`, keep
+only rows with positive concentrations in the column plotted on that axis.
 
 ``` r
 hc_vals_out |>

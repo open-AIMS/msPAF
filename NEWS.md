@@ -52,8 +52,8 @@
   concentrations it returned were 0.00227 for boron and 0.000637 for cadmium. No axis point
   is returned where the fixed stressors alone give the target effect, or where the axis
   concentration is censored. Rows within each target are now ordered along the curve, so
-  `ggplot2::geom_path()` draws a two-stressor curve from one axis to the other. Remove the
-  rows with a concentration of 0 before plotting on a log scale (#19).
+  `ggplot2::geom_path()` draws a two-stressor curve from one axis to the other. Keep
+  only rows with positive concentrations in each column plotted on a log scale (#19).
 
 ## Bug fixes
 
