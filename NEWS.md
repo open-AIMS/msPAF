@@ -36,11 +36,18 @@
   between the two grid rows that bracket the target. The previous weights placed every
   point two thirds to three quarters of the way to the second row, and the `diff_error`
   filter then dropped many of them: for `ccme_boron` and `ccme_cadmium` at proportion
-  0.05, 36, 90 and 180 rows are now returned at `resolution` 20, 50 and 100, where 0, 74
+  0.05, 36, 90 and 182 rows are now returned at `resolution` 20, 50 and 100, where 0, 74
   and 180 were. A grid slice that crosses the target more than once now returns one row
   per crossing rather than none. Where a slice does not cross the target, the grid point
   closest to it is returned if its proportion is within `diff_error` of the target; this
   point was previously computed and then discarded (#4, #7).
+
+* `additive_hc()` now keeps distinct predictions separate when their concentrations are
+  equal, does not interpolate across a missing or non-finite prediction, and returns
+  hazard concentrations for targets as small as `1e-20`. The grid now starts below the
+  target, and Independent Action is evaluated with `log1p()` and `expm1()` so that small
+  proportions are not lost to rounding. The crossing is computed directly from the two
+  bracketing rows, and msPAF no longer imports modelbased (#4, #7).
 
 # msPAF 1.0.0.0
 
