@@ -44,14 +44,14 @@
 
 * With two or more free stressors (those named in neither `fixed_prop` nor `fixed_conc`,
   whose concentrations `additive_hc()` solves for), each co-dependence curve from
-  `additive_hc()` now includes its end points on the axes. For each free stressor, one row per combination of
-  fixed values places every other free stressor at concentration 0 and the free stressor at
-  its own hazard concentration for the effect the fixed stressors leave, computed with
-  `predict_fun()`. The grid search alone returns no point on an axis: for `ccme_boron` and
-  `ccme_cadmium` at the default targets and `resolution`, the lowest concentrations it
-  returned were 0.00227 for boron and 0.000637 for cadmium. No axis point is returned where
-  the fixed stressors alone give the target effect, or where the axis concentration is
-  censored. Rows within each target are now ordered along the curve, so
+  `additive_hc()` now includes its end points on the axes. For each free stressor, one row
+  per combination of fixed values places every other free stressor at concentration 0 and
+  the free stressor at its own hazard concentration for the effect the fixed stressors
+  leave, computed with `predict_fun()`. The grid search alone returns no point on an axis:
+  for `ccme_boron` and `ccme_cadmium` at the default targets and `resolution`, the lowest
+  concentrations it returned were 0.00227 for boron and 0.000637 for cadmium. No axis point
+  is returned where the fixed stressors alone give the target effect, or where the axis
+  concentration is censored. Rows within each target are now ordered along the curve, so
   `ggplot2::geom_path()` draws a two-stressor curve from one axis to the other. Remove the
   rows with a concentration of 0 before plotting on a log scale (#19).
 
