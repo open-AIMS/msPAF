@@ -270,9 +270,10 @@ Note `License: GPL-2` needs **no** `LICENSE` file — R ships the standard text.
 - `additive_hc()` groups grid rows into slices by prediction index, not by concentration
   value, so that distinct predictions at equal concentrations stay separate, and it does not
   interpolate across a missing or non-finite prediction (#4, #7).
-- With two or more free stressors, `additive_hc()` appends one axis point per free stressor
-  and combination of fixed values, with the other free stressors at concentration 0, and
-  orders each target's rows from axis to axis (#19). Tests that select grid rows must
+- A stressor named in neither `fixed_prop` nor `fixed_conc` is *free*: `additive_hc()`
+  solves for its concentration. With two or more free stressors, `additive_hc()` appends
+  one axis point per free stressor and combination of fixed values, with the other free
+  stressors at concentration 0, and orders each target's rows from axis to axis (#19). Tests that select grid rows must
   exclude rows with a 0, and on a log-scaled axis ggplot2 draws those rows on the panel edge.
 - `hp_fun.bnecfit()` maps the response through a decreasing transform, so the 2.5%
   quantile of the response is the *upper* limit of the proportion; the labels are swapped

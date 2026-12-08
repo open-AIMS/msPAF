@@ -42,8 +42,9 @@
   model in `bayesnec::manec_example` was 0.544 under toxval 1.0.0 and 0.037 under toxval
   2.0.0, and at proportions of 0.1 to 0.99 the two versions agreed to within 0.001.
 
-* With two or more free stressors, each co-dependence curve from `additive_hc()` now
-  includes its end points on the axes. For each free stressor, one row per combination of
+* With two or more free stressors (those named in neither `fixed_prop` nor `fixed_conc`,
+  whose concentrations `additive_hc()` solves for), each co-dependence curve from
+  `additive_hc()` now includes its end points on the axes. For each free stressor, one row per combination of
   fixed values places every other free stressor at concentration 0 and the free stressor at
   its own hazard concentration for the effect the fixed stressors leave, computed with
   `predict_fun()`. The grid search alone returns no point on an axis: for `ccme_boron` and
@@ -70,7 +71,7 @@
   `...` to `hp_fun()`, so SSD fits reject unknown arguments (#10).
 
 * `additive_hc()` validates target proportions, keeps its search grid below 1, and
-  returns hazard concentrations for a single free stressor. Both `additive_hc()` and
+  returns hazard concentrations when `x` holds a single stressor. Both `additive_hc()` and
   `additive_predict()` require all stressors to be named (#21).
 
 * `hp_fun()` on a `fitdists` now returns proportions on [0, 1] rather than percentages,
@@ -80,7 +81,7 @@
   now returns hazard concentrations where it aborted. `additive_hc()` also now accepts
   `fixed_prop` and `fixed_conc` vectors of equal length together; `mapply()` had merged
   them into a matrix, and the function failed with `subscript out of bounds` whenever a
-  stressor was left free (#1, #2, #3).
+  stressor was named in neither `fixed_prop` nor `fixed_conc` (#1, #2, #3).
 
 * `additive_hp()` now supports `bnecfit` inputs by predicting once per stressor.
   `hp_fun()` accepts a single concentration and retains input order and duplicates

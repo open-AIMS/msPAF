@@ -6,6 +6,10 @@
 #' values across two or more input ssds or concentration-response curves, 
 #' as input via a named list.
 #'
+#' A stressor named in neither `fixed_prop` nor `fixed_conc` is free:
+#' `additive_hc()` solves for its concentration, while each fixed stressor is
+#' held at the values supplied for it.
+#'
 #' With two or more free stressors, each curve includes its axis points: for
 #' each free stressor, the point at which every other free stressor is at
 #' concentration 0 and the fixed stressors are at their fixed values. That
