@@ -25,17 +25,20 @@ test_that("additive_hc reproduces the ccme_boron/cadmium co-dependence curves", 
     (1 - ssd_prop(fits$cadmium, out$cadmium))
   expect_true(all(abs(joint - target) / target < 0.005))
 
-  # The low end of each curve is the bottom of the grid (proportion 0.0001).
-  expect_equal(min(out$boron), 0.00227016706682, tolerance = 1e-6)
-  expect_equal(min(out$cadmium), 0.000636603482595, tolerance = 1e-6)
+  # Each curve runs from the cadmium axis (boron 0) to the boron axis.
   for (i in seq_along(p)) {
     sub <- out[out$proportion == p[i], ]
-    expect_equal(max(sub$boron),
-      ssdtools::ssd_hc(fits$boron, proportion = p[i])$est, tolerance = 0.01
+    n <- nrow(sub)
+    expect_equal(sub$boron[1], 0)
+    expect_equal(sub$cadmium[1],
+      ssdtools::ssd_hc(fits$cadmium, proportion = p[i])$est, tolerance = 1e-10
     )
-    expect_equal(max(sub$cadmium),
-      ssdtools::ssd_hc(fits$cadmium, proportion = p[i])$est, tolerance = 0.01
+    expect_equal(sub$cadmium[n], 0)
+    expect_equal(sub$boron[n],
+      ssdtools::ssd_hc(fits$boron, proportion = p[i])$est, tolerance = 1e-10
     )
+    expect_equal(max(sub$boron), sub$boron[n], tolerance = 0.01)
+    expect_equal(max(sub$cadmium), sub$cadmium[1], tolerance = 0.01)
   }
 })
 
@@ -86,18 +89,96 @@ test_that("additive_hc points satisfy Independent Action at the returned concent
 })
 
 test_that("additive_hc curve ends at the single-stressor hazard concentrations", {
-  # At each end of the curve the other stressor is at the bottom of its grid
-  # (proportion 0.0001), so the free one is close to its own HCp.
+  # Where one stressor is absent, the other takes its own hazard concentration.
   skip_if_no_ssddata()
   fits <- test_fits()
-  out <- additive_hc(fits, proportion = 0.05, resolution = 50)
+  p <- c(0.01, 0.05, 0.1, 0.2)
+  out <- additive_hc(fits)
 
-  expect_equal(max(out$boron), ssdtools::ssd_hc(fits$boron, proportion = 0.05)$est,
-    tolerance = 0.01
+  expect_equal(levels(out$proportion), as.character(p))
+  for (i in seq_along(p)) {
+    sub <- out[out$proportion == p[i], ]
+    on_boron <- sub[sub$cadmium == 0, ]
+    on_cadmium <- sub[sub$boron == 0, ]
+    expect_equal(nrow(on_boron), 1L)
+    expect_equal(nrow(on_cadmium), 1L)
+    expect_equal(on_boron$boron, hc_fun(fits$boron, proportion = p[i])$est,
+      tolerance = 1e-10
+    )
+    expect_equal(on_cadmium$cadmium, hc_fun(fits$cadmium, proportion = p[i])$est,
+      tolerance = 1e-10
+    )
+    expect_equal(c(on_boron$additive_proportions, on_cadmium$additive_proportions),
+      rep(p[i], 2), tolerance = 1e-12
+    )
+  }
+})
+
+test_that("additive_hc gives each of three free stressors its own axis point", {
+  skip_if_no_ssddata()
+  fits <- test_fits3()
+  p <- 0.05
+  out <- additive_hc(fits, proportion = p, resolution = 20)
+
+  stressors <- names(fits)
+  zeros <- rowSums(out[stressors] == 0)
+  axis <- out[zeros == 2, ]
+  expect_equal(nrow(axis), 3L)
+  for (k in stressors) {
+    expect_equal(axis[[k]][axis[[k]] > 0], hc_fun(fits[[k]], proportion = p)$est,
+      tolerance = 1e-10
+    )
+  }
+  expect_false(any(zeros == 3))
+})
+
+test_that("additive_hc axis points leave fixed stressors at their fixed values", {
+  # With boron fixed at q, a free stressor alone must affect
+  # 1 - (1 - p) / (1 - q) for the joint effect to equal p.
+  skip_if_no_ssddata()
+  fits <- test_fits3()
+  p <- 0.1
+  q <- c(0.01, 0.02)
+  out <- additive_hc(fits, proportion = p, resolution = 20,
+    fixed_prop = list(boron = q)
   )
-  expect_equal(max(out$cadmium), ssdtools::ssd_hc(fits$cadmium, proportion = 0.05)$est,
-    tolerance = 0.01
+
+  axis <- out[out$cadmium == 0 | out$chloride == 0, ]
+  expect_equal(nrow(axis), 4L)
+  q_axis <- ssd_prop(fits$boron, axis$boron)
+  expect_equal(sort(q_axis), rep(q, each = 2), tolerance = 1e-6)
+  p_free <- 1 - (1 - p) / (1 - q_axis)
+  on_cadmium <- axis$chloride == 0
+  expect_equal(axis$cadmium[on_cadmium],
+    ssdtools::ssd_hc(fits$cadmium, proportion = p_free[on_cadmium])$est, tolerance = 1e-6
   )
+  expect_equal(axis$chloride[!on_cadmium],
+    ssdtools::ssd_hc(fits$chloride, proportion = p_free[!on_cadmium])$est, tolerance = 1e-6
+  )
+  joint <- 1 - (1 - q_axis) * (1 - ssd_prop(fits$cadmium, axis$cadmium)) *
+    (1 - ssd_prop(fits$chloride, axis$chloride))
+  expect_equal(joint, rep(p, 4), tolerance = 1e-6)
+
+  by_conc <- additive_hc(fits, proportion = p, resolution = 20,
+    fixed_conc = list(boron = 0.5)
+  )
+  axis_conc <- by_conc[by_conc$cadmium == 0 | by_conc$chloride == 0, ]
+  expect_equal(axis_conc$boron, c(0.5, 0.5))
+})
+
+test_that("additive_hc returns no axis point where fixed stressors reach the target", {
+  skip_if_no_ssddata()
+  fits <- test_fits3()
+  q <- c(0.01, 0.2)
+  expect_no_error(
+    out <- additive_hc(fits, proportion = 0.1, resolution = 20,
+      fixed_prop = list(boron = q)
+    )
+  )
+
+  q_out <- ssd_prop(fits$boron, out$boron)
+  expect_equal(unique(q_out), q[1], tolerance = 1e-6)
+  expect_equal(sum(out$cadmium == 0 | out$chloride == 0), 2L)
 })
 
 test_that("additive_hc with fixed_prop inverts Independent Action for the free stressor", {
@@ -263,7 +344,8 @@ test_that("additive_hc interpolates each crossing linearly", {
   grid <- lapply(fits, function(f) {
     predict_fun(f, proportion = seq(0.0001, p * 1.1, length = resolution))$est
   })
-  interpolated <- !(out$boron %in% grid$boron & out$cadmium %in% grid$cadmium)
+  on_axis <- out$boron == 0 | out$cadmium == 0
+  interpolated <- !(out$boron %in% grid$boron & out$cadmium %in% grid$cadmium) & !on_axis
   joint <- 1 - (1 - ssd_prop(fits$boron, out$boron)) *
     (1 - ssd_prop(fits$cadmium, out$cadmium))
 
@@ -496,7 +578,8 @@ test_that("additive_hc matches single-stressor predictions by target", {
 })
 
 test_that("additive_hc on bnecfit inputs returns no censored concentration", {
-  # The nec4param EC20 lies above 1.52, the upper limit passed to toxval::ecx().
+  # The nec4param EC20 lies above 1.52, the upper limit passed to toxval::ecx(),
+  # so the curve has an axis point for ecx only.
   skip_if_no_bayesnec()
   fits <- bnec_fits()
   warnings <- capture_warnings(
@@ -510,6 +593,12 @@ test_that("additive_hc on bnecfit inputs returns no censored concentration", {
   expect_gt(nrow(out), 0L)
   expect_true(all(is.finite(out$nec) & out$nec < 1.52))
   expect_true(all(is.finite(out$ecx)))
+  expect_equal(sum(out$ecx == 0), 0L)
+  expect_equal(sum(out$nec == 0), 1L)
+  expect_equal(out$ecx[out$nec == 0],
+    hc_fun(fits$ecx, proportion = 0.2, x_range = c(fits$x_range[1], 1.52))$est,
+    tolerance = 1e-10
+  )
   joint <- 1 - (1 - hp_fun(fits$nec, conc = out$nec)$est) *
     (1 - hp_fun(fits$ecx, conc = out$ecx)$est)
   expect_equal(joint, rep(0.2, nrow(out)), tolerance = 0.05)

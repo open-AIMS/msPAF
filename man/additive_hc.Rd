@@ -54,11 +54,27 @@ proportion of the community effected or individual species endpoint effect
 values across two or more input ssds or concentration-response curves,
 as input via a named list.
 
+With two or more free stressors, each curve includes its axis points: for
+each free stressor, the point at which every other free stressor is at
+concentration 0 and the fixed stressors are at their fixed values. That
+stressor's concentration is then its own hazard concentration for the effect
+the fixed stressors leave to reach the target, computed directly with
+\code{\link[=predict_fun]{predict_fun()}} rather than by the grid search. No axis point is returned
+where the fixed stressors alone reach the target. Within each target the rows
+are grouped by the fixed concentrations and ordered by the first free
+stressor, from the axis point at which it is 0 to its own axis point, so that
+\code{ggplot2::geom_path()} draws each two-stressor curve from one axis to the
+other. A log-scaled axis cannot show a concentration of 0: ggplot2
+transforms it to \code{-Inf}, warns, and draws the axis point on the edge of the
+panel. Remove the rows with a concentration of 0 before plotting on a log
+scale.
+
 A hazard concentration of a concentration-response fit that is above the
 highest concentration evaluated is \code{Inf} (see \code{\link[=hc_fun]{hc_fun()}}). Grid points with
-such a concentration are not used in the search for the target, so no
-returned concentration is \code{Inf}, and one warning names the stressors and
-target proportions affected.
+such a concentration are not used in the search for the target, and no axis
+point with such a concentration is returned. No returned concentration is
+therefore \code{Inf}, and one warning names the stressors and target proportions
+affected.
 
 Arguments in \code{...} go to \code{\link[=predict_fun]{predict_fun()}} for free stressors and
 \code{fixed_prop} values, and to \code{\link[=hp_fun]{hp_fun()}} for \code{fixed_conc} values. The \code{resolution}

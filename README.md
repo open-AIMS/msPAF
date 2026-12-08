@@ -133,13 +133,13 @@ chemicals using
 library(msPAF)
 plot_dat <- additive_predict(fits)
 head(plot_dat)
-#>       boron    cadmium additive_proportions
-#> 1 0.2672578 0.04869861               0.0199
-#> 2 0.5310847 0.04869861               0.0298
-#> 3 0.7829869 0.04869861               0.0397
-#> 4 1.0239697 0.04869861               0.0496
-#> 5 1.2567784 0.04869861               0.0595
-#> 6 1.4843001 0.04869861               0.0694
+#>       boron    cadmium additive_proportions censored
+#> 1 0.2672578 0.04869861               0.0199    FALSE
+#> 2 0.5310847 0.04869861               0.0298    FALSE
+#> 3 0.7829869 0.04869861               0.0397    FALSE
+#> 4 1.0239697 0.04869861               0.0496    FALSE
+#> 5 1.2567784 0.04869861               0.0595    FALSE
+#> 6 1.4843001 0.04869861               0.0694    FALSE
 ```
 
 For two contaminants, these can be visualized as a surface.
@@ -161,31 +161,35 @@ a curve.
 ``` r
 hc_vals_out <- additive_hc(fits)
 hc_vals_out
-#> # A tibble: 720 × 4
-#>    boron  cadmium additive_proportions proportion
-#>    <dbl>    <dbl>                <dbl> <fct>     
-#>  1 0.267 0.000637               0.0101 0.01      
-#>  2 0.264 0.00185                0.0101 0.01      
-#>  3 0.261 0.00320                0.0101 0.01      
-#>  4 0.258 0.00454                0.0101 0.01      
-#>  5 0.255 0.00583                0.0101 0.01      
-#>  6 0.252 0.00705                0.0101 0.01      
-#>  7 0.249 0.00820                0.0101 0.01      
-#>  8 0.246 0.00928                0.0101 0.01      
-#>  9 0.243 0.0103                 0.0101 0.01      
-#> 10 0.240 0.0113                 0.0101 0.01      
-#> # ℹ 710 more rows
+#> # A tibble: 734 × 4
+#>      boron cadmium additive_proportions proportion
+#>      <dbl>   <dbl>                <dbl> <fct>     
+#>  1 0        0.0487                 0.01 0.01      
+#>  2 0.00227  0.0484                 0.01 0.01      
+#>  3 0.00232  0.0484                 0.01 0.01      
+#>  4 0.00492  0.0481                 0.01 0.01      
+#>  5 0.00500  0.0481                 0.01 0.01      
+#>  6 0.00763  0.0477                 0.01 0.01      
+#>  7 0.00773  0.0477                 0.01 0.01      
+#>  8 0.0104   0.0474                 0.01 0.01      
+#>  9 0.0105   0.0474                 0.01 0.01      
+#> 10 0.0131   0.0471                 0.01 0.01      
+#> # ℹ 724 more rows
 ```
 
 For only two contaminants, these co-dependence curves can easily be
-visualized.
+visualized. Each curve ends on both axes, where one contaminant is
+absent and the other is at its own hazard concentration. The rows of
+each curve are ordered from one axis to the other, so `geom_path()`
+draws it directly. A concentration of 0 cannot be shown on a log scale,
+so remove those rows before using `scale_x_log10()` or
+`scale_y_log10()`.
 
 ``` r
-hc_vals_out |> 
+hc_vals_out |>
   ggplot(aes(x=boron, y=cadmium, colour = proportion)) +
-  geom_smooth(se=FALSE) +
+  geom_path() +
   theme_bw()
-#> `geom_smooth()` using method = 'loess' and formula = 'y ~ x'
 ```
 
 ![](man/figures/README-unnamed-chunk-9-1.png)<!-- --> The model-averaged
