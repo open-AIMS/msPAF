@@ -1,4 +1,4 @@
-﻿## Session: Review of msPAF PR #29
+## Session: Review of msPAF PR #29
 
 Date: 2026-12-08
 Model: GPT-6
