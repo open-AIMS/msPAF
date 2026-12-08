@@ -342,3 +342,76 @@ test_that("additive_hc requires names for all stressors", {
   names(fits)[1] <- ""
   expect_error(additive_hc(fits, proportion = 0.05), "x must be a named list")
 })
+
+test_that("additive_hc keeps nearby fixed concentrations in separate slices", {
+  testthat::local_mocked_bindings(predict_fun = function(x, proportion) {
+    data.frame(est = proportion, proportion = proportion)
+  })
+  fixed <- c(0.02, 0.02 + .Machine$double.eps / 32)
+  out <- additive_hc(list(a = NULL, b = NULL), proportion = 0.05,
+    resolution = 20, fixed_prop = list(a = fixed)
+  )
+
+  expect_identical(sort(out$a), fixed)
+})
+
+test_that("crossing_points skips invalid predictions without bridging gaps", {
+  k <- data.frame(conc = c(1, 2, NA, 4), diff_vals = c(-0.1, NA, 0, 0.005))
+
+  expect_equal(crossing_points(k, "conc", diff_error = 1)$conc, 4)
+  expect_equal(nrow(crossing_points(k[2:3, ], "conc", diff_error = 1)), 0L)
+})
+
+test_that("additive_hc keeps distinct predictions at the same fixed concentration", {
+  testthat::local_mocked_bindings(predict_fun = function(x, proportion) {
+    data.frame(est = if (x) rep(2, length(proportion)) else proportion,
+      proportion = proportion
+    )
+  })
+  fixed <- c(0.02, 0.04)
+  out <- additive_hc(list(a = TRUE, b = FALSE), proportion = 0.05,
+    resolution = 20, fixed_prop = list(a = fixed)
+  )
+
+  expect_equal(out$a, c(2, 2))
+  expect_equal(out$b, (0.05 - fixed) / (1 - fixed))
+})
+
+test_that("additive_hc does not interpolate across a missing prediction", {
+  testthat::local_mocked_bindings(predict_fun = function(x, proportion) {
+    if (x) {
+      return(data.frame(est = 2, proportion = 0.01))
+    }
+    data.frame(est = c(1, NA, 3), proportion = c(0.01, 0.05, 0.09))
+  })
+  out <- additive_hc(list(a = TRUE, b = FALSE), proportion = 0.05,
+    resolution = 3, fixed_prop = list(a = 0.01)
+  )
+
+  expect_equal(nrow(out), 0L)
+})
+
+test_that("additive_hc brackets small targets without losing precision", {
+  testthat::local_mocked_bindings(predict_fun = function(x, proportion) {
+    data.frame(est = proportion, proportion = proportion)
+  })
+  for (p in c(0.0001, 1e-20)) {
+    out <- additive_hc(list(a = NULL, b = NULL), proportion = p, resolution = 10)
+    expect_gt(nrow(out), 0L)
+    joint <- out$a + out$b - out$a * out$b
+    expect_true(all(abs(joint - p) / p < 0.01))
+  }
+})
+
+test_that("additive_hc treats stressor names as labels", {
+  testthat::local_mocked_bindings(predict_fun = function(x, proportion) {
+    data.frame(est = proportion, proportion = proportion)
+  })
+  fits <- list(a = NULL, b = NULL)
+  expected <- additive_hc(fits, proportion = 0.05, resolution = 20)
+  names(fits)[1] <- "deparse.level"
+  out <- additive_hc(fits, proportion = 0.05, resolution = 20)
+  names(out)[1] <- "a"
+
+  expect_identical(out, expected)
+})
