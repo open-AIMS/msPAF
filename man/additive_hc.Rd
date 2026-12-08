@@ -11,7 +11,8 @@ additive_hc(
   diff_error = 1,
   fixed_prop = NA,
   fixed_conc = NA,
-  ...
+  ...,
+  xform = identity
 )
 }
 \arguments{
@@ -40,6 +41,9 @@ estimation.}
 \item{...}{Additional arguments passed through to the underlying method,
 ultimately to \code{\link[ssdtools:ssd_hc]{ssdtools::ssd_hc()}}, \code{\link[ssdtools:ssd_hp]{ssdtools::ssd_hp()}} or
 \code{\link[toxval:ecx]{toxval::ecx()}} depending on the class of \code{x}.}
+
+\item{xform}{Increasing function that transforms finite hazard-concentration draws.
+The additive functions require \code{identity}.}
 }
 \description{
 Calculates the additive hazard concentration, given a proportion(s) effected.
@@ -56,8 +60,13 @@ such a concentration are not used in the search for the target, so no
 returned concentration is \code{Inf}, and one warning names the stressors and
 target proportions affected.
 
-Arguments in \code{...} are passed to \code{\link[=predict_fun]{predict_fun()}} and, for stressors in
-\code{fixed_conc}, to \code{\link[=hp_fun]{hp_fun()}}, for every element of \code{x}. The \code{resolution}
+Arguments in \code{...} go to \code{\link[=predict_fun]{predict_fun()}} for free stressors and
+\code{fixed_prop} values, and to \code{\link[=hp_fun]{hp_fun()}} for \code{fixed_conc} values. The \code{resolution}
 argument of \code{\link[toxval:ecx]{toxval::ecx()}} cannot be passed, because \code{additive_hc()} has
 its own.
+Concentrations in \code{fixed_conc} enter the grid at their supplied values,
+paired with the effects calculated by \code{\link[=hp_fun]{hp_fun()}}.
+Use the fitted concentration units throughout the grid.
+With Bayesian fits in \code{fixed_conc}, keep the default control and, for
+\code{type = "relative"}, the default concentration range.
 }

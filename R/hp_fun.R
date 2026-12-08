@@ -12,9 +12,8 @@
 #' is `1 - response / control` with `type = "absolute"` (the default), or
 #' `1 - (response - minimum) / (control - minimum)` with `type = "relative"`.
 #' The control is the median predicted response at the lowest observed
-#' concentration, and the minimum is that at the highest. These correspond to
-#' the `"absolute"` and `"range"` types of `toxval::ecx()`, so `hp_fun()` and
-#' [hc_fun()] share one definition of effect.
+#' concentration, and the minimum is that at the highest. [hc_fun()] calculates
+#' ECx from a separate control and response span for each posterior draw.
 #'
 #' Proportions are bounded to \[0, 1\], the range the Independent Action
 #' equation requires (Negri et al. 2020). A value below 0, from a response

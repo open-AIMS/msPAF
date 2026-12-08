@@ -98,6 +98,25 @@ test_that("hc_fun.bnecfit returns Inf where every draw is censored", {
   expect_equal(unlist(out[c("est", "lcl", "ucl")], use.names = FALSE), rep(Inf, 3))
 })
 
+test_that("hc_fun.bnecfit applies increasing xform to finite concentration draws", {
+  skip_if_no_bayesnec()
+  fits <- bnec_fits()
+  x_range <- c(fits$x_range[1], 1.52)
+  out <- suppressWarnings(hc_fun(fits$nec, proportion = 0.1, x_range = x_range))
+  transformed <- suppressWarnings(
+    hc_fun(fits$nec, proportion = 0.1, x_range = x_range, xform = log)
+  )
+
+  expect_equal(transformed$est, log(out$est))
+  expect_equal(transformed$lcl, log(out$lcl))
+  expect_equal(transformed$ucl, Inf)
+  expect_equal(transformed$censored, out$censored)
+  expect_error(
+    hc_fun(fits$nec, proportion = 0.1, x_range = x_range, xform = function(z) -z),
+    "finite values in increasing order"
+  )
+})
+
 test_that("hc_fun.bnecfit with type = 'relative' inverts hp_fun with the same type", {
   skip_if_no_bayesnec()
   fit <- bnec_fits()$nec

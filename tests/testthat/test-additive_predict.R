@@ -146,3 +146,11 @@ test_that("additive_predict requires names for all stressors", {
   names(fits)[1] <- ""
   expect_error(additive_predict(fits, proportion = 0.05), "x must be a named list")
 })
+test_that("additive_predict uses concentrations in fitted units", {
+  expect_error(additive_predict(list(a = fake_bnecfit()), xform = log), "fitted units")
+})
+
+test_that("additive_predict reserves the names of its result columns", {
+  expect_error(additive_predict(list(censored = NULL)), "Stressor names")
+  expect_error(additive_predict(list(additive_proportions = NULL)), "Stressor names")
+})

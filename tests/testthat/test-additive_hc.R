@@ -166,6 +166,35 @@ test_that("additive_hc combines fixed_prop and fixed_conc vectors of equal lengt
   )
 })
 
+test_that("additive_hc keeps fixed concentrations even when an ECx is censored", {
+  testthat::local_mocked_bindings(
+    hp_fun = function(x, conc, ...) data.frame(est = rep(0.05, length(conc))),
+    predict_fun = function(x, proportion, ...) {
+      est <- if (x == "fixed") ifelse(proportion > 0.03, Inf, proportion) else proportion
+      data.frame(proportion = proportion, est = est)
+    }
+  )
+  out <- additive_hc(list(a = "fixed", b = "free"), proportion = 0.1,
+    resolution = 20, fixed_conc = list(a = c(2, 3)), fixed_prop = list(a = 0.02)
+  )
+
+  expect_equal(sort(out$a), c(0.02, 2, 3))
+  expect_equal(out$b[match(c(2, 3), out$a)], rep((0.1 - 0.05) / (1 - 0.05), 2))
+})
+
+test_that("additive_hc refuses unsupported concentration and effect scales", {
+  fits <- list(a = fake_bnecfit(), b = fake_bnecfit())
+  expect_error(additive_hc(fits, xform = log), "fitted units")
+  expect_error(
+    additive_hc(fits, fixed_conc = list(a = 1), x_control = 0.5),
+    "default x_control"
+  )
+  expect_error(
+    additive_hc(fits, fixed_conc = list(a = 1), type = "relative", x_range = c(0, 2)),
+    "default x_range"
+  )
+})
+
 test_that("additive_hc handles three stressors", {
   skip_if_no_ssddata()
   fits <- test_fits3()
@@ -452,6 +481,18 @@ test_that("additive_hc drops a censored target for a single stressor", {
 
   expect_equal(out$a, 0.05)
   expect_equal(as.character(out$proportion), "0.05")
+})
+
+test_that("additive_hc matches single-stressor predictions by target", {
+  testthat::local_mocked_bindings(predict_fun = function(x, proportion, ...) {
+    data.frame(proportion = c(0.1, 0.03, 0.05), est = c(Inf, NA, 2))
+  })
+  expect_warning(
+    out <- additive_hc(list(a = NULL), proportion = c(0.05, 0.1, 0.03, 0.05)),
+    "for a at target proportion(s) 0.1.", fixed = TRUE
+  )
+  expect_equal(out$a, c(2, 2))
+  expect_equal(out$additive_proportions, c(0.05, 0.05))
 })
 
 test_that("additive_hc on bnecfit inputs returns no censored concentration", {

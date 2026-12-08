@@ -5,7 +5,7 @@
 \title{Calculates the additive hazard concentrations of one or more input toxicants
 across a range of proportions effected.}
 \usage{
-additive_predict(x, proportion = 1:99/100, ...)
+additive_predict(x, proportion = 1:99/100, ..., xform = identity)
 }
 \arguments{
 \item{x}{A named list of ssd's of class "fitdists" as fitted by
@@ -21,6 +21,9 @@ concentration-response fitted model.}
 \item{...}{Additional arguments passed through to the underlying method,
 ultimately to \code{\link[ssdtools:ssd_hc]{ssdtools::ssd_hc()}}, \code{\link[ssdtools:ssd_hp]{ssdtools::ssd_hp()}} or
 \code{\link[toxval:ecx]{toxval::ecx()}} depending on the class of \code{x}.}
+
+\item{xform}{Increasing function that transforms finite hazard-concentration draws.
+The additive functions require \code{identity}.}
 }
 \description{
 Calculates the additive hazard concentrations of one or more input toxicants
@@ -37,4 +40,6 @@ highest concentration evaluated is returned as \code{Inf} (see \code{\link[=hc_f
 rows are kept, the \code{censored} column marks them, and one warning names the
 stressors and proportions affected. Arguments in \code{...} are passed to
 \code{\link[=predict_fun]{predict_fun()}} for every element of \code{x}.
+Use the fitted concentration units throughout the grid. The names
+\code{additive_proportions} and \code{censored} are reserved for result columns.
 }

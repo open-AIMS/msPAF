@@ -12,10 +12,15 @@
 #' returned concentration is `Inf`, and one warning names the stressors and
 #' target proportions affected.
 #'
-#' Arguments in `...` are passed to [predict_fun()] and, for stressors in
-#' `fixed_conc`, to [hp_fun()], for every element of `x`. The `resolution`
+#' Arguments in `...` go to [predict_fun()] for free stressors and
+#' `fixed_prop` values, and to [hp_fun()] for `fixed_conc` values. The `resolution`
 #' argument of [toxval::ecx()] cannot be passed, because `additive_hc()` has
 #' its own.
+#' Concentrations in `fixed_conc` enter the grid at their supplied values,
+#' paired with the effects calculated by [hp_fun()].
+#' Use the fitted concentration units throughout the grid.
+#' With Bayesian fits in `fixed_conc`, keep the default control and, for
+#' `type = "relative"`, the default concentration range.
 #'
 #' @inheritParams params
 #'
@@ -26,7 +31,11 @@
 #' @export
 additive_hc <- function(x, proportion = c(0.01, 0.05, 0.1, 0.2),
                         resolution = 100, diff_error=1,
-                        fixed_prop = NA, fixed_conc = NA, ...){
+                        fixed_prop = NA, fixed_conc = NA, ..., xform = identity){
+  if (!identical(xform, identity)) {
+    stop("additive_hc() requires concentrations in fitted units. Transform the result after prediction.",
+         call. = FALSE)
+  }
   names_all <- names(x)
   if(is.null(names_all) || anyNA(names_all) || any(names_all == "")){
     stop("x must be a named list")
@@ -40,13 +49,14 @@ additive_hc <- function(x, proportion = c(0.01, 0.05, 0.1, 0.2),
     if(!identical(fixed_prop, NA) || !identical(fixed_conc, NA)){
       stop("At least one stressor must be left free")
     }
-    est <- muffle_mspaf_censoring(predict_fun(x[[1]], proportion = proportion, ...))$est
-    censored <- is.infinite(est)
-    warn_censored(setNames(list(proportion[censored]), names_all),
+    pred <- muffle_mspaf_censoring(predict_fun(x[[1]], proportion = proportion, ...))
+    est <- pred$est[match(proportion, pred$proportion)]
+    warn_censored(setNames(list(proportion[is.infinite(est)]), names_all),
                   at = "target proportion(s)",
                   action = "No hazard concentration is returned for those targets.")
+    finite <- is.finite(est)
     return(bind_rows(setNames(
-      list(est[!censored], proportion[!censored], as.factor(proportion)[!censored]),
+      list(est[finite], proportion[finite], as.factor(proportion)[finite]),
       c(names_all, "additive_proportions", "proportion")
     )))
   }
@@ -62,24 +72,23 @@ additive_hc <- function(x, proportion = c(0.01, 0.05, 0.1, 0.2),
       stop("Your fixed names are not present in x")
     }
   }
-  
-  if(!is.null(names_fixedC)){
-    # hp_fun() returns proportions on [0, 1], the scale predict_fun() takes.
-    fixed_prop_add <- lapply(names_fixedC, FUN = function(k){
-      hp_fun(x[[k]], conc = fixed_conc[[k]], ...)$est
-    })
-    names(fixed_prop_add) <- names_fixedC 
-    
-    if(is.null(names_fixedP)){
-      fixed_prop <- fixed_prop_add
-    } else {
-      keys <- unique(c(names(fixed_prop), names(fixed_prop_add)))
-      # mapply() collapses equal-length vectors into a matrix unless
-      # SIMPLIFY = FALSE, and fixed_prop[[y]] then returns one value.
-      fixed_prop <- setNames(mapply(c, fixed_prop[keys], fixed_prop_add[keys],
-                                    SIMPLIFY = FALSE), keys)
+
+  if (any(vapply(x[names_fixedC], inherits, logical(1), "bnecfit"))) {
+    options <- list(...)
+    if (!is.null(options$x_control) && !identical(options$x_control, "own")) {
+      stop("With a bnecfit in fixed_conc, use the default x_control.", call. = FALSE)
+    }
+    type <- match.arg(options[["type"]], c("absolute", "relative"))
+    if (!is.null(options$x_range) && type == "relative") {
+      stop("With a bnecfit in fixed_conc and type = 'relative', use the default x_range.",
+           call. = FALSE)
     }
   }
+
+  fixed_predictions <- lapply(setNames(nm = names_fixedC), function(k){
+    conc <- fixed_conc[[k]]
+    data.frame(proportion = hp_fun(x[[k]], conc = conc, ...)$est, est = conc)
+  })
 
   cols <- c(names_all, "additive_proportions")
 
@@ -92,12 +101,15 @@ additive_hc <- function(x, proportion = c(0.01, 0.05, 0.1, 0.2),
     lower <- min(0.0001, p/(2 * length(x)))
     pred_vals <-   lapply(names_all, FUN = function(y){
       y_fit <- x[[y]]
-      if(is.null(names_fixed) || is.null(fixed_prop[[y]])){
+      if(y %in% names_free){
         y_prop <- seq(lower, upper, length = resolution)
-      } else {
+      } else if(y %in% names_fixedP){
         y_prop <- fixed_prop[[y]]
+      } else {
+        return(fixed_predictions[[y]])
       }
-      muffle_mspaf_censoring(predict_fun(y_fit, proportion = y_prop, ...))
+      pred <- muffle_mspaf_censoring(predict_fun(y_fit, proportion = y_prop, ...))
+      bind_rows(pred[c("proportion", "est")], fixed_predictions[[y]])
     })
     names(pred_vals) <- names_all
     censored <- names_all[vapply(pred_vals, function(y) any(is.infinite(y$est)),

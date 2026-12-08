@@ -16,16 +16,21 @@
   a new logical `censored` column, with one warning naming the stressors and proportions.
   In `additive_hc()`, grid points with an infinite concentration are not used in the
   search for the target, so no censored concentration is returned, and one warning names
-  the stressors and targets. toxval's `extrapolate` is not applied unless it is supplied
-  (#27).
+  the stressors and targets. Where the installed toxval revision supports
+  `extrapolate`, users can request a wider search (#27).
 
-* `additive_predict()` and `additive_hc()` gain `...`, passed to `predict_fun()` and, for
-  stressors in `fixed_conc`, to `hp_fun()`. Options of `toxval::ecx()` such as `x_range`
-  and `extrapolate` can now be set from the additive functions (#27).
+* `additive_predict()` and `additive_hc()` gain `...` for prediction options such
+  as `x_range`. In `additive_hc()`, values in `fixed_conc` enter the grid at
+  their supplied concentrations, with effects from `hp_fun()`. For Bayesian
+  fits fixed by concentration, use the default control and, for relative
+  effects, the default range. Both additive functions use fitted concentration
+  units (#27).
 
 * `hc_fun()` on a `bnecfit` gains `type` and `prob_vals`. With `type = "relative"`,
-  `hc_fun()` passes `type = "range"` to `toxval::ecx()`, the span `hp_fun()` uses, because
-  toxval 2.0.0 gave `"relative"` a different meaning (#27).
+  `hc_fun()` passes `type = "range"` to `toxval::ecx()`. toxval computes the
+  response span per posterior draw, while `hp_fun()` uses median predictions at
+  the endpoints of the observed range. A supplied `xform` must preserve the
+  order and finiteness of the concentrations it transforms (#27).
 
 * `hc_fun()` and `hp_fun()` refuse a `bayesnecgroupfit`, `bayesnechurdlefit` or
   `bayesnecjointfit` with an error naming the class. Each contains more than one curve, and

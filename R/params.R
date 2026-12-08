@@ -21,6 +21,8 @@
 #' @param expand Should fixed concentrations be expanded to include all
 #' combinations of values supplied, or should these be used as specific
 #' combinations only.
+#' @param xform Increasing function that transforms finite hazard-concentration draws.
+#'   The additive functions require `identity`.
 #' @param ... Additional arguments passed through to the underlying method,
 #' ultimately to [ssdtools::ssd_hc()], [ssdtools::ssd_hp()] or
 #' [toxval::ecx()] depending on the class of `x`.

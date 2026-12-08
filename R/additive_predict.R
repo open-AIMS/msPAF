@@ -12,13 +12,22 @@
 #' rows are kept, the `censored` column marks them, and one warning names the
 #' stressors and proportions affected. Arguments in `...` are passed to
 #' [predict_fun()] for every element of `x`.
+#' Use the fitted concentration units throughout the grid. The names
+#' `additive_proportions` and `censored` are reserved for result columns.
 #' 
 #' @inheritParams params
 #' 
 #' @export
-additive_predict <- function(x, proportion = 1:99/100, ...){
+additive_predict <- function(x, proportion = 1:99/100, ..., xform = identity){
+  if (!identical(xform, identity)) {
+    stop("additive_predict() requires concentrations in fitted units. Transform the result after prediction.",
+         call. = FALSE)
+  }
   if(is.null(names(x)) || anyNA(names(x)) || any(names(x) == "")){
     stop("x must be a named list")
+  }
+  if (any(names(x) %in% c("additive_proportions", "censored"))) {
+    stop("Stressor names cannot be 'additive_proportions' or 'censored'.", call. = FALSE)
   }
 
   pred_vals <- lapply(x, FUN = function(y){
