@@ -38,12 +38,11 @@ test_that("hc_fun.fitdists is monotonically increasing in proportion", {
 })
 
 test_that("hc_fun.bnecfit returns proportions on the scale they were given", {
-  # toxval::ecx() takes 0-100; hc_fun() converts in and back out.
   skip_if_no_bayesnec()
   p <- c(0.07, 0.1, 0.25, 0.5)
   out <- hc_fun(bnec_fits()$nec, proportion = p)
 
-  expect_setequal(names(out), c("proportion", "est", "lcl", "ucl"))
+  expect_setequal(names(out), c("proportion", "est", "lcl", "ucl", "censored"))
   expect_equal(out$proportion, p)
 })
 
@@ -65,4 +64,82 @@ test_that("hc_fun.bnecfit dispatches on a model-averaged bayesmanecfit", {
 
   expect_equal(out$proportion, c(0.1, 0.5))
   expect_true(all(out$lcl <= out$est & out$est <= out$ucl))
+})
+
+test_that("hc_fun.bnecfit returns a censored estimate as Inf", {
+  # The nec4param EC50 is about 1.67, so an upper limit of 1.52 censors it.
+  skip_if_no_bayesnec()
+  fits <- bnec_fits()
+  warnings <- capture_warnings(
+    out <- hc_fun(fits$nec, proportion = c(0.1, 0.5, 0.9),
+      x_range = c(fits$x_range[1], 1.52)
+    )
+  )
+
+  expect_length(warnings, 1L)
+  expect_match(warnings, "0.1, 0.5, 0.9 and is returned as Inf")
+  expect_equal(out$est[2:3], c(Inf, Inf))
+  expect_true(all(out$censored[2:3] > 0.5))
+  expect_true(is.finite(out$est[1]) && out$est[1] < 1.52)
+  expect_true(out$censored[1] > 0 && out$censored[1] < 0.5)
+  # Some draws at 0.1 are censored, so the upper limit is too.
+  expect_equal(out$ucl[1], Inf)
+})
+
+test_that("hc_fun.bnecfit returns Inf where every draw is censored", {
+  # toxval returns NA here, as no draw crosses the target.
+  skip_if_no_bayesnec()
+  fits <- bnec_fits()
+  out <- suppressWarnings(
+    hc_fun(fits$nec, proportion = 0.9, x_range = c(fits$x_range[1], 1.68))
+  )
+
+  expect_equal(out$censored, 1)
+  expect_equal(unlist(out[c("est", "lcl", "ucl")], use.names = FALSE), rep(Inf, 3))
+})
+
+test_that("hc_fun.bnecfit with type = 'relative' inverts hp_fun with the same type", {
+  skip_if_no_bayesnec()
+  fit <- bnec_fits()$nec
+  p <- c(0.1, 0.25, 0.5)
+  conc <- hc_fun(fit, proportion = p, type = "relative")$est
+
+  expect_equal(hp_fun(fit, conc = conc, type = "relative")$est, p, tolerance = 0.02)
+  expect_error(hc_fun(fake_bnecfit(), proportion = 0.1, type = "range"),
+    "should be one of"
+  )
+})
+
+test_that("hc_fun.bnecfit refuses bayesnec classes that contain more than one curve", {
+  for (cls in c("bayesnecgroupfit", "bayesnechurdlefit", "bayesnecjointfit")) {
+    fit <- structure(list(), class = c(cls, "bnecfit"))
+    expect_error(hc_fun(fit, proportion = 0.1), cls)
+  }
+})
+
+test_that("toxval's censoring warning is muffled and other warnings are kept", {
+  # The texts follow toxval predev and toxval main (v2.0.0) respectively.
+  predev <- paste0(
+    "1 row has a reported interval limit at the evaluated range boundary ",
+    "because 27.3% of its realisations did not cross within that range; see ",
+    "the `censored` column. Consider a wider `x_range`."
+  )
+  excluded <- "1 row has excluded realisations (2.0%) because their controls were non-finite."
+  main <- paste0(
+    "Some realisations have no crossing within the evaluated range, so a ",
+    "reported quantile is at the highest concentration, or have no reference ",
+    "and were excluded. Consider a wider `x_range`.\n"
+  )
+
+  expect_no_warning(muffle_toxval_censoring(warning(predev)))
+  expect_no_warning(muffle_toxval_censoring(warning(paste0(main, "* decreasing: 27.2% censored"))))
+  expect_warning(
+    muffle_toxval_censoring(warning(paste(predev, excluded, sep = "\n"))),
+    "excluded realisations", fixed = TRUE
+  )
+  expect_warning(
+    muffle_toxval_censoring(warning(paste0(main, "* decreasing: 5.0% censored, 2.0% excluded"))),
+    "2.0% excluded", fixed = TRUE
+  )
+  expect_warning(muffle_toxval_censoring(warning("unrelated")), "unrelated")
 })

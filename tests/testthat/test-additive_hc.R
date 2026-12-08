@@ -415,3 +415,61 @@ test_that("additive_hc treats stressor names as labels", {
 
   expect_identical(out, expected)
 })
+
+test_that("additive_hc leaves censored grid points out of the search with one warning", {
+  # Stressor a is censored above a proportion of 0.08, inside the grid for
+  # target 0.1, so its crossing must not be interpolated towards Inf.
+  testthat::local_mocked_bindings(predict_fun = function(x, proportion, ...) {
+    est <- proportion
+    if (identical(x, "censored")) est[proportion > 0.08] <- Inf
+    data.frame(est = est, proportion = proportion)
+  })
+  fits <- list(a = "censored", b = "plain")
+  warnings <- capture_warnings(
+    out <- additive_hc(fits, proportion = c(0.05, 0.1), resolution = 30)
+  )
+
+  expect_length(warnings, 1L)
+  expect_match(warnings, "for a at target proportion(s) 0.1.", fixed = TRUE)
+  expect_true(all(is.finite(out$a) & is.finite(out$b)))
+  expect_true(all(out$a <= 0.08))
+  joint <- out$a + out$b - out$a * out$b
+  target <- as.numeric(as.character(out$proportion))
+  expect_true(all(abs(joint - target) / target < 0.01))
+  expect_setequal(levels(droplevels(out$proportion)), c("0.05", "0.1"))
+})
+
+test_that("additive_hc drops a censored target for a single stressor", {
+  testthat::local_mocked_bindings(predict_fun = function(x, proportion, ...) {
+    data.frame(est = ifelse(proportion > 0.08, Inf, proportion),
+      proportion = proportion
+    )
+  })
+  expect_warning(
+    out <- additive_hc(list(a = NULL), proportion = c(0.05, 0.1)),
+    "for a at target proportion(s) 0.1.", fixed = TRUE
+  )
+
+  expect_equal(out$a, 0.05)
+  expect_equal(as.character(out$proportion), "0.05")
+})
+
+test_that("additive_hc on bnecfit inputs returns no censored concentration", {
+  # The nec4param EC20 lies above 1.52, the upper limit passed to toxval::ecx().
+  skip_if_no_bayesnec()
+  fits <- bnec_fits()
+  warnings <- capture_warnings(
+    out <- additive_hc(list(nec = fits$nec, ecx = fits$ecx), proportion = 0.2,
+      resolution = 10, x_range = c(fits$x_range[1], 1.52)
+    )
+  )
+
+  expect_length(warnings, 1L)
+  expect_match(warnings, "for nec at target proportion(s) 0.2.", fixed = TRUE)
+  expect_gt(nrow(out), 0L)
+  expect_true(all(is.finite(out$nec) & out$nec < 1.52))
+  expect_true(all(is.finite(out$ecx)))
+  joint <- 1 - (1 - hp_fun(fits$nec, conc = out$nec)$est) *
+    (1 - hp_fun(fits$ecx, conc = out$ecx)$est)
+  expect_equal(joint, rep(0.2, nrow(out)), tolerance = 0.05)
+})

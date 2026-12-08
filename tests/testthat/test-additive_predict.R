@@ -9,7 +9,8 @@ test_that("additive_predict returns one row per combination of proportions", {
 
   expect_s3_class(out, "data.frame")
   expect_equal(nrow(out), 9L)
-  expect_equal(names(out), c("boron", "cadmium", "additive_proportions"))
+  expect_equal(names(out), c("boron", "cadmium", "additive_proportions", "censored"))
+  expect_false(any(out$censored))
 })
 
 test_that("additive_predict default proportion is 1:99/100", {
@@ -84,7 +85,7 @@ test_that("additive_predict with one stressor returns that stressor's hazard con
   p <- c(0.05, 0.1)
   out <- additive_predict(test_fits()["boron"], proportion = p)
 
-  expect_equal(names(out), c("boron", "additive_proportions"))
+  expect_equal(names(out), c("boron", "additive_proportions", "censored"))
   expect_equal(out$boron, predict_fun(test_fits()$boron, proportion = p)$est,
     tolerance = 1e-10
   )
@@ -109,8 +110,31 @@ test_that("additive_predict works on bnecfit inputs", {
   p <- c(0.1, 0.2)
   out <- additive_predict(list(nec = fits$nec, ecx = fits$ecx), proportion = p)
 
-  expect_equal(names(out), c("nec", "ecx", "additive_proportions"))
+  expect_equal(names(out), c("nec", "ecx", "additive_proportions", "censored"))
   expect_equal(unique(out$nec), hc_fun(fits$nec, proportion = p)$est)
+  expect_equal(out$additive_proportions,
+    1 - apply(1 - expand.grid(p, p), MARGIN = 1, prod),
+    tolerance = 1e-12
+  )
+})
+
+test_that("additive_predict keeps censored rows as Inf with one warning", {
+  # The nec4param EC20 lies above 1.52, the upper limit passed to toxval::ecx().
+  skip_if_no_bayesnec()
+  fits <- bnec_fits()
+  p <- c(0.1, 0.2)
+  warnings <- capture_warnings(
+    out <- additive_predict(list(nec = fits$nec, ecx = fits$ecx), proportion = p,
+      x_range = c(fits$x_range[1], 1.52)
+    )
+  )
+
+  expect_length(warnings, 1L)
+  expect_match(warnings, "for nec at proportion(s) 0.2.", fixed = TRUE)
+  expect_equal(nrow(out), 4L)
+  expect_equal(out$censored, is.infinite(out$nec))
+  expect_equal(out$censored, rep(c(FALSE, TRUE), times = 2))
+  expect_true(all(is.finite(out$ecx)))
   expect_equal(out$additive_proportions,
     1 - apply(1 - expand.grid(p, p), MARGIN = 1, prod),
     tolerance = 1e-12

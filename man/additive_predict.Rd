@@ -5,7 +5,7 @@
 \title{Calculates the additive hazard concentrations of one or more input toxicants
 across a range of proportions effected.}
 \usage{
-additive_predict(x, proportion = 1:99/100)
+additive_predict(x, proportion = 1:99/100, ...)
 }
 \arguments{
 \item{x}{A named list of ssd's of class "fitdists" as fitted by
@@ -17,6 +17,10 @@ concentration-response fits of class "bnecfit" as fitted by
 concentrations for. These are proportion of the community in the case of a
 fitted ssd, or effect proportions relative to the control in the case of a
 concentration-response fitted model.}
+
+\item{...}{Additional arguments passed through to the underlying method,
+ultimately to \code{\link[ssdtools:ssd_hc]{ssdtools::ssd_hc()}}, \code{\link[ssdtools:ssd_hp]{ssdtools::ssd_hp()}} or
+\code{\link[toxval:ecx]{toxval::ecx()}} depending on the class of \code{x}.}
 }
 \description{
 Calculates the additive hazard concentrations of one or more input toxicants
@@ -27,4 +31,10 @@ This function calculates the additive hazard concentrations, for a give
 proportion of the community effected or individual species endpoint effect
 values across two or more input ssds or concentration-response curves,
 as input via a named list.
+
+A hazard concentration of a concentration-response fit that is above the
+highest concentration evaluated is returned as \code{Inf} (see \code{\link[=hc_fun]{hc_fun()}}). Such
+rows are kept, the \code{censored} column marks them, and one warning names the
+stressors and proportions affected. Arguments in \code{...} are passed to
+\code{\link[=predict_fun]{predict_fun()}} for every element of \code{x}.
 }

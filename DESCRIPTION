@@ -16,7 +16,7 @@ Imports:
     stats,
     tibble,
     tidyr,
-    toxval,
+    toxval (>= 2.0.0),
     utils
 Suggests:
     ggplot2,
@@ -26,6 +26,8 @@ Suggests:
     rmarkdown,
     ssddata,
     testthat (>= 3.1.7)
+Remotes:
+    open-AIMS/toxval
 URL: https://github.com/open-AIMS/msPAF
 BugReports: https://github.com/open-AIMS/msPAF/issues
 Roxygen: list(markdown = TRUE)

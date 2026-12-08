@@ -88,6 +88,13 @@ test_that("hp_fun.bnecfit rejects an unknown type", {
   )
 })
 
+test_that("hp_fun.bnecfit refuses bayesnec classes that contain more than one curve", {
+  for (cls in c("bayesnecgroupfit", "bayesnechurdlefit", "bayesnecjointfit")) {
+    fit <- structure(list(), class = c(cls, "bnecfit"))
+    expect_error(hp_fun(fit, conc = c(1, 2)), cls)
+  }
+})
+
 # Above a concentration of about 1.9 the median response of the gaussian
 # nec4param example is below zero, which triggers a warning under
 # type = "absolute". Tests that do not exercise that keep below it.
@@ -133,8 +140,8 @@ test_that("hp_fun.bnecfit is non-decreasing in concentration", {
 })
 
 test_that("hp_fun.bnecfit inverts hc_fun.bnecfit", {
-  # hc_fun() goes through toxval::ecx() on a 0-100 scale and hp_fun() through
-  # posterior_epred() on [0, 1]; agreement checks both scale conversions.
+  # hc_fun() goes through toxval::ecx() and hp_fun() through posterior_epred(),
+  # both on [0, 1]; agreement checks that they share one definition of effect.
   skip_if_no_bayesnec()
   p <- c(0.1, 0.25, 0.5)
   conc <- hc_fun(bnec_fits()$nec, proportion = p)$est

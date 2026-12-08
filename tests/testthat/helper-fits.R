@@ -50,10 +50,12 @@ skip_if_no_bayesnec <- function() {
 bnec_fits <- function() {
   if (is.null(.mspaf_test_cache$bnec)) {
     ex <- bayesnec::manec_example
+    # pull_out() recomputes bayesnec's own summaries on a grid of `resolution`
+    # points. msPAF predicts from the brmsfit, so a coarse grid changes no result.
     .mspaf_test_cache$bnec <- list(
       manec = ex,
-      nec = suppressMessages(bayesnec::pull_out(ex, model = "nec4param")),
-      ecx = suppressMessages(bayesnec::pull_out(ex, model = "ecx4param")),
+      nec = suppressMessages(bayesnec::pull_out(ex, model = "nec4param", resolution = 10)),
+      ecx = suppressMessages(bayesnec::pull_out(ex, model = "ecx4param", resolution = 10)),
       x_range = range(ex$mod_fits[[1]]$fit$data$x)
     )
   }

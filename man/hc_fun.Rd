@@ -27,4 +27,20 @@ Extracts the hazard concentration given the proportion effected.
 \details{
 This function calculates the hazard concentration, given a desired
 proportion of the community effected or individual species endpoint effect.
+
+For a concentration-response fit of class \code{bnecfit}, the hazard
+concentration is the ECx from \code{\link[toxval:ecx]{toxval::ecx()}} for a decreasing response,
+and \code{est}, \code{lcl} and \code{ucl} are the median and the 2.5\% and 97.5\% quantiles
+of its posterior draws; the argument \code{prob_vals} sets other quantiles. With
+\code{type = "absolute"} (the default) or \code{type = "relative"} the proportion is
+taken of the same quantities as in \code{\link[=hp_fun]{hp_fun()}}; \code{"relative"} is passed to
+\code{toxval::ecx()} as its \code{"range"} type. The classes \code{bayesnecgroupfit},
+\code{bayesnechurdlefit} and \code{bayesnecjointfit} are not supported.
+
+A draw whose curve has no ECx for the target within the
+concentrations evaluated is censored. Where the median or a limit is a
+censored draw, it is returned as \code{Inf} rather than as the highest
+concentration evaluated, with a warning, and the \code{censored} column gives the
+share of draws censored. Other arguments in \code{...}, such as \code{x_range} or
+\code{extrapolate}, are passed to \code{toxval::ecx()}.
 }
