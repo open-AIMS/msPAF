@@ -72,10 +72,10 @@ TOXVAL 2.0.0
   #27 done on predev 2026-12-08 (PR #30) -> #16, #18 unblocked
 
 additive_hc INTERNALS
-  #4, #7 done 2026-12-08 (PR #29) -> #19 -> #14 (docs, once shape is settled)
+  #4, #7 done 2026-12-08 (PR #29) -> #19 done on predev 2026-12-08 (PR #31) -> #14 (docs)
 
 API HYGIENE
-  #11 (unblocked)
+  #11 done on predev 2026-12-08 (PR #32)
 
 bnecfit
   #13 done 2026-12-07 (PR #28)
@@ -138,9 +138,11 @@ dependency.
 At proportion 0.05 for `ccme_boron` and `ccme_cadmium`, 36, 90 and 182 rows are returned
 at `resolution` 20, 50 and 100, where 0, 74 and 180 were.
 
-- **#19** next — appending the exact axis intercepts. It changes `additive_hc()` output, so
-  it goes to `predev`.
-- **#14** last — documenting the >2 stressor output shape, once it has stopped moving.
+- **#19** — done on `predev` 2026-12-08 (PR #31). `additive_hc()` appends the exact axis
+  intercepts to each co-dependence curve.
+- **#14** — documenting the >2 stressor output shape. The shape it documents is the one #19
+  settled on `predev`, so the work targets `predev`, or waits for `predev` to be merged into
+  `dev`.
 
 ### Phase 4 — Test infrastructure
 
@@ -159,8 +161,8 @@ at `resolution` 20, 50 and 100, where 0, 74 and 180 were.
   calls `toxval::ecx()`, not `drc::ED()`, and reads its output with the code written under
   #27; it must pass `seed`, because toxval bootstraps `drc` fits. `hp_fun.drc()` bounds its
   output to [0, 1], as decided in #6.
-- **#11** — `fixed_prop` and mixed fixing in `additive_hp()`. Unblocked. Extract the merge
-  logic from `additive_hc()` into a shared helper rather than copying it.
+- **#11** — done on `predev` 2026-12-08 (PR #32). `additive_hp()` takes `fixed_prop`, and
+  the internal `fixed_values()` helper serves both `additive_hc()` and `additive_hp()`.
 
 ### Phase 6 — Features
 
@@ -256,9 +258,9 @@ Two rules that follow from how this codebase fails:
 ## Suggested next work
 
 Every known defect on `dev` is fixed. The remaining `dev` items are tests and
-documentation: #9 (the binomial branch), #14 (once #19 has settled the output shape) and
-#15 (the `scratch/` harvest). On `predev`, #27 is done; the order from here is #19, then
-#11, #17 and #16, with #18 (drc) once a `drc` fit is wanted.
+documentation: #9 (the binomial branch) and #15 (the `scratch/` harvest). On `predev`,
+#27, #19 and #11 are done; the order from here is #17, then #16, with #14 (documenting the
+output shape #19 settled) and #18 (drc) once a `drc` fit is wanted.
 
 ---
 
@@ -276,15 +278,15 @@ documentation: #9 (the binomial branch), #14 (once #19 has settled the output sh
 | 8 | Retire CHARACTERISATION tests | tracking | done (PR #26) | — | — |
 | 9 | `bnecfit` binomial branch untested | tests | — | S–M | dev |
 | 10 | `additive_hp()` swallows unknown args | bug | done (PR #24) | — | — |
-| 11 | `fixed_prop` + mixed fixing | feature | — | M | predev |
+| 11 | `fixed_prop` + mixed fixing | feature | done (PR #32) | — | — |
 | 12 | `expand = FALSE` length validation | bug | done (PR #24) | — | — |
 | 13 | `hp_fun.bnecfit()` single conc; `additive_hp()` fails on `bnecfit` | bug | done (PR #28) | — | — |
-| 14 | >2 stressor output hard to use | docs | #19 | S–M | dev |
+| 14 | >2 stressor output hard to use | docs | — | S–M | predev |
 | 15 | Harvest tests from `scratch/` | tracking | — | ongoing | dev |
 | 16 | Propagate uncertainty | feature | — | **L** | predev |
 | 17 | Component contribution function | feature | — | M | predev |
 | 18 | drc support | feature | — | M | predev |
-| 19 | Extend curve to axes | feature | — | M | predev |
+| 19 | Extend curve to axes | feature | done (PR #31) | — | — |
 | 20 | `hp_fun.bnecfit()` limits reversed | bug | done | — | — |
 | 21 | `additive_hc()` high p, one stressor, unnamed list | bug | done (PR #25) | — | — |
 | 27 | `hc_fun.bnecfit()` fails under toxval 2.0.0; censored ECx | bug | done (PR #30) | — | — |
