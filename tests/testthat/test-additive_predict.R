@@ -1,7 +1,4 @@
 # additive_predict(): full Independent Action response surface
-#
-# This is the one exported function whose output is currently believed correct,
-# because predict_fun() returns proportions on [0, 1] rather than percentages.
 
 test_that("additive_predict returns one row per combination of proportions", {
   skip_if_no_ssddata()

@@ -80,10 +80,10 @@ unchanged by the move from ssdtools 2.4.0 and ssddata 1.0.0.
 
 `predev` requires toxval 2.0.0 and is developed against the `predev` branches of toxval
 (2.0.0, `2e4c057`) and bayesnec (3.0.0, `b520ab8`), with chk 0.11.0. These are installed
-in a separate library, `C:/Users/rfisher/AppData/Local/R/mspaf-predev-lib`, which must
-come first on the library path: `export R_LIBS="C:/Users/rfisher/AppData/Local/R/mspaf-predev-lib"`
-in the same shell command as `Rscript`. The user library keeps toxval 1.0.0 for `dev`;
-never install the `predev` packages into it. The tests also pass with toxval `main` at
+in a separate library, `mspaf-predev-lib` beside the user library under
+`%LOCALAPPDATA%/R/`, which must come first on the library path: set `R_LIBS` to it in the
+same shell command as `Rscript`, or call `.libPaths()` with it first in an R session.
+The user library keeps toxval 1.0.0 for `dev`; never install the `predev` packages into it. The tests also pass with toxval `main` at
 tag `v2.0.0`, which lacks the `censored` column of `ecx()`. `Remotes: open-AIMS/toxval`
 in DESCRIPTION lets `pak` and `remotes` find toxval, which is not on CRAN; the check
 lists it as an unknown field inside the same WARNING as the toxval dependency.
