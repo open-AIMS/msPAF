@@ -4,7 +4,14 @@
 \alias{additive_hp}
 \title{Calculates the additive proportion affected by fixed stressors}
 \usage{
-additive_hp(x, fixed_conc = NA, fixed_prop = NA, expand = TRUE, ...)
+additive_hp(
+  x,
+  fixed_conc = NA,
+  expand = TRUE,
+  ...,
+  fixed_prop = NA,
+  xform = identity
+)
 }
 \arguments{
 \item{x}{A named list of ssd's of class "fitdists" as fitted by
@@ -14,8 +21,6 @@ concentration-response fits of class "bnecfit" as fitted by
 
 \item{fixed_conc}{A named list of concentration vectors for fixed stressors.}
 
-\item{fixed_prop}{A named list of proportion vectors for fixed stressors.}
-
 \item{expand}{If \code{TRUE}, cross all values supplied in \code{fixed_conc} and
 \code{fixed_prop}. If \code{FALSE}, pair the values elementwise. All vectors must
 have the same length for elementwise pairing.}
@@ -23,13 +28,19 @@ have the same length for elementwise pairing.}
 \item{...}{Additional arguments passed through to the underlying method,
 ultimately to \code{\link[ssdtools:ssd_hc]{ssdtools::ssd_hc()}}, \code{\link[ssdtools:ssd_hp]{ssdtools::ssd_hp()}} or
 \code{\link[toxval:ecx]{toxval::ecx()}} depending on the class of \code{x}.}
+
+\item{fixed_prop}{A named list of proportion vectors for fixed stressors.}
+
+\item{xform}{Increasing function that transforms finite hazard-concentration draws.
+The additive functions require \code{identity}.}
 }
 \description{
 Calculates the additive proportion affected by fixed stressors
 }
 \details{
 Supply each stressor in exactly one of \code{fixed_conc} and \code{fixed_prop}.
-Fixed proportions must be numeric and non-missing, on [0, 1]. The
+Supply \code{fixed_prop} by name. Each fixed vector must contain at least one
+value. Fixed proportions must be numeric and non-missing, on [0, 1]. The
 result has one concentration column per stressor in the order of \code{x},
 followed by \code{additive_proportions}. For \code{fixed_prop}, \code{\link[=predict_fun]{predict_fun()}}
 supplies the concentration and the input proportion is used directly in
@@ -42,6 +53,7 @@ its supplied proportion are retained, and one warning lists the stressors
 and proportions with censored concentrations.
 
 Arguments in \code{...} go to \code{\link[=hp_fun]{hp_fun()}} for \code{fixed_conc} and \code{\link[=predict_fun]{predict_fun()}}
-for \code{fixed_prop}. With Bayesian fits in \code{fixed_conc}, keep the default
-control and, for \code{type = "relative"}, the default concentration range.
+for \code{fixed_prop}. When Bayesian fits are supplied in both lists, keep the
+default control and, for \code{type = "relative"}, the default concentration
+range.
 }

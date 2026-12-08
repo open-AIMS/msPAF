@@ -2,7 +2,8 @@
 #'
 #' @details
 #' Supply each stressor in exactly one of `fixed_conc` and `fixed_prop`.
-#' Fixed proportions must be numeric and non-missing, on \[0, 1\]. The
+#' Supply `fixed_prop` by name. Each fixed vector must contain at least one
+#' value. Fixed proportions must be numeric and non-missing, on \[0, 1\]. The
 #' result has one concentration column per stressor in the order of `x`,
 #' followed by `additive_proportions`. For `fixed_prop`, [predict_fun()]
 #' supplies the concentration and the input proportion is used directly in
@@ -15,19 +16,26 @@
 #' and proportions with censored concentrations.
 #'
 #' Arguments in `...` go to [hp_fun()] for `fixed_conc` and [predict_fun()]
-#' for `fixed_prop`. With Bayesian fits in `fixed_conc`, keep the default
-#' control and, for `type = "relative"`, the default concentration range.
+#' for `fixed_prop`. When Bayesian fits are supplied in both lists, keep the
+#' default control and, for `type = "relative"`, the default concentration
+#' range.
 #'
 #' @inheritParams params
 #'
-#' @importFrom dplyr bind_cols
-#'
 #' @export
-additive_hp <- function(x, fixed_conc = NA, fixed_prop = NA, expand = TRUE, ...){
+additive_hp <- function(x, fixed_conc = NA, expand = TRUE, ..., fixed_prop = NA, xform = identity){
+  if(!identical(xform, identity)){
+    stop("additive_hp() requires concentrations in fitted units. Transform the result after prediction.",
+         call. = FALSE)
+  }
   comp_x <- names(x)
   if(!is.list(x) || is.null(comp_x) || anyNA(comp_x) ||
      any(comp_x == "") || anyDuplicated(comp_x)){
     stop("x must be a named list with unique stressor names")
+  }
+
+  if("additive_proportions" %in% comp_x){
+    stop("additive_proportions is reserved for the output column")
   }
 
   fixed <- list(fixed_conc = fixed_conc, fixed_prop = fixed_prop)
@@ -63,8 +71,13 @@ additive_hp <- function(x, fixed_conc = NA, fixed_prop = NA, expand = TRUE, ...)
          paste(missing, collapse = ", "))
   }
 
+  empty <- lengths(all_fixed) == 0L
+  if(any(empty)){
+    stop("Supply at least one fixed value for: ", paste(fixed_names[empty], collapse = ", "))
+  }
+
   valid <- vapply(fixed_prop, function(p){
-    is.numeric(p) && !is.complex(p) && !anyNA(p) && all(p >= 0 & p <= 1)
+    is.numeric(p) && is.null(dim(p)) && !is.complex(p) && !anyNA(p) && all(p >= 0 & p <= 1)
   }, logical(1))
   if(any(!valid)){
     stop("fixed_prop must contain numeric, non-missing values within [0, 1] for: ",
@@ -79,7 +92,7 @@ additive_hp <- function(x, fixed_conc = NA, fixed_prop = NA, expand = TRUE, ...)
   }
 
   pred <- fixed_values(x, fixed_conc, fixed_prop, ..., use_supplied_proportions = TRUE)[comp_x]
-  combine <- if(expand) expand.grid else bind_cols
+  combine <- if(expand) expand.grid else list2DF
   prop_vals <- combine(lapply(pred, function(y) y$proportion))
   hc_vals <- combine(lapply(pred, function(y) y$est))
   additive_proportions <- 1 - apply(1 - prop_vals, MARGIN = 1, prod)
