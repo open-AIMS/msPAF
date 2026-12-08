@@ -12,15 +12,17 @@
 #' is `1 - response / control` with `type = "absolute"` (the default), or
 #' `1 - (response - minimum) / (control - minimum)` with `type = "relative"`.
 #' The control is the median predicted response at the lowest observed
-#' concentration, and the minimum is that at the highest. This is the scale
-#' `toxval::ecx()` uses by default, so `hp_fun()` and [hc_fun()] share one
-#' definition of effect.
+#' concentration, and the minimum is that at the highest. [hc_fun()] calculates
+#' ECx from a separate control and response span for each posterior draw.
 #'
 #' Proportions are bounded to \[0, 1\], the range the Independent Action
 #' equation requires (Negri et al. 2020). A value below 0, from a response
 #' above the control as under hormesis, is set to 0. A value above 1 is set to
 #' 1; under `type = "absolute"` a median above 1 means the predicted response
 #' is below zero, and a warning is given.
+#'
+#' The classes `bayesnecgroupfit`, `bayesnechurdlefit` and `bayesnecjointfit`
+#' contain more than one curve and are not supported.
 #'
 #' @references
 #' Negri, A.P., Smith, R.A., King, O., Frangos, J., Warne, M.St.J. and
@@ -57,6 +59,7 @@ hp_fun.fitdists <- function(x, conc, ...){
 #' @export
 hp_fun.bnecfit <- function(x, conc, type = "absolute", ...){
 
+  chk_bnec_class(x)
   type <- match.arg(type, c("absolute", "relative"))
 
   bnec_dat <- bnec_newdata(x, resolution = 2)

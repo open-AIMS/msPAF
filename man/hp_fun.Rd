@@ -34,15 +34,17 @@ For a concentration-response fit of class \code{bnecfit}, the proportion affecte
 is \code{1 - response / control} with \code{type = "absolute"} (the default), or
 \code{1 - (response - minimum) / (control - minimum)} with \code{type = "relative"}.
 The control is the median predicted response at the lowest observed
-concentration, and the minimum is that at the highest. This is the scale
-\code{toxval::ecx()} uses by default, so \code{hp_fun()} and \code{\link[=hc_fun]{hc_fun()}} share one
-definition of effect.
+concentration, and the minimum is that at the highest. \code{\link[=hc_fun]{hc_fun()}} calculates
+ECx from a separate control and response span for each posterior draw.
 
 Proportions are bounded to [0, 1], the range the Independent Action
 equation requires (Negri et al. 2020). A value below 0, from a response
 above the control as under hormesis, is set to 0. A value above 1 is set to
 1; under \code{type = "absolute"} a median above 1 means the predicted response
 is below zero, and a warning is given.
+
+The classes \code{bayesnecgroupfit}, \code{bayesnechurdlefit} and \code{bayesnecjointfit}
+contain more than one curve and are not supported.
 }
 \references{
 Negri, A.P., Smith, R.A., King, O., Frangos, J., Warne, M.St.J. and

@@ -78,6 +78,16 @@ Installed and working as of 2026-12-07 (Windows R 4.5.1): ssdtools 2.7.0, ssddat
 bayesnec 2.1.3.1, brms 2.23.0, toxval 1.0.0. The stored test values were
 unchanged by the move from ssdtools 2.4.0 and ssddata 1.0.0.
 
+`predev` requires toxval 2.0.0 and is developed against the `predev` branches of toxval
+(2.0.0, `2e4c057`) and bayesnec (3.0.0, `b520ab8`), with chk 0.11.0. These are installed
+in a separate library, `mspaf-predev-lib` beside the user library under
+`%LOCALAPPDATA%/R/`, which must come first on the library path: set `R_LIBS` to it in the
+same shell command as `Rscript`, or call `.libPaths()` with it first in an R session.
+The user library keeps toxval 1.0.0 for `dev`; never install the `predev` packages into it. The tests also pass with toxval `main` at
+tag `v2.0.0`, which lacks the `censored` column of `ecx()`. `Remotes: open-AIMS/toxval`
+in DESCRIPTION lets `pak` and `remotes` find toxval, which is not on CRAN; the check
+lists it as an unknown field inside the same WARNING as the toxval dependency.
+
 `toxval` and `bayesnec` are open-AIMS packages, not on CRAN — install from GitHub. This
 is why `R CMD check --as-cran` always emits one unavoidable WARNING
 ("Strong dependencies not in mainstream repositories: toxval"). The package cannot go to
@@ -107,7 +117,7 @@ and contains stale `bayesnec` leftovers — treat as a menu, not a script).
 
 ```r
 roxygen2::roxygenise()                                   # after any roxygen change
-devtools::test()                                         # 196 expectations, ~1 min
+devtools::test()                                         # 241 expectations, ~90 s
 devtools::install(build_vignettes = FALSE, quick = TRUE) # quick reinstall
 rmarkdown::render("README.Rmd")                          # after editing README.Rmd
 rcmdcheck::rcmdcheck(args = c("--no-manual", "--as-cran"), error_on = "never")
@@ -137,7 +147,7 @@ and re-render; never edit `README.md` by hand. Quarto still applies to all *repo
 `scratch/` is gitignored working material (`.RData`, `.xlsx`, exploratory `.R`). Never put
 package code there and never assume its contents are reproducible.
 
-**Testing:** `tests/testthat/`, one file per source file, 196 expectations. Shared fixtures
+**Testing:** `tests/testthat/`, one file per source file, 241 expectations. Shared fixtures
 live in `helper-fits.R`:
 
 * `test_fits()` memoises the `ccme_boron` / `ccme_cadmium` fits; `test_fits3()` adds
@@ -148,6 +158,10 @@ live in `helper-fits.R`:
   bayesnec), its `nec4param` and `ecx4param` models from `pull_out()`, and the observed
   concentration range. Guard with `skip_if_no_bayesnec()`. Prefer the single models:
   `hc_fun()` on the model average draws at random (set a seed) and takes about 5 s a call.
+  Under bayesnec 3.0.0 each equation has 2,400 draws, and `toxval::ecx()` takes about
+  0.2 s per proportion on one, so `additive_hc()` tests on these fits use a `resolution`
+  of 10. To censor a hazard concentration, pass `x_range = c(x_range[1], 1.52)`: the
+  `nec4param` EC10, EC20 and EC50 are about 1.50, 1.54 and 1.67.
 * `fake_bnecfit()` gives a bare object for `bnecfit` error paths that abort before
   touching a model.
 
@@ -172,18 +186,18 @@ All open work is tracked as GitHub issues on
 root sequences them by dependency and risk** — read it before starting any of them, in
 particular the golden-value collision table.
 
-### 1. toxval 2.0.0 breaks the `bnecfit` hazard concentrations (#27)
+### 1. Remaining toxval 2.0.0 work
 
-msPAF is tested against toxval 1.0.0. Under toxval 2.0.0 `ecx()` deprecates `ecx_val`,
-takes `proportion` on [0, 1], and returns a tibble with one row per proportion and
-direction, so `hc_fun.bnecfit()` errors and `hc_fun()`, `predict_fun()`,
-`additive_predict()` and `additive_hc()` cannot be used on a `bnecfit`. The treatment of a
-censored ECx (one beyond the highest concentration evaluated) was decided on 2026-12-07 and
-is recorded in #27: the ECx becomes `Inf` with a `censored` flag, `additive_predict()` keeps
-such rows, `additive_hc()` drops non-finite grid points before the crossing search with one
-warning, and toxval's `extrapolate` is not applied by default. The rewrite targets `predev`
-and is built against the `predev` branches of toxval and bayesnec. Until that work starts,
-do not upgrade toxval in the user library; install it into a temporary library.
+`hc_fun.bnecfit()` was rewritten for toxval 2.0.0 on `predev` (#27). `dev` still runs
+against toxval 1.0.0 until `predev` is merged into it. These points remain open:
+
+* toxval's warning about censored draws has no condition class, so
+  `muffle_toxval_censoring()` matches its text, in both the `predev` and the `main`
+  (`v2.0.0`) wording. Replace the match with a class check if toxval adds one.
+* Whether toxval's `.draw` index lines up with the draws of `posterior_epred()` on a
+  `bayesmanecfit` has not been checked. Uncertainty propagation (#16) depends on it.
+* A fit whose curve levels off above zero, and the binomial branch of `hp_fun.bnecfit()`,
+  have not been run under toxval 2.0.0.
 
 No `CHARACTERISATION:` tests remain.
 
@@ -222,10 +236,21 @@ Note `License: GPL-2` needs **no** `LICENSE` file — R ships the standard text.
 ## 6. Gotchas
 
 - **Proportions vs percentages** is the recurring failure mode in this codebase (#1).
-  toxval 1.0.0's `ecx()` takes `ecx_val` on a **0-100** scale, so `hc_fun.bnecfit()`
-  multiplies by 100 on the way in and divides by 100 on the way out. toxval 2.0.0 takes
-  `proportion` on **[0, 1]** instead, and the rewrite under #27 removes both conversions.
-  Whenever you touch a boundary between packages, state the scale in a comment.
+  toxval 2.0.0's `ecx()` takes `proportion` on **[0, 1]**, and `hc_fun.bnecfit()` passes
+  it unconverted. toxval 1.0.0 took `ecx_val` on **0-100**; `ecx_val` is deprecated and
+  accepts only one number. Whenever you touch a boundary between packages, state the
+  scale in a comment.
+- A censored `bnecfit` hazard concentration (above the highest concentration evaluated)
+  is `Inf` in msPAF. `toxval::ecx()` returns it as that highest concentration, or `NA`
+  where every draw is censored, so `hc_fun.bnecfit()` reads censoring from the `draws`
+  column, where a censored draw is `Inf`. Do not read toxval's `censored` column, which
+  toxval `main` lacks. `additive_hc()` keeps `Inf` rows in its grid and relies on
+  `crossing_points()` not to interpolate across them; dropping them would let it
+  interpolate between the rows on either side of a censored row.
+- `hc_fun.bnecfit()` passes `type = "relative"` to `toxval::ecx()` as `"range"`: toxval
+  2.0.0 gave `"relative"` a different span from the one `hp_fun()` uses.
+- `additive_hc()` has its own `resolution`, so `toxval::ecx()`'s `resolution` cannot be
+  passed through its `...`.
 - Line endings are **LF** throughout, with `core.autocrlf = false` — so LF is what gets
   committed. Writing CRLF from a Windows editor produces a whole-file diff. There is no
   `.gitattributes` to enforce this.

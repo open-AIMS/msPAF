@@ -27,4 +27,28 @@ Extracts the hazard concentration given the proportion effected.
 \details{
 This function calculates the hazard concentration, given a desired
 proportion of the community effected or individual species endpoint effect.
+
+For a concentration-response fit of class \code{bnecfit}, the hazard
+concentration is the ECx from \code{\link[toxval:ecx]{toxval::ecx()}} for a decreasing response,
+and \code{est}, \code{lcl} and \code{ucl} are the median and the 2.5\% and 97.5\% quantiles
+of its posterior draws; the argument \code{prob_vals} sets other quantiles. With
+\code{type = "absolute"} (the default) or \code{type = "relative"} the proportion is
+taken of the control response or the fitted response range, respectively.
+\code{"relative"} is passed to \code{toxval::ecx()} as its \code{"range"} type.
+toxval computes the control and span for each draw over its prediction grid.
+\code{\link[=hp_fun]{hp_fun()}} uses median responses at the endpoints of the observed range.
+The classes \code{bayesnecgroupfit},
+\code{bayesnechurdlefit} and \code{bayesnecjointfit} are not supported.
+
+A draw whose curve has no ECx for the target within the
+concentrations evaluated is censored. Where the median or a limit is a
+censored draw, it is returned as \code{Inf} rather than as the highest
+concentration evaluated, with a warning, and the \code{censored} column gives the
+share of draws censored. Other arguments in \code{...}, such as \code{x_range}, are
+passed to \code{toxval::ecx()}. The \code{extrapolate} option requires a toxval
+revision that supports extrapolation.
+The optional \code{xform} function must map finite draws to finite values in
+increasing order. Summary quantiles are computed on the transformed scale,
+with censored draws ranked above finite concentrations. Results with
+left-censored draws are unsupported.
 }

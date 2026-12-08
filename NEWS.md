@@ -1,5 +1,47 @@
 # msPAF (development version)
 
+## Changes in behaviour
+
+* msPAF now requires toxval 2.0.0 or later, installed from GitHub. Under toxval 2.0.0
+  `hc_fun()`, `predict_fun()`, `additive_predict()` and `additive_hc()` failed on every
+  `bnecfit`, because `toxval::ecx()` deprecates `ecx_val` and returns a tibble with one
+  row per proportion and direction. `hc_fun()` now passes `proportion` on [0, 1] and reads
+  the rows for a decreasing response (#27).
+
+* A `bnecfit` hazard concentration above the highest concentration evaluated (a censored
+  estimate) is now returned as `Inf`. `toxval::ecx()` returns such an estimate as the
+  highest concentration evaluated, or as `NA` where no draw has an ECx within the range
+  evaluated. `hc_fun()` and `predict_fun()` return the share of censored draws in a new
+  `censored` column, and warn. `additive_predict()` keeps censored rows and marks them in
+  a new logical `censored` column, with one warning naming the stressors and proportions.
+  In `additive_hc()`, grid points with an infinite concentration are not used in the
+  search for the target, so no censored concentration is returned, and one warning names
+  the stressors and targets. Where the installed toxval revision supports
+  `extrapolate`, users can request a wider search (#27).
+
+* `additive_predict()` and `additive_hc()` gain `...` for prediction options such
+  as `x_range`. In `additive_hc()`, values in `fixed_conc` enter the grid at
+  their supplied concentrations, with effects from `hp_fun()`. For Bayesian
+  fits fixed by concentration, use the default control and, for relative
+  effects, the default range. Both additive functions use fitted concentration
+  units (#27).
+
+* `hc_fun()` on a `bnecfit` gains `type` and `prob_vals`. With `type = "relative"`,
+  `hc_fun()` passes `type = "range"` to `toxval::ecx()`. toxval computes the
+  response span per posterior draw, while `hp_fun()` uses median predictions at
+  the endpoints of the observed range. A supplied `xform` must preserve the
+  order and finiteness of the concentrations it transforms (#27).
+
+* `hc_fun()` and `hp_fun()` refuse a `bayesnecgroupfit`, `bayesnechurdlefit` or
+  `bayesnecjointfit` with an error naming the class. Each contains more than one curve, and
+  `toxval::ecx()` does not accept them (#27).
+
+* Hazard concentrations of a `bnecfit` at proportions of 0.01 and below differ from those
+  under toxval 1.0.0, which measured every draw against the median control and dropped
+  35-50% of draws there. In the comparison recorded on #27, the EC0.01 of the `ecx4param`
+  model in `bayesnec::manec_example` was 0.544 under toxval 1.0.0 and 0.037 under toxval
+  2.0.0, and at proportions of 0.1 to 0.99 the two versions agreed to within 0.001.
+
 ## Bug fixes
 
 * `hp_fun()` on a `bnecfit` now returns `lcl` below `ucl`. The two were reversed, because

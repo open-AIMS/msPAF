@@ -33,6 +33,9 @@ for additive HC estimation.}
 combinations of values supplied, or should these be used as specific
 combinations only.}
 
+\item{xform}{Increasing function that transforms finite hazard-concentration draws.
+The additive functions require \code{identity}.}
+
 \item{...}{Additional arguments passed through to the underlying method,
 ultimately to \code{\link[ssdtools:ssd_hc]{ssdtools::ssd_hc()}}, \code{\link[ssdtools:ssd_hp]{ssdtools::ssd_hp()}} or
 \code{\link[toxval:ecx]{toxval::ecx()}} depending on the class of \code{x}.}

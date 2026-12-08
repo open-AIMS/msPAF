@@ -10,7 +10,9 @@ additive_hc(
   resolution = 100,
   diff_error = 1,
   fixed_prop = NA,
-  fixed_conc = NA
+  fixed_conc = NA,
+  ...,
+  xform = identity
 )
 }
 \arguments{
@@ -35,6 +37,13 @@ for additive HC estimation.}
 
 \item{fixed_conc}{List of concentrations series to use for additive HC
 estimation.}
+
+\item{...}{Additional arguments passed through to the underlying method,
+ultimately to \code{\link[ssdtools:ssd_hc]{ssdtools::ssd_hc()}}, \code{\link[ssdtools:ssd_hp]{ssdtools::ssd_hp()}} or
+\code{\link[toxval:ecx]{toxval::ecx()}} depending on the class of \code{x}.}
+
+\item{xform}{Increasing function that transforms finite hazard-concentration draws.
+The additive functions require \code{identity}.}
 }
 \description{
 Calculates the additive hazard concentration, given a proportion(s) effected.
@@ -44,4 +53,20 @@ This function calculates the additive hazard concentrations, given a desired
 proportion of the community effected or individual species endpoint effect
 values across two or more input ssds or concentration-response curves,
 as input via a named list.
+
+A hazard concentration of a concentration-response fit that is above the
+highest concentration evaluated is \code{Inf} (see \code{\link[=hc_fun]{hc_fun()}}). Grid points with
+such a concentration are not used in the search for the target, so no
+returned concentration is \code{Inf}, and one warning names the stressors and
+target proportions affected.
+
+Arguments in \code{...} go to \code{\link[=predict_fun]{predict_fun()}} for free stressors and
+\code{fixed_prop} values, and to \code{\link[=hp_fun]{hp_fun()}} for \code{fixed_conc} values. The \code{resolution}
+argument of \code{\link[toxval:ecx]{toxval::ecx()}} cannot be passed, because \code{additive_hc()} has
+its own.
+Concentrations in \code{fixed_conc} enter the grid at their supplied values,
+paired with the effects calculated by \code{\link[=hp_fun]{hp_fun()}}.
+Use the fitted concentration units throughout the grid.
+With Bayesian fits in \code{fixed_conc}, keep the default control and, for
+\code{type = "relative"}, the default concentration range.
 }
