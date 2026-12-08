@@ -181,3 +181,114 @@ test_that("additive_hp pairs bnecfit concentrations and applies Independent Acti
   expect_equal(out$ecx, conc$ecx)
   expect_equal(out$additive_proportions, 1 - (1 - p1) * (1 - p2))
 })
+
+
+test_that("additive_hp uses supplied proportions and reports their concentrations", {
+  skip_if_no_ssddata()
+  fits <- test_fits()
+  prop <- list(cadmium = c(0.02, 0.01), boron = c(0.05, 0.02, 0.05))
+  expected <- expand.grid(prop[names(fits)])
+  out <- additive_hp(fits, fixed_prop = prop)
+
+  expect_equal(names(out), c(names(fits), "additive_proportions"))
+  expect_true(all(out$additive_proportions >= 0 & out$additive_proportions <= 1))
+  expect_equal(out$additive_proportions, 1 - apply(1 - expected, 1, prod))
+  expect_equal(out$boron, predict_fun(fits$boron, proportion = expected$boron)$est)
+  expect_equal(out$cadmium, predict_fun(fits$cadmium, proportion = expected$cadmium)$est)
+})
+
+test_that("additive_hp crosses or pairs mixed fixed values in fit order", {
+  skip_if_no_ssddata()
+  fits <- test_fits()
+  conc <- list(cadmium = c(0.1, 0.2))
+  prop <- list(boron = c(0.05, 0.02))
+  boron_conc <- predict_fun(fits$boron, proportion = prop$boron)$est
+  cadmium_prop <- ssd_prop(fits$cadmium, conc$cadmium)
+
+  for(expand in c(TRUE, FALSE)){
+    i <- if(expand) c(1, 2, 1, 2) else 1:2
+    j <- if(expand) c(1, 1, 2, 2) else 1:2
+    out <- additive_hp(fits, conc, prop, expand = expand)
+    expect_equal(names(out), c(names(fits), "additive_proportions"))
+    expect_equal(out$boron, boron_conc[i])
+    expect_equal(out$cadmium, conc$cadmium[j])
+    expect_true(all(out$additive_proportions >= 0 & out$additive_proportions <= 1))
+    expect_equal(out$additive_proportions, 1 - (1 - prop$boron[i]) * (1 - cadmium_prop[j]))
+  }
+})
+
+test_that("additive_hp agrees when a concentration is replaced by its effect", {
+  skip_if_no_ssddata()
+  fits <- test_fits()
+  conc <- list(boron = c(1, 5), cadmium = c(0.1, 0.2))
+  by_conc <- additive_hp(fits, conc)
+  prop <- list(boron = hp_fun(fits$boron, conc = conc$boron)$est)
+  mixed <- additive_hp(fits, fixed_conc = conc["cadmium"], fixed_prop = prop)
+
+  expect_equal(mixed$additive_proportions, by_conc$additive_proportions, tolerance = 1e-10)
+})
+
+test_that("additive_hp accepts SSD endpoints without a censoring warning", {
+  skip_if_no_ssddata()
+  out <- expect_no_warning(additive_hp(test_fits()["boron"],
+    fixed_prop = list(boron = c(0, 1)), fixed_conc = NULL
+  ))
+
+  expect_equal(out$boron, c(0, Inf))
+  expect_equal(out$additive_proportions, c(0, 1))
+})
+
+test_that("additive_hp validates names and lengths across both fixed lists", {
+  skip_if_no_ssddata()
+  fits <- test_fits()
+  expect_error(
+    additive_hp(fits, list(boron = 1), list(boron = 0.05, cadmium = 0.02)),
+    "both fixed_conc and fixed_prop.*boron"
+  )
+  expect_error(
+    additive_hp(fits, fixed_prop = list(boron = 0.05)),
+    "must contain values for all elements of x.*cadmium"
+  )
+  expect_error(
+    additive_hp(fits, list(boron = 1), list(cadmium = 0.02, nickel = 0.1)),
+    "not in x.*nickel"
+  )
+  expect_error(
+    additive_hp(fits, list(boron = 1:3), list(cadmium = c(0.02, 0.03)), expand = FALSE),
+    "same length.*boron = 3, cadmium = 2"
+  )
+})
+
+test_that("additive_hp requires numeric, non-missing proportions within [0, 1]", {
+  skip_if_no_ssddata()
+  for(p in list(-0.01, 1.01, NA_real_, "0.05")){
+    expect_error(
+      additive_hp(test_fits(), list(boron = 1), list(cadmium = p)),
+      "fixed_prop.*within \\[0, 1\\].*cadmium"
+    )
+  }
+})
+
+test_that("additive_hp retains censored fixed concentrations and warns once", {
+  skip_if_no_bayesnec()
+  fixture <- bnec_fits()
+  fits <- fixture[c("nec", "ecx")]
+  conc <- c(1, 1.5)
+  ecx_prop <- hp_fun(fits$ecx, conc = conc)$est
+  warnings <- list()
+  out <- withCallingHandlers(
+    additive_hp(fits, fixed_conc = list(ecx = conc), fixed_prop = list(nec = c(0, 0.5)),
+                x_range = c(fixture$x_range[1], 1.52)),
+    warning = function(w){
+      warnings[[length(warnings) + 1L]] <<- w
+      invokeRestart("muffleWarning")
+    }
+  )
+
+  expect_length(warnings, 1)
+  expect_s3_class(warnings[[1]], "mspaf_censored")
+  expect_equal(names(out), c("nec", "ecx", "additive_proportions"))
+  expect_equal(out$nec, c(0, Inf, 0, Inf))
+  expect_true(all(is.finite(out$additive_proportions)))
+  expect_equal(out$additive_proportions, 1 - rep(c(1, 0.5), 2) * (1 - rep(ecx_prop, each = 2)))
+})

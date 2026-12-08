@@ -14,13 +14,11 @@
 #' large values will make the estimate more precise but will also be slow to run.
 #' @param diff_error Percentage error in estimated additive_proportion affected
 #' considered acceptable as a valid HC estimate.
-#' @param fixed_conc List of concentrations series to use for additive HC
-#' estimation.
-#' @param fixed_prop List of fixed proportions, or proportion series to use
-#' for additive HC estimation.
-#' @param expand Should fixed concentrations be expanded to include all
-#' combinations of values supplied, or should these be used as specific
-#' combinations only.
+#' @param fixed_conc A named list of concentration vectors for fixed stressors.
+#' @param fixed_prop A named list of proportion vectors for fixed stressors.
+#' @param expand If `TRUE`, cross all values supplied in `fixed_conc` and
+#'   `fixed_prop`. If `FALSE`, pair the values elementwise. All vectors must
+#'   have the same length for elementwise pairing.
 #' @param xform Increasing function that transforms finite hazard-concentration draws.
 #'   The additive functions require `identity`.
 #' @param ... Additional arguments passed through to the underlying method,

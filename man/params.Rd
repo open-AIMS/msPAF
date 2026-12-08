@@ -23,15 +23,13 @@ large values will make the estimate more precise but will also be slow to run.}
 \item{diff_error}{Percentage error in estimated additive_proportion affected
 considered acceptable as a valid HC estimate.}
 
-\item{fixed_conc}{List of concentrations series to use for additive HC
-estimation.}
+\item{fixed_conc}{A named list of concentration vectors for fixed stressors.}
 
-\item{fixed_prop}{List of fixed proportions, or proportion series to use
-for additive HC estimation.}
+\item{fixed_prop}{A named list of proportion vectors for fixed stressors.}
 
-\item{expand}{Should fixed concentrations be expanded to include all
-combinations of values supplied, or should these be used as specific
-combinations only.}
+\item{expand}{If \code{TRUE}, cross all values supplied in \code{fixed_conc} and
+\code{fixed_prop}. If \code{FALSE}, pair the values elementwise. All vectors must
+have the same length for elementwise pairing.}
 
 \item{xform}{Increasing function that transforms finite hazard-concentration draws.
 The additive functions require \code{identity}.}

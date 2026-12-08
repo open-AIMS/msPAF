@@ -61,7 +61,7 @@ frame out (one column per stressor plus `additive_proportions`).
 |---|---|---|
 | `additive_predict(x, proportion)` | `R/additive_predict.R` | Full response surface over a grid of proportions. |
 | `additive_hc(x, proportion, ...)` | `R/additive_hc.R` | Additive hazard concentrations at target proportions. For >1 stressor these are **co-dependence curves, not points** — the function searches a grid and interpolates the zero-crossing of `(additive_proportions - p)/p` by linear interpolation, then appends each curve's exact axis points. |
-| `additive_hp(x, fixed_conc, expand)` | `R/additive_hp.R` | Additive proportion affected at given concentrations. `expand = TRUE` crosses all concentrations; `FALSE` treats them as paired combinations. |
+| `additive_hp(x, fixed_conc, fixed_prop, expand)` | `R/additive_hp.R` | Additive proportion affected with each stressor fixed by concentration or proportion. `expand = TRUE` crosses all fixed values. `FALSE` pairs them elementwise. |
 
 `additive_hc()` is the most intricate function in the package. `fixed_prop` / `fixed_conc`
 pin one or more stressors while the rest are solved for; `resolution` trades precision for
@@ -117,7 +117,7 @@ and contains stale `bayesnec` leftovers — treat as a menu, not a script).
 
 ```r
 roxygen2::roxygenise()                                   # after any roxygen change
-devtools::test()                                         # 303 expectations, ~115 s
+devtools::test()                                         # 336 expectations, ~130 s
 devtools::install(build_vignettes = FALSE, quick = TRUE) # quick reinstall
 rmarkdown::render("README.Rmd")                          # after editing README.Rmd
 rcmdcheck::rcmdcheck(args = c("--no-manual", "--as-cran"), error_on = "never")
@@ -152,7 +152,7 @@ package behaviour written during reviews, one folder per topic with the script t
 produced its numbers. Add each new topic to the table in `notes/README.md`, with the
 package versions it was computed with.
 
-**Testing:** `tests/testthat/`, one file per source file, 303 expectations. Shared fixtures
+**Testing:** `tests/testthat/`, one file per source file, 336 expectations. Shared fixtures
 live in `helper-fits.R`:
 
 * `test_fits()` memoises the `ccme_boron` / `ccme_cadmium` fits; `test_fits3()` adds
@@ -222,8 +222,9 @@ No `CHARACTERISATION:` tests remain.
 default scale to percentages, and placing `proportion = TRUE` inside a `mutate()` instead
 left `est` on 0-100, so `additive_hp()` returned negative values and
 `additive_hc(fixed_conc = )` aborted (#1, #2, #3, fixed 2026-12-07). The ssdtools deprecation
-warning about `proportion` was the sign of it. The `mapply()` merge of `fixed_prop` and
-`fixed_conc` in `additive_hc()` needs `SIMPLIFY = FALSE` (#3).
+warning about `proportion` was the sign of it. `fixed_prop` and `fixed_conc` are now
+resolved by the shared helper `fixed_values()` in `R/fixed_values.R`, used by
+`additive_hc()` and `additive_hp()`; the `mapply()` merge that #3 broke no longer exists.
 
 Fixed in the 2026-08-05 cleanup:
 

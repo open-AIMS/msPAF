@@ -94,22 +94,7 @@ additive_hc <- function(x, proportion = c(0.01, 0.05, 0.1, 0.2),
     }
   }
 
-  if (any(vapply(x[names_fixedC], inherits, logical(1), "bnecfit"))) {
-    options <- list(...)
-    if (!is.null(options$x_control) && !identical(options$x_control, "own")) {
-      stop("With a bnecfit in fixed_conc, use the default x_control.", call. = FALSE)
-    }
-    type <- match.arg(options[["type"]], c("absolute", "relative"))
-    if (!is.null(options$x_range) && type == "relative") {
-      stop("With a bnecfit in fixed_conc and type = 'relative', use the default x_range.",
-           call. = FALSE)
-    }
-  }
-
-  fixed_predictions <- lapply(setNames(nm = names_fixedC), function(k){
-    conc <- fixed_conc[[k]]
-    data.frame(proportion = hp_fun(x[[k]], conc = conc, ...)$est, est = conc)
-  })
+  fixed_predictions <- fixed_values(x, fixed_conc, fixed_prop, ...)
 
   cols <- c(names_all, "additive_proportions")
 
@@ -120,19 +105,14 @@ additive_hc <- function(x, proportion = c(0.01, 0.05, 0.1, 0.2),
       upper <- min((1 + p)/2, 1 - .Machine$double.eps/2)
     }
     lower <- min(0.0001, p/(2 * length(x)))
-    pred_vals <-   lapply(names_all, FUN = function(y){
-      y_fit <- x[[y]]
-      if(y %in% names_free){
-        y_prop <- seq(lower, upper, length = resolution)
-      } else if(y %in% names_fixedP){
-        y_prop <- fixed_prop[[y]]
-      } else {
+    pred_vals <- lapply(setNames(nm = names_all), function(y){
+      if(y %in% names_fixed){
         return(fixed_predictions[[y]])
       }
-      pred <- muffle_mspaf_censoring(predict_fun(y_fit, proportion = y_prop, ...))
-      bind_rows(pred[c("proportion", "est")], fixed_predictions[[y]])
+      y_prop <- seq(lower, upper, length = resolution)
+      pred <- muffle_mspaf_censoring(predict_fun(x[[y]], proportion = y_prop, ...))
+      pred[c("proportion", "est")]
     })
-    names(pred_vals) <- names_all
     censored <- names_all[vapply(pred_vals, function(y) any(is.infinite(y$est)),
                                  logical(1))]
       

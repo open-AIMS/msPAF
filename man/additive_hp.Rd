@@ -2,10 +2,9 @@
 % Please edit documentation in R/additive_hp.R
 \name{additive_hp}
 \alias{additive_hp}
-\title{Calculates the additive proportion effected given concentrations of two or
-more intoxicants.}
+\title{Calculates the additive proportion affected by fixed stressors}
 \usage{
-additive_hp(x, fixed_conc, expand = TRUE, ...)
+additive_hp(x, fixed_conc = NA, fixed_prop = NA, expand = TRUE, ...)
 }
 \arguments{
 \item{x}{A named list of ssd's of class "fitdists" as fitted by
@@ -13,24 +12,36 @@ additive_hp(x, fixed_conc, expand = TRUE, ...)
 concentration-response fits of class "bnecfit" as fitted by
 \code{\link[bayesnec:bnec]{bayesnec::bnec()}}.}
 
-\item{fixed_conc}{List of concentrations series to use for additive HC
-estimation.}
+\item{fixed_conc}{A named list of concentration vectors for fixed stressors.}
 
-\item{expand}{Should fixed concentrations be expanded to include all
-combinations of values supplied, or should these be used as specific
-combinations only.}
+\item{fixed_prop}{A named list of proportion vectors for fixed stressors.}
+
+\item{expand}{If \code{TRUE}, cross all values supplied in \code{fixed_conc} and
+\code{fixed_prop}. If \code{FALSE}, pair the values elementwise. All vectors must
+have the same length for elementwise pairing.}
 
 \item{...}{Additional arguments passed through to the underlying method,
 ultimately to \code{\link[ssdtools:ssd_hc]{ssdtools::ssd_hc()}}, \code{\link[ssdtools:ssd_hp]{ssdtools::ssd_hp()}} or
 \code{\link[toxval:ecx]{toxval::ecx()}} depending on the class of \code{x}.}
 }
 \description{
-Calculates the additive proportion effected given concentrations of two or
-more intoxicants.
+Calculates the additive proportion affected by fixed stressors
 }
 \details{
-This function calculates the additive proportion of the community effected, or
-additive individual species endpoint response effect
-across two or more input ssds, or input concentration response models,
-as input via a named list.
+Supply each stressor in exactly one of \code{fixed_conc} and \code{fixed_prop}.
+Fixed proportions must be numeric and non-missing, on [0, 1]. The
+result has one concentration column per stressor in the order of \code{x},
+followed by \code{additive_proportions}. For \code{fixed_prop}, \code{\link[=predict_fun]{predict_fun()}}
+supplies the concentration and the input proportion is used directly in
+Independent Action. A proportion of 0 is reported at concentration 0.
+An SSD concentration at proportion 1 can be \code{Inf}.
+
+For a concentration-response fit, a hazard concentration above the highest
+concentration evaluated is returned as \code{Inf} (see \code{\link[=hc_fun]{hc_fun()}}). The row and
+its supplied proportion are retained, and one warning lists the stressors
+and proportions with censored concentrations.
+
+Arguments in \code{...} go to \code{\link[=hp_fun]{hp_fun()}} for \code{fixed_conc} and \code{\link[=predict_fun]{predict_fun()}}
+for \code{fixed_prop}. With Bayesian fits in \code{fixed_conc}, keep the default
+control and, for \code{type = "relative"}, the default concentration range.
 }

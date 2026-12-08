@@ -32,11 +32,9 @@ large values will make the estimate more precise but will also be slow to run.}
 \item{diff_error}{Percentage error in estimated additive_proportion affected
 considered acceptable as a valid HC estimate.}
 
-\item{fixed_prop}{List of fixed proportions, or proportion series to use
-for additive HC estimation.}
+\item{fixed_prop}{A named list of proportion vectors for fixed stressors.}
 
-\item{fixed_conc}{List of concentrations series to use for additive HC
-estimation.}
+\item{fixed_conc}{A named list of concentration vectors for fixed stressors.}
 
 \item{...}{Additional arguments passed through to the underlying method,
 ultimately to \code{\link[ssdtools:ssd_hc]{ssdtools::ssd_hc()}}, \code{\link[ssdtools:ssd_hp]{ssdtools::ssd_hp()}} or
