@@ -85,7 +85,8 @@ come first on the library path: `export R_LIBS="C:/Users/rfisher/AppData/Local/R
 in the same shell command as `Rscript`. The user library keeps toxval 1.0.0 for `dev`;
 never install the `predev` packages into it. The tests also pass with toxval `main` at
 tag `v2.0.0`, which lacks the `censored` column of `ecx()`. `Remotes: open-AIMS/toxval`
-in DESCRIPTION lets `pak` and `remotes` find toxval, which is not on CRAN.
+in DESCRIPTION lets `pak` and `remotes` find toxval, which is not on CRAN; the check
+lists it as an unknown field inside the same WARNING as the toxval dependency.
 
 `toxval` and `bayesnec` are open-AIMS packages, not on CRAN — install from GitHub. This
 is why `R CMD check --as-cran` always emits one unavoidable WARNING
