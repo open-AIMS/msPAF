@@ -418,3 +418,82 @@ targeting `predev`, #13 gotcha replaced by the one-row `bayesmanecfit` workaroun
 slice-by-prediction-index rule.
 
 ---
+
+**User:** yes go ahead (start the predev phase), then: separate library is fine, carry on
+
+**Claude:** Installed toxval 2.0.0 (`predev`, `2e4c057`), bayesnec 3.0.0 (`predev`,
+`b520ab8`) and chk 0.11.0 into a separate library rather than the user library, because
+the user library's bayesnec 3.0.0 came from another session's feature branch. On `predev`
+with that library: 190 pass, the 6 predicted `bnecfit` errors at `ecx(ecx_val = )`, ~65 s.
+Delegated #27 to a Claude agent (brief: issue #27 specification plus four points changed
+since it was written: censored rows vs the #29 gap handling, 2,400-draw test cost, the new
+bayesnec classes, how options reach `ecx()`). The agent's log follows.
+
+**Coordinator to agent:** Implement issue #27 in msPAF on branch
+`feature/toxval2-censored-ecx` (worktree `C:/Rworking/msPAF-issue-27`, from `predev` at
+`3e32d40`): make every `bnecfit` hazard-concentration path work under toxval 2.0.0, and
+treat a censored ECx as decided on #27 (option 2: `Inf` with a `censored` flag,
+`additive_predict()` keeps the rows, `additive_hc()` never returns a censored value, one
+warning per additive call, `extrapolate` not applied by default). Also decide how
+`additive_hc()` handles censored grid rows, measure test times, check the bayesnec
+group, hurdle and joint classes, and choose how options reach `ecx()`.
+
+**Agent:** Rewrote `hc_fun.bnecfit()` to call `toxval::ecx(proportion = , draws = TRUE)`,
+keep the decreasing rows, and read censoring from the `draws` column (a censored draw is
+`Inf`), so it works on toxval `predev` and on `main` (`v2.0.0`), which lacks the
+`censored` column. A quantile that is infinite among the draws becomes `Inf`; `censored`
+is the share of `Inf` draws. toxval's censoring warning is matched by text in both
+wordings and replaced by an msPAF warning of class `mspaf_censored`, which the additive
+functions collect into one warning per call.
+
+Decisions and reasons:
+
+- `additive_hc()` keeps `Inf` rows in its grid rather than dropping them, relying on
+  `crossing_points()`, which since #29 does not interpolate across a non-finite row.
+  Dropping them would make the rows on either side adjacent and let the search
+  interpolate across the censored stretch. The single-stressor path drops `Inf` targets.
+- Options reach `ecx()` through new `...` on `additive_predict()` and `additive_hc()`,
+  matching `additive_hp()`. Rejected: testing only through `predict_fun()` output (does
+  not test the additive functions), and a fixture that censors within its data range
+  (none available without refitting). Limits: `...` goes to every fit, and `ecx()`'s
+  `resolution` cannot be passed through `additive_hc()`.
+- toxval `predev` refuses `bayesnecgroupfit`, `bayesnechurdlefit` and `bayesnecjointfit`,
+  and `hp_fun.bnecfit()` cannot treat them as one curve, so both methods refuse all three.
+- Defect fixed: toxval 2.0.0 redefined `type = "relative"` (control to asymptote); the
+  span `hp_fun()` calls relative is toxval's `"range"`. `hc_fun.bnecfit()` now takes
+  `type` and maps `"relative"` to `"range"`; it also takes `prob_vals`, which the
+  censoring check needs.
+- Test fixture: `pull_out(resolution = 10)` gives identical msPAF results and roughly
+  halves its time. No published way to subset the draws of a brmsfit was found.
+
+Results: 241 expectations pass under toxval `predev` and under `main` `v2.0.0`
+(before: 190 pass, 6 errors). Suite time 59 s before, 87-93 s after; R CMD check 0 errors, 1 warning (toxval, now also listing `Remotes`), 1 note (worktree `.git` file).
+
+---
+
+**Claude (coordinator review):** Checked the R diff: censoring read from `draws$value.draw`
+with type-1 quantiles; `additive_hc()` keeps `Inf` rows so `crossing_points()` treats them as
+gaps; `relative` -> `range` mapping keeps `hc_fun()` and `hp_fun()` on one definition of
+effect. Replaced the personal library path in `CLAUDE.md` with a generic location and
+removed the stale "only function believed correct" header in `test-additive_predict.R`.
+241 expectations pass (97 s). Opened PR #30 against `predev`.
+
+---
+
+**User:** this has been reviewed, with an additional commit. If you are happy with it go
+ahead and merge. An explainer html has also been added to a new notes directory, can we
+commit and push that too
+
+**Claude:** Reviewed `b52b148` (maintainer's Codex review of PR #30): `fixed_conc` values
+enter the `additive_hc()` grid at their supplied concentrations paired with `hp_fun()`
+effects, instead of a proportion round-trip through `predict_fun()` that censoring could
+lose; `xform` handled inside `hc_fun.bnecfit()` (applied to finite draws, censored draws
+ranked above) and refused by the additive functions so grids stay in fitted units;
+multi-curve ECx output and left-censored draws refused; `additive_predict()` reserves the
+names `additive_proportions` and `censored`; Bayesian `fixed_conc` refuses non-default
+`x_control`, and `x_range` under `type = "relative"`. Roxygen current; 257 expectations
+pass (96 s). Merged #30 into `predev`, closed #27. Committed `notes/` (censored-ECx
+explainer and `demo.R`, computed at `7c6fc4a`), its `.Rbuildignore` entry and the
+`CLAUDE.md` paragraph to `predev` (`b4ba001`), with the test count updated to 257.
+
+---
