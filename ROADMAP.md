@@ -5,7 +5,7 @@ A plan for working through the open issues, ordered by dependency and risk.
 Written 2026-08-05 against commit `dba3b54`, and updated 2026-12-07 when the test-gap pull
 request added the `bnecfit` tests and issues #20 and #21, again when #1, #2, #3, #8,
 #10, #12 and #21 were fixed, #27 was filed and #13 was fixed, and on 2026-12-08 when #4
-and #7 were fixed. If the issue list has moved on substantially, trust the issues over this document.
+and #7 were fixed on `dev` and #27 on `predev`. If the issue list has moved on substantially, trust the issues over this document.
 
 ---
 
@@ -45,8 +45,9 @@ tested on `bayesnec::manec_example`, under toxval 1.0.0.
 
 **What is broken.**
 
-- Under toxval 2.0.0, every `bnecfit` hazard-concentration path errors (#27). The
-  treatment of censored ECx values is decided, and the rewrite is the first `predev` task.
+- `dev` still runs against toxval 1.0.0, under which the `bnecfit` hazard-concentration
+  paths work; under toxval 2.0.0 they work only on `predev`, where #27 was fixed (PR #30).
+  A censored ECx is `Inf` there, with a `censored` column.
 
 **What is unverified.** The binomial branch of `hp_fun.bnecfit()` (models with a trials
 column), because `manec_example` is a gaussian fit (#9).
@@ -68,7 +69,7 @@ DONE 2026-12-07
   #1, #2, #3, #8 (scale fix, PR #26); #10, #12 (PR #24); #21 (PR #25)
 
 TOXVAL 2.0.0
-  #27 (censored ECx decided 2026-12-07; rewrite hc_fun.bnecfit on predev) -> #16, #18
+  #27 done on predev 2026-12-08 (PR #30) -> #16, #18 unblocked
 
 additive_hc INTERNALS
   #4, #7 done 2026-12-08 (PR #29) -> #19 -> #14 (docs, once shape is settled)
@@ -121,10 +122,10 @@ Both decisions that blocked code were made on 2026-12-07; the evidence is on eac
 #10 and #12 (PR #24), #21 (PR #25) and #13 (PR #28) are done. `additive_hp()` now calls
 `hp_fun()` once per stressor with the whole concentration vector.
 
-- **#27** — rewrite `hc_fun.bnecfit()` for toxval 2.0.0. The treatment of a censored ECx
-  was decided on 2026-12-07 and is recorded on the issue. It targets `predev`, is built
-  against the `predev` branches of toxval and bayesnec, and needs `toxval (>= 2.0.0)` in
-  DESCRIPTION.
+- **#27** — done on `predev` (PR #30, 2026-12-08). `hc_fun.bnecfit()` reads toxval 2.0.0's
+  `ecx()`, a censored ECx is `Inf` with a `censored` column, `additive_hc()` never returns
+  one, and `fixed_conc` values enter the grid as supplied. msPAF on `predev` requires
+  `toxval (>= 2.0.0)`.
 
 ### Phase 3 — `additive_hc()` internals
 
@@ -163,7 +164,7 @@ at `resolution` 20, 50 and 100, where 0, 74 and 180 were.
 
 ### Phase 6 — Features
 
-- **#16 (uncertainty)** — the largest item in the backlog. Blocked by #27. The key
+- **#16 (uncertainty)** — the largest item in the backlog. Unblocked by #27. The key
   design constraint is in the issue: **propagate at the draw level, do not combine the
   `lcl`/`ucl` bounds.** ssdtools exposes raw bootstrap draws via
   `ssd_hc(..., samples = TRUE)`, and `hp_fun.bnecfit()` already computes posterior draws
@@ -256,9 +257,8 @@ Two rules that follow from how this codebase fails:
 
 Every known defect on `dev` is fixed. The remaining `dev` items are tests and
 documentation: #9 (the binomial branch), #14 (once #19 has settled the output shape) and
-#15 (the `scratch/` harvest). The next phase is on `predev`: install toxval and bayesnec
-from their `predev` branches, rewrite `hc_fun.bnecfit()` under #27, then #19, #11, #17 and
-#16.
+#15 (the `scratch/` harvest). On `predev`, #27 is done; the order from here is #19, then
+#11, #17 and #16, with #18 (drc) once a `drc` fit is wanted.
 
 ---
 
@@ -281,10 +281,10 @@ from their `predev` branches, rewrite `hc_fun.bnecfit()` under #27, then #19, #1
 | 13 | `hp_fun.bnecfit()` single conc; `additive_hp()` fails on `bnecfit` | bug | done (PR #28) | — | — |
 | 14 | >2 stressor output hard to use | docs | #19 | S–M | dev |
 | 15 | Harvest tests from `scratch/` | tracking | — | ongoing | dev |
-| 16 | Propagate uncertainty | feature | #27 | **L** | predev |
+| 16 | Propagate uncertainty | feature | — | **L** | predev |
 | 17 | Component contribution function | feature | — | M | predev |
-| 18 | drc support | feature | #27 | M | predev |
+| 18 | drc support | feature | — | M | predev |
 | 19 | Extend curve to axes | feature | — | M | predev |
 | 20 | `hp_fun.bnecfit()` limits reversed | bug | done | — | — |
 | 21 | `additive_hc()` high p, one stressor, unnamed list | bug | done (PR #25) | — | — |
-| 27 | `hc_fun.bnecfit()` fails under toxval 2.0.0; censored ECx | bug | decided 2026-12-07 | M | predev |
+| 27 | `hc_fun.bnecfit()` fails under toxval 2.0.0; censored ECx | bug | done (PR #30) | — | — |
