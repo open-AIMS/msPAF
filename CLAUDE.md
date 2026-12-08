@@ -117,7 +117,7 @@ and contains stale `bayesnec` leftovers — treat as a menu, not a script).
 
 ```r
 roxygen2::roxygenise()                                   # after any roxygen change
-devtools::test()                                         # 299 expectations, ~115 s
+devtools::test()                                         # 303 expectations, ~115 s
 devtools::install(build_vignettes = FALSE, quick = TRUE) # quick reinstall
 rmarkdown::render("README.Rmd")                          # after editing README.Rmd
 rcmdcheck::rcmdcheck(args = c("--no-manual", "--as-cran"), error_on = "never")
@@ -152,7 +152,7 @@ package behaviour written during reviews, one folder per topic with the script t
 produced its numbers. Add each new topic to the table in `notes/README.md`, with the
 package versions it was computed with.
 
-**Testing:** `tests/testthat/`, one file per source file, 299 expectations. Shared fixtures
+**Testing:** `tests/testthat/`, one file per source file, 303 expectations. Shared fixtures
 live in `helper-fits.R`:
 
 * `test_fits()` memoises the `ccme_boron` / `ccme_cadmium` fits; `test_fits3()` adds
