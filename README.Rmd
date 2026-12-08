@@ -101,12 +101,12 @@ hc_vals_out <- additive_hc(fits)
 hc_vals_out
 ```
 
-For only two contaminants, these co-dependence curves can easily be visualized.
+For only two contaminants, these co-dependence curves can easily be visualized. Each curve ends on both axes, where one contaminant is absent and the other is at its own hazard concentration. The rows of each curve are ordered from one axis to the other, so `geom_path()` draws it directly. If you use `scale_x_log10()` or `scale_y_log10()`, keep only rows with positive concentrations in the column plotted on that axis.
 
 ```{r, eval=TRUE}
-hc_vals_out |> 
+hc_vals_out |>
   ggplot(aes(x=boron, y=cadmium, colour = proportion)) +
-  geom_smooth(se=FALSE) +
+  geom_path() +
   theme_bw()
 ```
 The model-averaged additive hazard proportion values can be obtained via `additive_hp` by providing the list of fitted SSDs and a named list of concentrations for each contaminant.

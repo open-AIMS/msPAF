@@ -60,7 +60,7 @@ frame out (one column per stressor plus `additive_proportions`).
 | Function | File | Purpose |
 |---|---|---|
 | `additive_predict(x, proportion)` | `R/additive_predict.R` | Full response surface over a grid of proportions. |
-| `additive_hc(x, proportion, ...)` | `R/additive_hc.R` | Additive hazard concentrations at target proportions. For >1 stressor these are **co-dependence curves, not points** — the function searches a grid and interpolates the zero-crossing of `(additive_proportions - p)/p` by linear interpolation. |
+| `additive_hc(x, proportion, ...)` | `R/additive_hc.R` | Additive hazard concentrations at target proportions. For >1 stressor these are **co-dependence curves, not points** — the function searches a grid and interpolates the zero-crossing of `(additive_proportions - p)/p` by linear interpolation, then appends each curve's exact axis points. |
 | `additive_hp(x, fixed_conc, expand)` | `R/additive_hp.R` | Additive proportion affected at given concentrations. `expand = TRUE` crosses all concentrations; `FALSE` treats them as paired combinations. |
 
 `additive_hc()` is the most intricate function in the package. `fixed_prop` / `fixed_conc`
@@ -117,7 +117,7 @@ and contains stale `bayesnec` leftovers — treat as a menu, not a script).
 
 ```r
 roxygen2::roxygenise()                                   # after any roxygen change
-devtools::test()                                         # 257 expectations, ~95 s
+devtools::test()                                         # 303 expectations, ~115 s
 devtools::install(build_vignettes = FALSE, quick = TRUE) # quick reinstall
 rmarkdown::render("README.Rmd")                          # after editing README.Rmd
 rcmdcheck::rcmdcheck(args = c("--no-manual", "--as-cran"), error_on = "never")
@@ -152,7 +152,7 @@ package behaviour written during reviews, one folder per topic with the script t
 produced its numbers. Add each new topic to the table in `notes/README.md`, with the
 package versions it was computed with.
 
-**Testing:** `tests/testthat/`, one file per source file, 257 expectations. Shared fixtures
+**Testing:** `tests/testthat/`, one file per source file, 303 expectations. Shared fixtures
 live in `helper-fits.R`:
 
 * `test_fits()` memoises the `ccme_boron` / `ccme_cadmium` fits; `test_fits3()` adds
@@ -270,6 +270,12 @@ Note `License: GPL-2` needs **no** `LICENSE` file — R ships the standard text.
 - `additive_hc()` groups grid rows into slices by prediction index, not by concentration
   value, so that distinct predictions at equal concentrations stay separate, and it does not
   interpolate across a missing or non-finite prediction (#4, #7).
+- A stressor named in neither `fixed_prop` nor `fixed_conc` is *free*: `additive_hc()`
+  solves for its concentration. With two or more free stressors, `additive_hc()` appends
+  one axis point per free stressor and combination of fixed values, with the other free
+  stressors at concentration 0, and orders each target's rows from axis to axis (#19).
+  The axis points assume zero represents absence in the fitted units. Keep only positive
+  concentrations in each column plotted on a log scale.
 - `hp_fun.bnecfit()` maps the response through a decreasing transform, so the 2.5%
   quantile of the response is the *upper* limit of the proportion; the labels are swapped
   on purpose. Its output is bounded to [0, 1], with a warning only when the median response
