@@ -6,8 +6,8 @@
   proportion affected, in any mixture, for example
   `additive_hp(fits, fixed_conc = list(boron = 1), fixed_prop = list(cadmium = 0.02))`.
   Every stressor must be named in exactly one of the two lists; a stressor in both or in
-  neither is an error. A stressor fixed by proportion enters Independent Action at that
-  proportion, and its concentration column holds the concentration from `predict_fun()`,
+  neither is an error. For a stressor fixed by proportion, Independent Action uses that
+  proportion, and its concentration column gives the concentration from `predict_fun()`,
   which is `Inf` for a censored `bnecfit` concentration, with one warning (#11).
 
 * msPAF now requires toxval 2.0.0 or later, installed from GitHub. Under toxval 2.0.0
