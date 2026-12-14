@@ -10,6 +10,7 @@ additive_contribution(
   expand = TRUE,
   ...,
   fixed_prop = NA,
+  method = c("proportional", "log"),
   xform = identity
 )
 }
@@ -30,6 +31,10 @@ ultimately to \code{\link[ssdtools:ssd_hc]{ssdtools::ssd_hc()}}, \code{\link[ssd
 \code{\link[toxval:ecx]{toxval::ecx()}} depending on the class of \code{x}.}
 
 \item{fixed_prop}{A named list of proportion vectors for fixed stressors.}
+
+\item{method}{How the joint proportion affected is divided among stressors:
+\code{"proportional"} (in proportion to each stressor's proportion affected) or
+\code{"log"} (in proportion to \code{-log(1 - p)}). See \code{\link[=additive_contribution]{additive_contribution()}}.}
 
 \item{xform}{Increasing function that transforms finite hazard-concentration draws.
 The additive functions require \code{identity}.}
@@ -55,9 +60,19 @@ Apportion the joint proportion affected among stressors
 Supply each stressor in exactly one of \code{fixed_conc} and \code{fixed_prop},
 using the same inputs as \code{\link[=additive_hp]{additive_hp()}}. For a scenario with stressor
 proportions \code{p}, Independent Action gives \code{msPAF = 1 - prod(1 - p)}.
-For stressor \code{i}, the percentage contribution is \code{p[i] / sum(p) * 100}
-and the absolute contribution is \code{percent_contribution[i] / 100 * msPAF}.
-Absolute contributions sum to the scenario's msPAF.
+Each stressor receives a weight \code{w[i]}, its percentage contribution is
+\code{w[i] / sum(w) * 100}, and its absolute contribution is
+\code{percent_contribution[i] / 100 * msPAF}. Absolute contributions sum to the
+scenario's msPAF.
+
+With \code{method = "proportional"}, the default, \code{w = p}. With
+\code{method = "log"}, \code{w = -log(1 - p)}. Because \code{1 - msPAF = prod(1 - p)},
+these weights sum to \code{-log(1 - msPAF)}, so each is the stressor's additive
+part of the joint effect on that scale. Under the log method, if any
+stressor in a scenario has \code{p = 1}, the stressors at 1 share the msPAF
+equally. The two methods agree
+closely when the proportions are small. At larger proportions the log
+method gives a greater share to the stressor with the larger proportion.
 
 If every proportion in a scenario is zero, percentage contributions are
 \code{NA} and absolute contributions are zero.
@@ -71,6 +86,8 @@ if (requireNamespace("ssddata", quietly = TRUE)) {
     cadmium = ssdtools::ssd_fit_dists(ssddata::ccme_cadmium)
   )
   additive_contribution(fits, fixed_prop = list(boron = 0.2, cadmium = 0.6))
+  additive_contribution(fits, fixed_prop = list(boron = 0.2, cadmium = 0.6),
+                        method = "log")
 }
 
 }

@@ -19,6 +19,9 @@
 #' @param expand If `TRUE`, cross all values supplied in `fixed_conc` and
 #'   `fixed_prop`. If `FALSE`, pair the values elementwise. All vectors must
 #'   have the same length for elementwise pairing.
+#' @param method How the joint proportion affected is divided among stressors:
+#' `"proportional"` (in proportion to each stressor's proportion affected) or
+#' `"log"` (in proportion to `-log(1 - p)`). See [additive_contribution()].
 #' @param xform Increasing function that transforms finite hazard-concentration draws.
 #'   The additive functions require `identity`.
 #' @param ... Additional arguments passed through to the underlying method,

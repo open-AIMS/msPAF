@@ -90,3 +90,43 @@ test_that("additive_contribution retains censored concentrations and warns once"
   expect_true(all(is.finite(censored$percent_contribution)))
   expect_true(all(is.finite(censored$absolute_contribution)))
 })
+
+test_that("additive_contribution splits on the log scale with method = 'log'", {
+  skip_if_no_ssddata()
+  fits <- test_fits()
+  prop <- list(boron = c(0.9, 0.05), cadmium = c(0.5, 0.02))
+  out <- additive_contribution(fits, fixed_prop = prop, expand = FALSE, method = "log")
+  default <- additive_contribution(fits, fixed_prop = prop, expand = FALSE)
+
+  w <- -log(1 - c(0.9, 0.5, 0.05, 0.02))
+  share <- c(w[1:2] / sum(w[1:2]), w[3:4] / sum(w[3:4]))
+  expect_equal(out$percent_contribution, share * 100, tolerance = 1e-10)
+  expect_equal(round(out$percent_contribution, 1), c(76.9, 23.1, 71.7, 28.3))
+  expect_equal(round(default$percent_contribution, 1), c(64.3, 35.7, 71.4, 28.6))
+
+  expect_equal(out[c("scenario", "stressor", "conc", "proportion", "additive_proportions")],
+               default[c("scenario", "stressor", "conc", "proportion", "additive_proportions")])
+  totals <- vapply(split(out$absolute_contribution, out$scenario), sum, numeric(1))
+  expect_equal(unname(totals), c(0.95, 1 - 0.95 * 0.98), tolerance = 1e-10)
+})
+
+test_that("additive_contribution shares the msPAF among stressors at proportion 1 under the log method", {
+  skip_if_no_ssddata()
+  fits <- test_fits3()
+  prop <- list(boron = c(1, 1, 0), cadmium = c(1, 0.5, 0), chloride = c(0.3, 0.3, 0))
+  out <- additive_contribution(fits, fixed_prop = prop, expand = FALSE, method = "log")
+  expect_equal(out$percent_contribution, c(50, 50, 0, 100, 0, 0, NA, NA, NA))
+  expect_equal(out$absolute_contribution, c(0.5, 0.5, 0, 1, 0, 0, 0, 0, 0))
+
+  default <- additive_contribution(fits, fixed_prop = prop, expand = FALSE)
+  expect_equal(default$percent_contribution[4:6], c(1, 0.5, 0.3) / 1.8 * 100)
+})
+
+test_that("additive_contribution rejects an unknown method", {
+  skip_if_no_ssddata()
+  expect_error(
+    additive_contribution(test_fits(), fixed_prop = list(boron = 0.1, cadmium = 0.1),
+                          method = "shapley"),
+    "should be one of"
+  )
+})

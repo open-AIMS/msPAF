@@ -31,6 +31,10 @@ considered acceptable as a valid HC estimate.}
 \code{fixed_prop}. If \code{FALSE}, pair the values elementwise. All vectors must
 have the same length for elementwise pairing.}
 
+\item{method}{How the joint proportion affected is divided among stressors:
+\code{"proportional"} (in proportion to each stressor's proportion affected) or
+\code{"log"} (in proportion to \code{-log(1 - p)}). See \code{\link[=additive_contribution]{additive_contribution()}}.}
+
 \item{xform}{Increasing function that transforms finite hazard-concentration draws.
 The additive functions require \code{identity}.}
 
