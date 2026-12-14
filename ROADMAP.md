@@ -81,7 +81,7 @@ API HYGIENE
 
 bnecfit
   #13 done 2026-12-07 (PR #28)
-  #9 binomial branch only (rest done with bayesnec::manec_example) -> removed by #18
+  #9 binomial branch only (rest done with bayesnec::manec_example); simulated fixtures
 
 TEST INFRASTRUCTURE
   #15 (ongoing harvest, feeds everything)
@@ -150,12 +150,15 @@ at `resolution` 20, 50 and 100, where 0, 74 and 180 were.
 ### Phase 4 — Test infrastructure
 
 - **#9** — mostly done. `bayesnec::manec_example` is a fitted model shipped with bayesnec,
-  and the test suite uses it with no Stan. What remains is the binomial branch of
-  `hp_fun.bnecfit()`. #18 replaces that code with a call to toxval, which handles the
-  trials of a binomial fit, so no binomial fixture is to be fitted for msPAF. #9 closes
-  when #18 merges, with a binomial test then only if toxval's own tests do not cover it.
+  and the test suite uses it with no Stan. What remains is a binomial `bnecfit`. The
+  fixtures are simulated concentration-response datasets, being prepared separately, fitted
+  with bayesnec 3.0.0 (bayesnec `predev`) and saved in `tests/testthat/` if small. Before
+  #18 they test the binomial branch of `hp_fun.bnecfit()`; once #18 replaces that code with
+  a call to toxval, the same fixtures test a binomial fit end to end through toxval.
 - **#15** is an ongoing harvest of real usage from the gitignored `scratch/` folder. Worth
-  a pass early — `scratch/` is not tracked and could be deleted at any time.
+  a pass early — `scratch/` is not tracked and could be deleted at any time. Data files in
+  `scratch/` are not used in tests or documentation; where a case needs a
+  concentration-response fit, it uses the simulated fixtures from #9.
 
 ### Phase 5 — New capability
 
@@ -277,13 +280,14 @@ order from here, decided 2026-12-14:
 1. toxval#153, a toxval function for the effect at supplied concentrations, on toxval
    `predev`.
 2. #18, both directions of the dispatch layer through toxval for every
-   concentration-response class. This adds `drc` support and removes the code #9 asks to
-   test.
+   concentration-response class. This adds `drc` support and replaces msPAF's own
+   `bayesnec` prediction code.
 3. #16, uncertainty propagation, starting with planning documents.
 4. #14, documenting the output for three or more stressors, once #16 has added its columns.
 
-#15 (the `scratch/` harvest) touches only tests and can be done at any point; much of its
-list is now covered by the tests written under #1–#3, #11 and #19.
+#9 and #15 touch only tests and can be done at any point once the simulated
+concentration-response datasets are fitted with bayesnec 3.0.0; much of #15's list is now
+covered by the tests written under #1–#3, #11 and #19.
 
 ---
 
@@ -299,13 +303,13 @@ list is now covered by the tests written under #1–#3, #11 and #19.
 | 6 | Bound `hp_fun.bnecfit()` to [0, 1], delete rounding | bug | done with #20 | — | — |
 | 7 | Interpolation weights; `length(z) == 1` narrowing | bug | done (PR #29) | — | — |
 | 8 | Retire CHARACTERISATION tests | tracking | done (PR #26) | — | — |
-| 9 | `bnecfit` binomial branch untested | tests | #18 (removes the branch) | S | predev |
+| 9 | `bnecfit` binomial branch untested | tests | simulated datasets | S–M | predev |
 | 10 | `additive_hp()` swallows unknown args | bug | done (PR #24) | — | — |
 | 11 | `fixed_prop` + mixed fixing | feature | done (PR #32) | — | — |
 | 12 | `expand = FALSE` length validation | bug | done (PR #24) | — | — |
 | 13 | `hp_fun.bnecfit()` single conc; `additive_hp()` fails on `bnecfit` | bug | done (PR #28) | — | — |
 | 14 | >2 stressor output hard to use | docs | — | S–M | predev |
-| 15 | Harvest tests from `scratch/` | tracking | — | ongoing | dev |
+| 15 | Harvest tests from `scratch/` | tracking | simulated datasets (#9) for `bnecfit` cases | ongoing | predev |
 | 16 | Propagate uncertainty | feature | #18 | **L** | predev |
 | 17 | Component contribution function | feature | done (PR #33) | — | — |
 | 18 | drc support; every concentration-response class through toxval | feature | toxval#153 | M | predev |
