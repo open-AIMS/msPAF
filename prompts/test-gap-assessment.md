@@ -184,8 +184,8 @@ in the same commit with no recorded reason, so history does not settle #6.
   through the product and records 0.028 against an expected 0, so the sheet shows that
   Independent Action is not defined for negative inputs. `Text_drafts.docx` defines the
   single-species fraction as the effect relative to control, analogous to the x in ECx.
-  `pz_mdea.R` and `scratch.R` evaluate `bnecfit` fits at concentrations near zero, where the
-  lower clamp applies.
+  `scratch.R` evaluates `bnecfit` fits at concentrations near zero, where the lower clamp
+  applies.
 - `toxval::ecx()` defaults to `type = "absolute"`, `hormesis_def = "control"`: the effect
   scale runs from the control response (100% response, 0 effect) to zero response (100%
   effect). `hp_fun.bnecfit()` uses the same scale by default, so bounding its output to
@@ -495,5 +495,178 @@ names `additive_proportions` and `censored`; Bayesian `fixed_conc` refuses non-d
 pass (96 s). Merged #30 into `predev`, closed #27. Committed `notes/` (censored-ECx
 explainer and `demo.R`, computed at `7c6fc4a`), its `.Rbuildignore` entry and the
 `CLAUDE.md` paragraph to `predev` (`b4ba001`), with the test count updated to 257.
+
+---
+
+**User:** yes commit those prompt logs too and then move on to the next planned activity
+
+**Claude:** Committed the three review logs on `dev` (LF-normalised `pr-29-review.md`),
+synced `predev`, marked #27 done in `ROADMAP.md` on `predev` (`8c7d65b`). Next planned item
+#19 (curve to axes), taking the issue's interpretation of RF's note. Delegated to a Claude
+agent with a specification extended beyond the issue: one exact axis point per free stressor
+for any number of stressors; fixed stressors held at their fixed values, so the free
+stressor must give `p_i = 1 - (1 - p) / prod(1 - p_f)` (none where `p_i <= 0`); censored
+axis concentrations omitted and added to the single `mspaf_censored` warning.
+
+Agent result (`3bf4643`, `b849ea2`): `axis_points()` and `path_order()` in
+`R/additive_hc.R`. Choices: no flag column (an axis row is identified by a concentration of
+exactly 0, which the grid never returns; ggplot2 4.0.3 does not drop zeros on a log scale
+but warns and draws them on the panel edge, contrary to the issue's premise); rows ordered
+by fixed concentrations, then the first free stressor ascending with its own axis point
+forced last (sorting by boron alone failed, because the last grid row exceeds the HC5 by
+0.017%); no deduplication (the lowest grid proportion is above 0). CCME boron/cadmium
+default call: 726 -> 734 rows, endpoints equal `hc_fun()` to 1e-10, the other 726 rows
+unchanged in value. README plot switched to `geom_path()`. Out of scope, noted: the
+one-free-stressor-with-fixed path could use the same exact formula; near-axis grid rows
+exceeding the single-stressor HC by up to 0.017% are interpolation error within
+`diff_error`. Coordinator review: code checked, 299 expectations pass. Opened PR #31
+against `predev`.
+
+---
+
+**User:** what do you mean "free stressor"? is that terminology already in the repro from
+before? / go with option 1 and fix the NEWS lines too
+
+**Claude:** The term existed only as the variable `names_free` in `additive_hc()` (and the
+error "At least one stressor must be left free"); user-facing text began using it in #25
+and #30 and PR #31 spread it widely, never defined. On PR #31 (`b219310` and a reflow):
+the `additive_hc()` roxygen details now open with "A stressor named in neither
+`fixed_prop` nor `fixed_conc` is free: `additive_hc()` solves for its concentration, while
+each fixed stressor is held at the values supplied for it"; the #19 NEWS entry defines it
+inline; `CLAUDE.md` section 6 defines it; the #21 NEWS entry now says "when `x` holds a
+single stressor" (that path is `length(x) == 1`) and the #1-#3 entry says "named in neither
+`fixed_prop` nor `fixed_conc`". PR body updated, with a comment noting the change.
+
+---
+
+**User:** I have had this reviewed and there are some changed. Can you have a look and if
+everything is in order merge and move on to the next? can you also install this version
+into windows for me. I want to use this to update a plot in a report.
+
+**Claude:** Reviewed `698479b` (maintainer review of PR #31): path order now keyed on which
+rows are computed axis points (`position`: -1 starting axis points, 0 grid, 1 ending axis
+point) rather than on zero concentrations, so signed fitted concentrations order correctly;
+`p_free` and the reported joint effect set to exactly `p` where the fixed stressors add no
+effect; docs say zero means absence in fitted units. 303 expectations pass. Updated the
+`CLAUDE.md` count, merged #31 into `predev`, closed #19. Installed msPAF `predev`
+(`7fafe8c`) into the separate predev library (not the user library, which holds toxval
+1.0.0 and an older msPAF 1.0.0.0). Next planned item #11 (`fixed_prop` and mixed fixing in
+`additive_hp()`) delegated to a Codex agent with the design fixed in the brief: signature
+`additive_hp(x, fixed_conc = NA, fixed_prop = NA, expand = TRUE, ...)`; each stressor in
+exactly one list (overlap and omission are errors); a `fixed_prop` stressor's concentration
+column from `predict_fun()`, while Independent Action uses the supplied proportion; censored
+concentrations kept as `Inf` with one warning; the issue's `mapply()` merge no longer
+exists, so a new shared helper returns the fixed stressors' (proportion, concentration)
+pairs for both `additive_hc()` and `additive_hp()`.
+
+---
+
+**Claude (#11 result):** Codex implemented `fixed_values(x, fixed_conc, fixed_prop, ...,
+use_supplied_proportions = FALSE)` in `R/fixed_values.R`, used by both additive functions;
+`additive_hc()` now predicts `fixed_prop` once per call instead of once per target, results
+unchanged. `additive_hp()` validation as briefed; proportion 0 returns concentration 0
+directly (toxval refuses 0); an SSD at proportion 1 returns `Inf` without a censoring
+warning. Coordinator review: replaced the stale `mapply()` passage in `CLAUDE.md` section
+3, expanded the NEWS entry. CCME check: cadmium fixed by concentration 0.1 and by its
+`hp_fun()` proportion give the same joint effect, 0.06779069, with boron at 1. 336
+expectations pass; R CMD check 0 errors, the expected toxval/Remotes warning, the
+worktree `.git` note. Opened PR #32 against `predev`.
+
+---
+
+**User:** PR 32 has been reviewed. If you are happy with the changes that were made, go
+ahead and merge and move on to the next item in the plan
+
+**Claude:** Reviewed the reviewer's commit `bcbb0f1`: signature changed to
+`additive_hp(x, fixed_conc = NA, expand = TRUE, ..., fixed_prop = NA, xform = identity)` so
+existing positional calls keep `expand` third; `xform` refused unless identity; the
+`bnecfit` control/range checks in `fixed_values()` apply to `additive_hp()` only when
+Bayesian fits are in both lists; `effect_type()` reads `type` from `...` including
+positionally; empty fixed vectors, matrix proportions, `additive_proportions` as a stressor
+name and unsupported Bayesian classes at zero effect are errors; `list2DF` replaces
+`dplyr::bind_cols` for `expand = FALSE` (R >= 4.1 in Depends covers it). 345 expectations
+pass. Updated the `CLAUDE.md` signature and count, merged PR #32, closed #11, and updated
+ROADMAP on `predev` for #19 and #11 (#14 now targets `predev`, since the output shape it
+documents exists only there).
+
+Next item #17 (`additive_contribution()`) delegated to Codex with the design fixed in the
+brief: the issue's sheet 1 method (`percent = p_i / sum(p) * 100`,
+`absolute = percent / 100 * msPAF`); same inputs and validation as `additive_hp()` via a
+shared internal function rather than accepting an `additive_hp()` result, which lacks the
+per-stressor proportions; long output (`scenario`, `stressor`, `conc`, `proportion`,
+`additive_proportions`, `percent_contribution`, `absolute_contribution`). The issue's
+hormesis case (sheet 2) cannot arise, because `hp_fun()` bounds to [0, 1] (#6) and
+`fixed_prop` is validated to [0, 1]; with every `p_i >= 0` the only undefined case is
+`sum(p) == 0`, given `NA` percent and 0 absolute. Not adopted: apportioning on the log
+scale (`-log(1 - p_i)`, which is additive under Independent Action), because the issue
+records the sheet 1 method as intended.
+
+---
+
+**Claude (#17 result):** Codex implemented `additive_contribution(x, fixed_conc = NA,
+expand = TRUE, ..., fixed_prop = NA, xform = identity)` in `R/additive_contribution.R`, with
+`additive_hp()`'s body moved to the internal `additive_hp_values(..., .function_name)`
+returning `list(proportions, concentrations, additive_proportions)`. Coordinator review: the
+agent had prefixed only the overlap error with the function name, so every input error now
+goes through a local `fail()` that prefixes the called function's name and drops the
+internal call; added tests for that on both functions; expanded the NEWS entry. Sheet 1
+reproduced through the API on the CCME boron, cadmium and chloride fits (msPAF 0.776;
+18.18, 54.55, 27.27 percent); a mixed boron/cadmium call matches the PR #32
+`additive_hp()` values. 378 expectations pass; R CMD check 0 errors, the expected
+toxval/Remotes warning, the worktree `.git` note. Opened PR #33 against `predev`.
+
+---
+
+**User:** can we discuss the log scale split before me merge? I have not researched the
+literature on what is typical, usual here. To me it seems the safest option for now would
+be to make this an argument the user can select?
+
+**Claude:** Set out the two methods. Proportional (sheet 1): `w_i = p_i`. Log:
+`w_i = -log(1 - p_i)`; since `1 - msPAF = prod(1 - p)`, these add exactly to
+`-log(1 - msPAF)`. Both are scaled so absolute contributions sum to the msPAF. They agree at
+small p (0.05, 0.02: 71.4/28.6 against 71.7/28.3) and differ at large p (0.9, 0.5:
+64.3/35.7 against 76.9/23.1). Also described the Shapley value (splits the overlap
+`p1 p2` equally; 71/29 for 0.9, 0.5). Stated that the msPAF literature had not been
+checked. Proposed a `method` argument with `"proportional"` as default.
+
+**User:** yes, lets do that. In answer to the wquestions 1 - just the two. even having two
+as named options makes it easier to add others and I don;t want to work through a
+literature search now. 2. no literature search.
+
+**Claude:** Recorded the decision on #17 (comment 7685681041). Added
+`method = c("proportional", "log")` to `additive_contribution()` (after `fixed_prop`,
+matched with `match.arg()`, `@param` in `R/params.R`). Under the log method, a scenario with
+any stressor at `p = 1` gives the msPAF in equal shares to the stressors at 1; the
+proportional method is unchanged at `p = 1` (1, 0.5 split 66.7/33.3 as the spreadsheet
+formula gives). Tests: log shares against `-log(1 - p)` and the table above, saturation
+under both methods, unknown method. 387 expectations pass; R CMD check unchanged. Pushed
+`ad7a16d` to PR #33, updated its body and posted a comment saying so.
+
+---
+
+**User:** asked when #9, #14 and #15 would be handled, then about #18, whether the
+dependency had moved to toxval predev, and noted that toxval predev already supports drc
+and bayesnec, which affects #9, #16 and #18.
+
+**Claude:** Confirmed `predev` requires `toxval (>= 2.0.0)` (tested on toxval `predev`
+`2e4c057`); toxval `predev` exports `ecx()` and `toxval_predict()` for `bnecfit`, `drc`,
+`glm` and `brmsfit`, but nothing returning the effect at supplied concentrations (only an
+evenly spaced grid from the control). Found that msPAF's `hp_fun.bnecfit()` differs from
+`ecx()`: it summarises quantiles of the response with the median control rather than
+per-realisation proportions, takes the control from `bnec_newdata()` rather than the
+recorded control and `x_control`, handles only a decreasing response, and has an untested
+binomial branch (`tot = 1`). Options for `hp_fun()`: interpolate a `toxval_predict()`
+grid, or add an inverse of `ecx()` to toxval. Recommended the latter, so both directions
+share toxval's definition of effect.
+
+**User:** yes file the issue, and update the roadmap.
+
+**Claude:** Filed open-AIMS/toxval#153 (effect at supplied concentrations; same classes,
+control, `type` and realisations as `ecx()`; draws aligned with `ecx(draws = TRUE)`;
+values outside [0, 1] returned unchanged for msPAF to bound). Roadmap on `predev`
+(`a2ce598`): order toxval#153 -> #18 (both directions through toxval for every
+concentration-response class, drc included; removes the binomial code #9 asks to test) ->
+#16 (planning documents first) -> #14 (after #16 adds columns); #15 at any point. #18 added
+to the golden-value table, since `hp_fun()` values for `bnecfit` will change.
 
 ---

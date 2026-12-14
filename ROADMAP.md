@@ -155,9 +155,7 @@ at `resolution` 20, 50 and 100, where 0, 74 and 180 were.
   trials of a binomial fit, so no binomial fixture is to be fitted for msPAF. #9 closes
   when #18 merges, with a binomial test then only if toxval's own tests do not cover it.
 - **#15** is an ongoing harvest of real usage from the gitignored `scratch/` folder. Worth
-  a pass early — `scratch/` is not tracked and could be deleted at any time. The highest
-  value item there is the pz/MDEA observed-vs-predicted validation, which would make a
-  strong vignette.
+  a pass early — `scratch/` is not tracked and could be deleted at any time.
 
 ### Phase 5 — New capability
 
