@@ -5,7 +5,8 @@ A plan for working through the open issues, ordered by dependency and risk.
 Written 2026-08-05 against commit `dba3b54`, and updated 2026-12-07 when the test-gap pull
 request added the `bnecfit` tests and issues #20 and #21, again when #1, #2, #3, #8,
 #10, #12 and #21 were fixed, #27 was filed and #13 was fixed, and on 2026-12-08 when #4
-and #7 were fixed on `dev` and #27 on `predev`. If the issue list has moved on substantially, trust the issues over this document.
+and #7 were fixed on `dev` and #27 on `predev`, and on 2026-12-14 when #17 was done and
+the concentration-response layer was planned onto toxval (#18, toxval#153). If the issue list has moved on substantially, trust the issues over this document.
 
 ---
 
@@ -50,7 +51,8 @@ tested on `bayesnec::manec_example`, under toxval 1.0.0.
   A censored ECx is `Inf` there, with a `censored` column.
 
 **What is unverified.** The binomial branch of `hp_fun.bnecfit()` (models with a trials
-column), because `manec_example` is a gaussian fit (#9).
+column), because `manec_example` is a gaussian fit (#9). That code is to be replaced under
+#18 rather than tested.
 
 **Test suite.** 196 expectations, all passing. No `CHARACTERISATION:` tests remain; the
 convention for them is in `CLAUDE.md`.
@@ -79,15 +81,16 @@ API HYGIENE
 
 bnecfit
   #13 done 2026-12-07 (PR #28)
-  #9 binomial branch only (rest done with bayesnec::manec_example)
+  #9 binomial branch only (rest done with bayesnec::manec_example) -> removed by #18
 
 TEST INFRASTRUCTURE
   #15 (ongoing harvest, feeds everything)
 
 FEATURES
-  #27 -> #16 (uncertainty)
   #17 (contribution) done on predev 2026-12-14 (PR #33)
-  #27 -> #18 (drc)
+  toxval#153 (effect at supplied concentrations)
+    -> #18 (every concentration-response class through toxval, drc included)
+    -> #16 (uncertainty)
 ```
 
 ---
@@ -148,7 +151,9 @@ at `resolution` 20, 50 and 100, where 0, 74 and 180 were.
 
 - **#9** — mostly done. `bayesnec::manec_example` is a fitted model shipped with bayesnec,
   and the test suite uses it with no Stan. What remains is the binomial branch of
-  `hp_fun.bnecfit()`, which needs a fitted binomial model, saved as `.rds` if small.
+  `hp_fun.bnecfit()`. #18 replaces that code with a call to toxval, which handles the
+  trials of a binomial fit, so no binomial fixture is to be fitted for msPAF. #9 closes
+  when #18 merges, with a binomial test then only if toxval's own tests do not cover it.
 - **#15** is an ongoing harvest of real usage from the gitignored `scratch/` folder. Worth
   a pass early — `scratch/` is not tracked and could be deleted at any time. The highest
   value item there is the pz/MDEA observed-vs-predicted validation, which would make a
@@ -156,22 +161,31 @@ at `resolution` 20, 50 and 100, where 0, 74 and 180 were.
 
 ### Phase 5 — New capability
 
-- **#18 (drc support)** — touches only the dispatch layer via new S3 methods, and `drc`
-  fits are fast and deterministic, so it can be tested in the main suite. `hc_fun.drc()`
-  calls `toxval::ecx()`, not `drc::ED()`, and reads its output with the code written under
-  #27; it must pass `seed`, because toxval bootstraps `drc` fits. `hp_fun.drc()` bounds its
-  output to [0, 1], as decided in #6.
+- **#18 (every concentration-response class through toxval)** — decided 2026-12-14.
+  toxval `predev` already supports `bnecfit`, `drc`, `glm` and `brmsfit` fits, so both
+  directions of the dispatch layer are to come from toxval for all of them:
+  - `hc_fun()` from `toxval::ecx()`. `hc_fun.bnecfit()` already does this; the same code
+    serves `drc` with `seed` passed, because toxval bootstraps `drc` fits.
+  - `hp_fun()` from a new toxval function returning the effect at supplied concentrations,
+    the inverse of `ecx()` (toxval#153). It replaces msPAF's own `posterior_epred()` code in
+    `hp_fun.bnecfit()`, which differs from `ecx()` in its control, in summarising quantiles
+    of the response rather than per-realisation proportions, and in an untested binomial
+    branch. msPAF still bounds the result to [0, 1], as decided in #6.
+
+  Blocked by toxval#153. `drc` fits are fast, so `drc` tests can run in the main suite.
 - **#11** — done on `predev` 2026-12-08 (PR #32). `additive_hp()` takes `fixed_prop`, and
   the internal `fixed_values()` helper serves both `additive_hc()` and `additive_hp()`.
 
 ### Phase 6 — Features
 
-- **#16 (uncertainty)** — the largest item in the backlog. Unblocked by #27. The key
-  design constraint is in the issue: **propagate at the draw level, do not combine the
+- **#16 (uncertainty)** — the largest item in the backlog, after #18. The key design
+  constraint is in the issue: **propagate at the draw level, do not combine the
   `lcl`/`ucl` bounds.** ssdtools exposes raw bootstrap draws via
-  `ssd_hc(..., samples = TRUE)`, and `hp_fun.bnecfit()` already computes posterior draws
-  before discarding them. `toxval::ecx(draws = TRUE)` gives the ECx draws, with a censored
-  draw as `Inf`. Start with `additive_hp()` — no grid, so it is cheapest.
+  `ssd_hc(..., samples = TRUE)`. For every concentration-response class, toxval gives the
+  realisations in one form: `ecx(draws = TRUE)` for the ECx draws, with a censored draw as
+  `Inf`, and toxval#153's function for the effect at a concentration, on the same
+  realisations. Start with `additive_hp()` — no grid, so it is cheapest. Planning
+  documents (one for collaborators, one for Claude) come before any code.
 - **#17 (contribution)** — done on `predev` 2026-12-14 (PR #33). `additive_contribution()`
   takes `method = "proportional"` (the spreadsheet method, default) or `"log"`. The
   literature on apportioning an msPAF has not been reviewed; the decision is on #17.
@@ -192,6 +206,7 @@ numbers independently will produce a confusing history.
 | #16 | adds `se`/`lcl`/`ucl` columns to all `additive_*` output | #1 |
 | #13 | `additive_hp()` on `bnecfit` — from error to output | — |
 | #27 | `bnecfit` hazard concentrations; the lowest `additive_hc()` concentrations for an `ecx4param` stressor | #16 |
+| #18 | `hp_fun()` on `bnecfit`, and so `additive_hp()` and `additive_hc(fixed_conc=)` with a `bnecfit` stressor | #16 |
 
 `additive_hc()`'s stored values were re-baselined under PR #29. #19 changes them again.
 
@@ -258,10 +273,19 @@ Two rules that follow from how this codebase fails:
 
 ## Suggested next work
 
-Every known defect on `dev` is fixed. The remaining `dev` items are tests and
-documentation: #9 (the binomial branch) and #15 (the `scratch/` harvest). On `predev`,
-#27, #19, #11 and #17 are done; #16 is next, with #14 (documenting the output shape #19
-settled) and #18 (drc) once a `drc` fit is wanted.
+Every known defect on `dev` is fixed. On `predev`, #27, #19, #11 and #17 are done. The
+order from here, decided 2026-12-14:
+
+1. toxval#153, a toxval function for the effect at supplied concentrations, on toxval
+   `predev`.
+2. #18, both directions of the dispatch layer through toxval for every
+   concentration-response class. This adds `drc` support and removes the code #9 asks to
+   test.
+3. #16, uncertainty propagation, starting with planning documents.
+4. #14, documenting the output for three or more stressors, once #16 has added its columns.
+
+#15 (the `scratch/` harvest) touches only tests and can be done at any point; much of its
+list is now covered by the tests written under #1–#3, #11 and #19.
 
 ---
 
@@ -277,16 +301,16 @@ settled) and #18 (drc) once a `drc` fit is wanted.
 | 6 | Bound `hp_fun.bnecfit()` to [0, 1], delete rounding | bug | done with #20 | — | — |
 | 7 | Interpolation weights; `length(z) == 1` narrowing | bug | done (PR #29) | — | — |
 | 8 | Retire CHARACTERISATION tests | tracking | done (PR #26) | — | — |
-| 9 | `bnecfit` binomial branch untested | tests | — | S–M | dev |
+| 9 | `bnecfit` binomial branch untested | tests | #18 (removes the branch) | S | predev |
 | 10 | `additive_hp()` swallows unknown args | bug | done (PR #24) | — | — |
 | 11 | `fixed_prop` + mixed fixing | feature | done (PR #32) | — | — |
 | 12 | `expand = FALSE` length validation | bug | done (PR #24) | — | — |
 | 13 | `hp_fun.bnecfit()` single conc; `additive_hp()` fails on `bnecfit` | bug | done (PR #28) | — | — |
 | 14 | >2 stressor output hard to use | docs | — | S–M | predev |
 | 15 | Harvest tests from `scratch/` | tracking | — | ongoing | dev |
-| 16 | Propagate uncertainty | feature | — | **L** | predev |
+| 16 | Propagate uncertainty | feature | #18 | **L** | predev |
 | 17 | Component contribution function | feature | done (PR #33) | — | — |
-| 18 | drc support | feature | — | M | predev |
+| 18 | drc support; every concentration-response class through toxval | feature | toxval#153 | M | predev |
 | 19 | Extend curve to axes | feature | done (PR #31) | — | — |
 | 20 | `hp_fun.bnecfit()` limits reversed | bug | done | — | — |
 | 21 | `additive_hc()` high p, one stressor, unnamed list | bug | done (PR #25) | — | — |
