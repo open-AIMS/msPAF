@@ -86,7 +86,7 @@ TEST INFRASTRUCTURE
 
 FEATURES
   #27 -> #16 (uncertainty)
-  #17 (contribution, unblocked)
+  #17 (contribution) done on predev 2026-12-14 (PR #33)
   #27 -> #18 (drc)
 ```
 
@@ -172,8 +172,9 @@ at `resolution` 20, 50 and 100, where 0, 74 and 180 were.
   `ssd_hc(..., samples = TRUE)`, and `hp_fun.bnecfit()` already computes posterior draws
   before discarding them. `toxval::ecx(draws = TRUE)` gives the ECx draws, with a censored
   draw as `Inf`. Start with `additive_hp()` — no grid, so it is cheapest.
-- **#17 (contribution)** — unblocked. The method is already
-  worked out in two spreadsheets, transcribed into the issue.
+- **#17 (contribution)** — done on `predev` 2026-12-14 (PR #33). `additive_contribution()`
+  takes `method = "proportional"` (the spreadsheet method, default) or `"log"`. The
+  literature on apportioning an msPAF has not been reviewed; the decision is on #17.
 
 ---
 
@@ -259,8 +260,8 @@ Two rules that follow from how this codebase fails:
 
 Every known defect on `dev` is fixed. The remaining `dev` items are tests and
 documentation: #9 (the binomial branch) and #15 (the `scratch/` harvest). On `predev`,
-#27, #19 and #11 are done; the order from here is #17, then #16, with #14 (documenting the
-output shape #19 settled) and #18 (drc) once a `drc` fit is wanted.
+#27, #19, #11 and #17 are done; #16 is next, with #14 (documenting the output shape #19
+settled) and #18 (drc) once a `drc` fit is wanted.
 
 ---
 
@@ -284,7 +285,7 @@ output shape #19 settled) and #18 (drc) once a `drc` fit is wanted.
 | 14 | >2 stressor output hard to use | docs | — | S–M | predev |
 | 15 | Harvest tests from `scratch/` | tracking | — | ongoing | dev |
 | 16 | Propagate uncertainty | feature | — | **L** | predev |
-| 17 | Component contribution function | feature | — | M | predev |
+| 17 | Component contribution function | feature | done (PR #33) | — | — |
 | 18 | drc support | feature | — | M | predev |
 | 19 | Extend curve to axes | feature | done (PR #31) | — | — |
 | 20 | `hp_fun.bnecfit()` limits reversed | bug | done | — | — |
