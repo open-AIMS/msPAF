@@ -80,7 +80,7 @@ bayesnec 2.1.3.1, brms 2.23.0, toxval 1.0.0. The stored test values were
 unchanged by the move from ssdtools 2.4.0 and ssddata 1.0.0.
 
 `predev` requires toxval 2.0.0 and is developed against the `predev` branches of toxval
-(2.0.0, `2e4c057`) and bayesnec (3.0.0, `b520ab8`), with chk 0.11.0. These are installed
+(2.0.0, `0f10f22`) and bayesnec (3.0.0, `9941db3`), updated 2026-12-14 with 387 tests passing,, with chk 0.11.0. These are installed
 in a separate library, `mspaf-predev-lib` beside the user library under
 `%LOCALAPPDATA%/R/`, which must come first on the library path: set `R_LIBS` to it in the
 same shell command as `Rscript`, or call `.libPaths()` with it first in an R session.
