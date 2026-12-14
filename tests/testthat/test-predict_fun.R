@@ -55,3 +55,13 @@ test_that("predict_fun equals hc_fun for drc and glm fits", {
   skip_if_no_drc()
   expect_identical(predict_fun(drc_fit(), proportion = p), hc_fun(drc_fit(), proportion = p))
 })
+
+test_that("predict_fun delegates to hc_fun for binomial bnecfit inputs", {
+  skip_if_no_bayesnec()
+  for (fit in binomial_fits()[c("a", "b")]) {
+    set.seed(1)
+    predicted <- predict_fun(fit, proportion = 0.25)
+    set.seed(1)
+    expect_equal(predicted, hc_fun(fit, proportion = 0.25))
+  }
+})

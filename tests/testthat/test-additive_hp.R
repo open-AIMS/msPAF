@@ -362,3 +362,26 @@ test_that("additive_hp reports a drc concentration of 0 at zero effect", {
   expect_equal(out$additive_proportions,
                1 - (1 - ssd_prop(fits$boron, 1)) * c(1, 0.9))
 })
+
+test_that("additive_hp combines two binomial single fits by Independent Action", {
+  skip_if_no_bayesnec()
+  fits <- binomial_fits()[c("a", "nec")]
+  out <- additive_hp(fits, fixed_conc = list(a = c(150, 200), nec = c(15, 30)))
+  p_a <- hp_fun(fits$a, out$a)$est
+  p_nec <- hp_fun(fits$nec, out$nec)$est
+
+  expect_equal(nrow(out), 4L)
+  expect_equal(out$additive_proportions, 1 - (1 - p_a) * (1 - p_nec))
+})
+
+test_that("additive_hp combines a binomial fit and an SSD by Independent Action", {
+  skip_if_no_bayesnec()
+  skip_if_no_ssddata()
+  fits <- c(binomial_fits()["a"], test_fits()["boron"])
+  out <- additive_hp(fits, fixed_conc = list(a = c(150, 200), boron = c(1, 5)))
+  p_a <- hp_fun(fits$a, out$a)$est
+  p_boron <- ssd_prop(fits$boron, out$boron)
+
+  expect_equal(nrow(out), 4L)
+  expect_equal(out$additive_proportions, 1 - (1 - p_a) * (1 - p_boron))
+})

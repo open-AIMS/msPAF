@@ -209,3 +209,25 @@ test_that("hc_fun.drc returns a censored estimate as Inf", {
   expect_equal(out$est[2], Inf)
   expect_equal(out$censored[2], 1)
 })
+
+test_that("hc_fun agrees with decreasing toxval ECx for binomial bnecfit inputs", {
+  skip_if_no_bayesnec()
+  fits <- binomial_fits()
+  p <- c(0.1, 0.25, 0.5)
+  for (name in c("a", "b")) {
+    fit <- fits[[name]]
+    x_range <- fits[[paste0(name, "_range")]]
+    set.seed(1)
+    absolute <- hc_fun(fit, p)
+    set.seed(1)
+    direct <- toxval::ecx(fit, proportion = p, type = "absolute")
+    set.seed(1)
+    relative <- hc_fun(fit, p, type = "relative")
+
+    expect_equal(absolute$proportion, p)
+    expect_equal(absolute$est, direct$estimate[direct$direction == "decreasing"])
+    expect_true(all(absolute$est >= x_range[1] & absolute$est <= x_range[2]))
+    expect_true(all(is.finite(relative$est)))
+    expect_false(isTRUE(all.equal(relative$est, absolute$est)))
+  }
+})
