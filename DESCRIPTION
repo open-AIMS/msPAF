@@ -27,7 +27,8 @@ Suggests:
     ssddata,
     testthat (>= 3.1.7)
 Remotes:
-    open-AIMS/toxval
+    open-AIMS/toxval@predev,
+    open-AIMS/bayesnec@predev
 URL: https://github.com/open-AIMS/msPAF
 BugReports: https://github.com/open-AIMS/msPAF/issues
 Roxygen: list(markdown = TRUE)

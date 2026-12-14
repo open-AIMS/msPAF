@@ -84,10 +84,15 @@ unchanged by the move from ssdtools 2.4.0 and ssddata 1.0.0.
 in a separate library, `mspaf-predev-lib` beside the user library under
 `%LOCALAPPDATA%/R/`, which must come first on the library path: set `R_LIBS` to it in the
 same shell command as `Rscript`, or call `.libPaths()` with it first in an R session.
-The user library keeps toxval 1.0.0 for `dev`; never install the `predev` packages into it. The tests also pass with toxval `main` at
-tag `v2.0.0`, which lacks the `censored` column of `ecx()`. `Remotes: open-AIMS/toxval`
-in DESCRIPTION lets `pak` and `remotes` find toxval, which is not on CRAN; the check
-lists it as an unknown field inside the same WARNING as the toxval dependency.
+The user library keeps toxval 1.0.0 for `dev`; never install the `predev` packages into it.
+On `predev`, DESCRIPTION has `Remotes: open-AIMS/toxval@predev, open-AIMS/bayesnec@predev`,
+so `pak` and `remotes` install the branches the package is developed against. Without the
+`@predev`, they install toxval's default branch, `main`, which lacks functions `predev`
+needs, such as the one planned under toxval#153. bayesnec is listed because toxval has it
+only in Suggests, so its own `Remotes` entry for bayesnec is not followed. When `predev` is
+merged into `dev` or `main`, point `Remotes` at the branches or tags that hold the required
+versions. The check lists `Remotes` as an unknown field inside the same WARNING as the
+toxval dependency.
 
 `toxval` and `bayesnec` are open-AIMS packages, not on CRAN — install from GitHub. This
 is why `R CMD check --as-cran` always emits one unavoidable WARNING

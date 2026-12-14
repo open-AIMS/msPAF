@@ -223,6 +223,11 @@ section). The Target column of the quick-reference table gives the branch for ea
 #19 changes the output of `additive_hc()`, so it is treated as a feature and goes to
 `predev`.
 
+On `predev`, `Remotes` in DESCRIPTION points at `open-AIMS/toxval@predev` and
+`open-AIMS/bayesnec@predev`, so that an installation from GitHub gets the toxval functions
+`predev` needs before they reach toxval's `main`. Before `predev` is merged into `dev` or
+`main`, point `Remotes` at the branches or tags that then hold the required versions.
+
 ---
 
 ## Working method
