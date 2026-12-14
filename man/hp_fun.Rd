@@ -8,16 +8,17 @@ hp_fun(x, conc, ...)
 }
 \arguments{
 \item{x}{A named list of ssd's of class "fitdists" as fitted by
-\code{\link[ssdtools:ssd_fit_dists]{ssdtools::ssd_fit_dists()}}. Alternatively, a named list of
-concentration-response fits of class "bnecfit" as fitted by
-\code{\link[bayesnec:bnec]{bayesnec::bnec()}}.}
+\code{\link[ssdtools:ssd_fit_dists]{ssdtools::ssd_fit_dists()}}, concentration-response fits of class
+"bnecfit" as fitted by \code{\link[bayesnec:bnec]{bayesnec::bnec()}}, "drc" as fitted by \code{drc::drm()},
+"glm" as fitted by \code{\link[stats:glm]{stats::glm()}}, or "brmsfit" as fitted by \code{brms::brm()},
+in any mixture.}
 
 \item{conc}{A names list of numeric vectors of concentrations to calculate
 the hazard proportions for.}
 
 \item{...}{Additional arguments passed through to the underlying method,
-ultimately to \code{\link[ssdtools:ssd_hc]{ssdtools::ssd_hc()}}, \code{\link[ssdtools:ssd_hp]{ssdtools::ssd_hp()}} or
-\code{\link[toxval:ecx]{toxval::ecx()}} depending on the class of \code{x}.}
+ultimately to \code{\link[ssdtools:ssd_hc]{ssdtools::ssd_hc()}}, \code{\link[ssdtools:ssd_hp]{ssdtools::ssd_hp()}},
+\code{\link[toxval:ecx]{toxval::ecx()}} or \code{\link[toxval:effect_at]{toxval::effect_at()}} depending on the class of \code{x}.}
 }
 \description{
 Extracts the proportion effected given a defined toxicant concentration.
@@ -30,21 +31,40 @@ the proportional effect on the endpoint, relative to control.
 The result has one row per input concentration, in input order, including
 duplicates.
 
-For a concentration-response fit of class \code{bnecfit}, the proportion affected
-is \code{1 - response / control} with \code{type = "absolute"} (the default), or
-\code{1 - (response - minimum) / (control - minimum)} with \code{type = "relative"}.
-The control is the median predicted response at the lowest observed
-concentration, and the minimum is that at the highest. \code{\link[=hc_fun]{hc_fun()}} calculates
-ECx from a separate control and response span for each posterior draw.
+Methods are provided for SSDs of class \code{fitdists} (ssdtools) and for
+concentration-response fits of class \code{bnecfit} (bayesnec), \code{drc} (drc),
+\code{glm} (stats) and \code{brmsfit} (brms). For the concentration-response classes
+the effect comes from \code{\link[toxval:effect_at]{toxval::effect_at()}} for a decreasing response, the
+inverse of the \code{\link[toxval:ecx]{toxval::ecx()}} calculation used by \code{\link[=hc_fun]{hc_fun()}}. The effect
+is calculated for each posterior draw or bootstrap replicate (each
+realisation) from that realisation's own control and span, and \code{est},
+\code{lcl} and \code{ucl} are the median and the 2.5\% and 97.5\% quantiles of those
+effects; \code{prob_vals} in \code{...} sets other quantiles. With
+\code{type = "absolute"} (the default) the effect is \code{1 - response / control};
+with \code{type = "relative"} the span is the fitted response range over the
+concentrations evaluated, passed to toxval as its \code{"range"} type. Other
+arguments in \code{...}, such as \code{x_range}, \code{x_control} and \code{extrapolate}, are
+passed to \code{toxval::effect_at()}.
+
+For \code{drc} and \code{glm} fits toxval draws parametric bootstrap replicates.
+msPAF passes \code{seed = 1} unless another \code{seed} is given, so repeated calls,
+and calls to \code{\link[=hc_fun]{hc_fun()}} with the same \code{seed} and \code{n_boot}, use the same
+replicates. For \code{glm} and \code{brmsfit} fits the concentration variable \code{x_var}
+is taken from the fit where it has one candidate, and must otherwise be
+supplied.
 
 Proportions are bounded to [0, 1], the range the Independent Action
 equation requires (Negri et al. 2020). A value below 0, from a response
 above the control as under hormesis, is set to 0. A value above 1 is set to
 1; under \code{type = "absolute"} a median above 1 means the predicted response
-is below zero, and a warning is given.
+is below zero, and a warning is given. A concentration below the control
+concentration has an effect of 0. A concentration above the highest
+concentration evaluated returns \code{NA}, with a warning, unless \code{extrapolate}
+extends the range.
 
 The classes \code{bayesnecgroupfit}, \code{bayesnechurdlefit} and \code{bayesnecjointfit}
-contain more than one curve and are not supported.
+contain more than one curve and are not supported, nor is a fit with more
+than one group or response.
 }
 \references{
 Negri, A.P., Smith, R.A., King, O., Frangos, J., Warne, M.St.J. and

@@ -154,3 +154,18 @@ test_that("additive_predict reserves the names of its result columns", {
   expect_error(additive_predict(list(censored = NULL)), "Stressor names")
   expect_error(additive_predict(list(additive_proportions = NULL)), "Stressor names")
 })
+
+test_that("additive_predict combines a fitdists and a drc stressor", {
+  skip_if_no_ssddata()
+  skip_if_no_drc()
+  fits <- list(boron = test_fits()$boron, ryegrass = drc_fit())
+  p <- c(0.1, 0.5)
+  out <- additive_predict(fits, proportion = p)
+
+  expect_equal(names(out), c("boron", "ryegrass", "additive_proportions", "censored"))
+  expect_equal(unique(out$ryegrass), hc_fun(drc_fit(), proportion = p)$est)
+  expect_equal(out$additive_proportions,
+    1 - apply(1 - expand.grid(p, p), MARGIN = 1, prod),
+    tolerance = 1e-12
+  )
+})

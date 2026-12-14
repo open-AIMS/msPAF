@@ -1,8 +1,10 @@
 # hc_fun(): proportion affected -> hazard concentration
 
-test_that("hc_fun is generic with fitdists and bnecfit methods", {
-  expect_true("hc_fun.fitdists" %in% as.character(utils::methods("hc_fun")))
-  expect_true("hc_fun.bnecfit" %in% as.character(utils::methods("hc_fun")))
+test_that("hc_fun is generic with methods for every supported class", {
+  methods <- as.character(utils::methods("hc_fun"))
+  for (cls in c("fitdists", "bnecfit", "drc", "glm", "brmsfit")) {
+    expect_true(paste0("hc_fun.", cls) %in% methods)
+  }
 })
 
 test_that("hc_fun.fitdists returns one row per proportion", {
@@ -161,4 +163,49 @@ test_that("toxval's censoring warning is muffled and other warnings are kept", {
     "2.0% excluded", fixed = TRUE
   )
   expect_warning(muffle_toxval_censoring(warning("unrelated")), "unrelated")
+})
+
+test_that("hc_fun.brmsfit equals hc_fun.bnecfit on the same model", {
+  skip_if_no_bayesnec()
+  fit <- bnec_fits()$nec
+  p <- c(0.1, 0.5)
+
+  expect_equal(hc_fun(fit$fit, proportion = p), hc_fun(fit, proportion = p))
+})
+
+test_that("hc_fun.drc agrees with toxval::ecx() under the default seed", {
+  skip_if_no_drc()
+  p <- c(0.1, 0.5)
+  ref <- toxval::ecx(drc_fit(), proportion = p, seed = 1)
+  ref <- ref[ref$direction == "decreasing", ]
+  out <- hc_fun(drc_fit(), proportion = p)
+
+  expect_equal(names(out), c("proportion", "est", "lcl", "ucl", "censored"))
+  expect_equal(out$proportion, p)
+  expect_equal(out$est, ref$estimate)
+  expect_equal(out$lcl, ref$conf.low)
+  expect_equal(out$ucl, ref$conf.high)
+  expect_equal(out$censored, c(0, 0))
+})
+
+test_that("hc_fun.drc is reproducible and takes seed and n_boot", {
+  skip_if_no_drc()
+  first <- hc_fun(drc_fit(), proportion = 0.2)
+
+  expect_identical(hc_fun(drc_fit(), proportion = 0.2), first)
+  expect_false(identical(hc_fun(drc_fit(), proportion = 0.2, seed = 2L), first))
+  expect_false(identical(hc_fun(drc_fit(), proportion = 0.2, n_boot = 200), first))
+})
+
+test_that("hc_fun.drc returns a censored estimate as Inf", {
+  # The ryegrass EC50 is about 3.2, above the upper limit of 2.
+  skip_if_no_drc()
+  expect_warning(
+    out <- hc_fun(drc_fit(), proportion = c(0.1, 0.5), x_range = c(0, 2)),
+    class = "mspaf_censored"
+  )
+
+  expect_true(is.finite(out$est[1]))
+  expect_equal(out$est[2], Inf)
+  expect_equal(out$censored[2], 1)
 })

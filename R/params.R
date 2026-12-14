@@ -1,9 +1,10 @@
 #' Parameter Descriptions for msPAF Functions
 #'
 #' @param x A named list of ssd's of class "fitdists" as fitted by
-#' [ssdtools::ssd_fit_dists()]. Alternatively, a named list of
-#' concentration-response fits of class "bnecfit" as fitted by
-#' [bayesnec::bnec()].
+#' [ssdtools::ssd_fit_dists()], concentration-response fits of class
+#' "bnecfit" as fitted by [bayesnec::bnec()], "drc" as fitted by `drc::drm()`,
+#' "glm" as fitted by [stats::glm()], or "brmsfit" as fitted by `brms::brm()`,
+#' in any mixture.
 #' @param conc A names list of numeric vectors of concentrations to calculate
 #' the hazard proportions for.
 #' @param proportion A numeric vector of proportion values to estimate hazard
@@ -25,8 +26,8 @@
 #' @param xform Increasing function that transforms finite hazard-concentration draws.
 #'   The additive functions require `identity`.
 #' @param ... Additional arguments passed through to the underlying method,
-#' ultimately to [ssdtools::ssd_hc()], [ssdtools::ssd_hp()] or
-#' [toxval::ecx()] depending on the class of `x`.
+#' ultimately to [ssdtools::ssd_hc()], [ssdtools::ssd_hp()],
+#' [toxval::ecx()] or [toxval::effect_at()] depending on the class of `x`.
 #' @name params
 #'
 #' @importFrom utils globalVariables

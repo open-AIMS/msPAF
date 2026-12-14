@@ -9,9 +9,10 @@ additive_predict(x, proportion = 1:99/100, ..., xform = identity)
 }
 \arguments{
 \item{x}{A named list of ssd's of class "fitdists" as fitted by
-\code{\link[ssdtools:ssd_fit_dists]{ssdtools::ssd_fit_dists()}}. Alternatively, a named list of
-concentration-response fits of class "bnecfit" as fitted by
-\code{\link[bayesnec:bnec]{bayesnec::bnec()}}.}
+\code{\link[ssdtools:ssd_fit_dists]{ssdtools::ssd_fit_dists()}}, concentration-response fits of class
+"bnecfit" as fitted by \code{\link[bayesnec:bnec]{bayesnec::bnec()}}, "drc" as fitted by \code{drc::drm()},
+"glm" as fitted by \code{\link[stats:glm]{stats::glm()}}, or "brmsfit" as fitted by \code{brms::brm()},
+in any mixture.}
 
 \item{proportion}{A numeric vector of proportion values to estimate hazard
 concentrations for. These are proportion of the community in the case of a
@@ -19,8 +20,8 @@ fitted ssd, or effect proportions relative to the control in the case of a
 concentration-response fitted model.}
 
 \item{...}{Additional arguments passed through to the underlying method,
-ultimately to \code{\link[ssdtools:ssd_hc]{ssdtools::ssd_hc()}}, \code{\link[ssdtools:ssd_hp]{ssdtools::ssd_hp()}} or
-\code{\link[toxval:ecx]{toxval::ecx()}} depending on the class of \code{x}.}
+ultimately to \code{\link[ssdtools:ssd_hc]{ssdtools::ssd_hc()}}, \code{\link[ssdtools:ssd_hp]{ssdtools::ssd_hp()}},
+\code{\link[toxval:ecx]{toxval::ecx()}} or \code{\link[toxval:effect_at]{toxval::effect_at()}} depending on the class of \code{x}.}
 
 \item{xform}{Increasing function that transforms finite hazard-concentration draws.
 The additive functions require \code{identity}.}

@@ -2,6 +2,19 @@
 
 ## New features
 
+* `hp_fun()`, `hc_fun()` and `predict_fun()` gain methods for concentration-response fits
+  of class `drc` (from `drc::drm()`), `glm` (from `stats::glm()`) and `brmsfit` (from
+  `brms::brm()`), so these fits can be stressors in `additive_predict()`, `additive_hp()`,
+  `additive_hc()` and `additive_contribution()`, alone or mixed with SSDs. For every
+  concentration-response class, `hc_fun()` takes the ECx from `toxval::ecx()` and
+  `hp_fun()` takes the effect from `toxval::effect_at()`, both for a decreasing response
+  and with each realisation measured against its own control and span. toxval bootstraps
+  `drc` and `glm` fits; msPAF passes `seed = 1` unless another `seed` is given, so that
+  repeated calls, and the two directions, use the same replicates. `n_boot` sets the
+  number of replicates. For `glm` and `brmsfit` fits the concentration variable is taken
+  from the fit where there is one candidate; otherwise supply `x_var`. drc is suggested,
+  not imported (#18).
+
 * `additive_contribution()` apportions the joint proportion affected (the msPAF) among
   stressors. It takes the same inputs as `additive_hp()` and returns one row per scenario
   and stressor, with each stressor's percentage and absolute contribution; the absolute
@@ -42,16 +55,30 @@
 
 * `additive_predict()` and `additive_hc()` gain `...` for prediction options such
   as `x_range`. In `additive_hc()`, values in `fixed_conc` enter the grid at
-  their supplied concentrations, with effects from `hp_fun()`. For Bayesian
-  fits fixed by concentration, use the default control and, for relative
-  effects, the default range. Both additive functions use fitted concentration
-  units (#27).
+  their supplied concentrations, with effects from `hp_fun()`. Both additive
+  functions use fitted concentration units (#27).
 
 * `hc_fun()` on a `bnecfit` gains `type` and `prob_vals`. With `type = "relative"`,
-  `hc_fun()` passes `type = "range"` to `toxval::ecx()`. toxval computes the
-  response span per posterior draw, while `hp_fun()` uses median predictions at
-  the endpoints of the observed range. A supplied `xform` must preserve the
+  `hc_fun()` passes `type = "range"` to `toxval::ecx()`, which computes the
+  response span per posterior draw. A supplied `xform` must preserve the
   order and finiteness of the concentrations it transforms (#27).
+
+* `hp_fun()` on a `bnecfit` now takes the effect from `toxval::effect_at()`. Each
+  posterior draw is measured against its own control and span, the same draws and spans
+  `hc_fun()` uses, where msPAF previously took quantiles of the predicted response and
+  measured them against the median control. On the `nec4param` and `ecx4param` models of
+  `bayesnec::manec_example`, at concentrations from 0.03 to 2 under both types, the
+  median proportion affected changed by at most 0.0023. The limits changed by up to 0.072:
+  where every draw has the control response, as below the NEC, both limits are now 0, and
+  the upper limit was 0.02 to 0.07. A concentration below the control concentration now
+  has an effect of 0. One above the highest concentration evaluated now returns `NA` with
+  a warning, unless `extrapolate` is passed (#18).
+
+* Prediction options such as `x_range` and `x_control` now reach `hp_fun()` as well as
+  `hc_fun()`, so `additive_hc()` and `additive_hp()` no longer refuse them for a `bnecfit`
+  fixed by concentration (#18).
+
+* bayesnec and brms are now suggested rather than imported, and tidyr is no longer a dependency (#18).
 
 * `hc_fun()` and `hp_fun()` refuse a `bayesnecgroupfit`, `bayesnechurdlefit` or
   `bayesnecjointfit` with an error naming the class. Each contains more than one curve, and

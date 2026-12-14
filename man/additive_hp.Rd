@@ -15,9 +15,10 @@ additive_hp(
 }
 \arguments{
 \item{x}{A named list of ssd's of class "fitdists" as fitted by
-\code{\link[ssdtools:ssd_fit_dists]{ssdtools::ssd_fit_dists()}}. Alternatively, a named list of
-concentration-response fits of class "bnecfit" as fitted by
-\code{\link[bayesnec:bnec]{bayesnec::bnec()}}.}
+\code{\link[ssdtools:ssd_fit_dists]{ssdtools::ssd_fit_dists()}}, concentration-response fits of class
+"bnecfit" as fitted by \code{\link[bayesnec:bnec]{bayesnec::bnec()}}, "drc" as fitted by \code{drc::drm()},
+"glm" as fitted by \code{\link[stats:glm]{stats::glm()}}, or "brmsfit" as fitted by \code{brms::brm()},
+in any mixture.}
 
 \item{fixed_conc}{A named list of concentration vectors for fixed stressors.}
 
@@ -26,8 +27,8 @@ concentration-response fits of class "bnecfit" as fitted by
 have the same length for elementwise pairing.}
 
 \item{...}{Additional arguments passed through to the underlying method,
-ultimately to \code{\link[ssdtools:ssd_hc]{ssdtools::ssd_hc()}}, \code{\link[ssdtools:ssd_hp]{ssdtools::ssd_hp()}} or
-\code{\link[toxval:ecx]{toxval::ecx()}} depending on the class of \code{x}.}
+ultimately to \code{\link[ssdtools:ssd_hc]{ssdtools::ssd_hc()}}, \code{\link[ssdtools:ssd_hp]{ssdtools::ssd_hp()}},
+\code{\link[toxval:ecx]{toxval::ecx()}} or \code{\link[toxval:effect_at]{toxval::effect_at()}} depending on the class of \code{x}.}
 
 \item{fixed_prop}{A named list of proportion vectors for fixed stressors.}
 
@@ -53,7 +54,6 @@ its supplied proportion are retained, and one warning lists the stressors
 and proportions with censored concentrations.
 
 Arguments in \code{...} go to \code{\link[=hp_fun]{hp_fun()}} for \code{fixed_conc} and \code{\link[=predict_fun]{predict_fun()}}
-for \code{fixed_prop}. When Bayesian fits are supplied in both lists, keep the
-default control and, for \code{type = "relative"}, the default concentration
-range.
+for \code{fixed_prop}, so options such as \code{type}, \code{x_range} and \code{x_control} give
+both directions the same control and span.
 }

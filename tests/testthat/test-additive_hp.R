@@ -315,15 +315,17 @@ test_that("additive_hp preserves stressor names and reserves the result name", {
   expect_error(additive_hp(fits), "additive_proportions is reserved")
 })
 
-test_that("additive_hp accepts existing concentration-only Bayesian calls", {
+test_that("additive_hp passes x_range to hp_fun for a bnecfit", {
+  # Under type = "relative" the span is the response range up to the upper limit.
   skip_if_no_bayesnec()
-  fits <- bnec_fits()["nec"]
-  conc <- list(nec = c(1, 1.5))
-  expected <- additive_hp(fits, conc, FALSE, "relative")
-  expect_equal(
-    additive_hp(fits, conc, FALSE, "relative", x_range = c(1, 1.52)),
-    expected
-  )
+  fit <- bnec_fits()$nec
+  conc <- c(1, 1.5)
+  x_range <- c(bnec_fits()$x_range[1], 1.52)
+  out <- additive_hp(list(nec = fit), list(nec = conc), FALSE, "relative", x_range = x_range)
+
+  expected <- hp_fun(fit, conc = conc, type = "relative", x_range = x_range)$est
+  expect_equal(out$additive_proportions, expected)
+  expect_gt(expected[2], hp_fun(fit, conc = 1.5, type = "relative")$est)
 })
 
 test_that("additive_hp requires concentrations in fitted units", {
@@ -334,11 +336,29 @@ test_that("additive_hp requires concentrations in fitted units", {
   )
 })
 
-test_that("additive_hp checks the Bayesian range with positional type", {
-  fits <- list(nec = fake_bnecfit(), ecx = fake_bnecfit())
-  expect_error(
-    additive_hp(fits, list(ecx = 1.5), FALSE, "relative",
-                fixed_prop = list(nec = 0.1), x_range = c(1, 1.52)),
-    "use the default x_range"
+test_that("additive_hp combines a fitdists and a drc stressor", {
+  skip_if_no_ssddata()
+  skip_if_no_drc()
+  fits <- list(boron = test_fits()$boron, ryegrass = drc_fit())
+  conc <- list(boron = c(1, 5), ryegrass = c(1, 3))
+  out <- additive_hp(fits, fixed_conc = conc)
+
+  expect_equal(out$boron, rep(conc$boron, 2))
+  expect_equal(out$ryegrass, rep(conc$ryegrass, each = 2))
+  expect_equal(out$additive_proportions,
+    1 - (1 - rep(ssd_prop(fits$boron, conc$boron), 2)) *
+      (1 - rep(hp_fun(drc_fit(), conc = conc$ryegrass)$est, each = 2))
   )
+})
+
+test_that("additive_hp reports a drc concentration of 0 at zero effect", {
+  skip_if_no_ssddata()
+  skip_if_no_drc()
+  fits <- list(boron = test_fits()$boron, ryegrass = drc_fit())
+  out <- additive_hp(fits, fixed_conc = list(boron = 1),
+                     fixed_prop = list(ryegrass = c(0, 0.1)))
+
+  expect_equal(out$ryegrass, c(0, hc_fun(drc_fit(), proportion = 0.1)$est))
+  expect_equal(out$additive_proportions,
+               1 - (1 - ssd_prop(fits$boron, 1)) * c(1, 0.9))
 })

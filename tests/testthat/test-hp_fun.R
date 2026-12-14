@@ -1,9 +1,11 @@
 # hp_fun(): concentration -> proportion affected
 
-test_that("hp_fun is generic with fitdists and bnecfit methods", {
+test_that("hp_fun is generic with methods for every supported class", {
   expect_true(isGeneric("hp_fun") || is.function(hp_fun))
-  expect_true("hp_fun.fitdists" %in% as.character(utils::methods("hp_fun")))
-  expect_true("hp_fun.bnecfit" %in% as.character(utils::methods("hp_fun")))
+  methods <- as.character(utils::methods("hp_fun"))
+  for (cls in c("fitdists", "bnecfit", "drc", "glm", "brmsfit")) {
+    expect_true(paste0("hp_fun.", cls) %in% methods)
+  }
 })
 
 test_that("hp_fun.fitdists returns one row per concentration", {
@@ -48,13 +50,14 @@ test_that("hp_fun.fitdists gives no ssdtools deprecation warning", {
 })
 
 test_that("hp_fun.bnecfit accepts one concentration for single and averaged fits", {
+  # toxval takes the draws of a bayesmanecfit that bayesnec keeps, so no seed
+  # is needed.
   skip_if_no_bayesnec()
   for (fit in bnec_fits()[c("nec", "manec")]) {
-    set.seed(13)
     single <- hp_fun(fit, conc = 1.5)
-    set.seed(13)
     several <- hp_fun(fit, conc = c(0.5, 1.5))
 
+    expect_equal(names(single), c("conc", "lcl", "est", "ucl"))
     expect_equal(single$conc, 1.5)
     expect_equal(nrow(single), 1L)
     expect_equal(single$est, several$est[2], tolerance = 1e-12)
@@ -108,21 +111,30 @@ test_that("hp_fun.bnecfit returns one row per concentration", {
   expect_equal(out$conc, c(0.5, 1, 1.5))
 })
 
-test_that("hp_fun.bnecfit dispatches on a model-averaged bayesmanecfit", {
+test_that("hp_fun.bnecfit is 0 at and below the control concentration", {
+  # Each draw's control is its response at the lowest observed concentration,
+  # so the effect there is zero by construction. toxval returns NA below it.
   skip_if_no_bayesnec()
-  out <- hp_fun(bnec_fits()$manec, conc = c(0.5, 1))
+  conc <- c(0, bnec_fits()$x_range[1], 1)
+  expect_no_warning(out <- hp_fun(bnec_fits()$nec, conc = conc))
 
-  expect_equal(nrow(out), 2L)
-  expect_equal(names(out), c("conc", "lcl", "est", "ucl"))
+  expect_equal(out$lcl[1:2], c(0, 0))
+  expect_equal(out$est[1:2], c(0, 0))
+  expect_equal(out$ucl[1:2], c(0, 0))
 })
 
-test_that("hp_fun.bnecfit is 0 at the lowest observed concentration", {
-  # The control response is the posterior median at the lowest concentration
-  # in the data, so the effect there is zero by construction.
+test_that("hp_fun.bnecfit agrees with toxval::effect_at() and a brmsfit of the same model", {
   skip_if_no_bayesnec()
-  out <- hp_fun(bnec_fits()$nec, conc = c(bnec_fits()$x_range[1], 1))
+  fit <- bnec_fits()$nec
+  conc <- c(1.5, 1.6, 1.7)
+  ref <- toxval::effect_at(fit, x = conc)
+  ref <- ref[ref$direction == "decreasing", ]
+  out <- hp_fun(fit, conc = conc)
 
-  expect_equal(out$est[1], 0, tolerance = 1e-12)
+  expect_equal(out$est, ref$estimate)
+  expect_equal(out$lcl, pmax(ref$conf.low, 0))
+  expect_equal(out$ucl, ref$conf.high)
+  expect_equal(hp_fun(fit$fit, conc = conc), out)
 })
 
 test_that("hp_fun.bnecfit with type = 'relative' spans 0 to 1 over the observed range", {
@@ -140,14 +152,14 @@ test_that("hp_fun.bnecfit is non-decreasing in concentration", {
 })
 
 test_that("hp_fun.bnecfit inverts hc_fun.bnecfit", {
-  # hc_fun() goes through toxval::ecx() and hp_fun() through posterior_epred(),
-  # both on [0, 1]; agreement checks that they share one definition of effect.
+  # Both directions use the same draws, controls and spans, so the median
+  # effect at the median ECx is close to the target.
   skip_if_no_bayesnec()
   p <- c(0.1, 0.25, 0.5)
   conc <- hc_fun(bnec_fits()$nec, proportion = p)$est
   out <- hp_fun(bnec_fits()$nec, conc = conc)
 
-  expect_equal(out$est, p, tolerance = 0.02)
+  expect_equal(out$est, p, tolerance = 0.005)
 })
 
 test_that("hp_fun.bnecfit limits bracket the estimate", {
@@ -158,13 +170,34 @@ test_that("hp_fun.bnecfit limits bracket the estimate", {
   expect_true(all(out$lcl < out$ucl))
 })
 
-test_that("hp_fun.bnecfit sets proportions below 0 to 0 without a warning", {
-  # Below the NEC the upper quantile of the response exceeds the control, so
-  # the lower limit of the proportion is negative before it is bounded.
-  skip_if_no_bayesnec()
-  expect_no_warning(out <- hp_fun(bnec_fits()$nec, conc = c(0.5, 1)))
+test_that("hp_fun sets proportions below 0 to 0 without a warning", {
+  testthat::local_mocked_bindings(effect_at = function(object, x, ...) {
+    mock_effect(x, estimate = c(-0.1, 0.2), conf.low = c(-0.3, -0.05),
+                conf.high = c(0.05, 0.4))
+  })
+  expect_no_warning(out <- hp_fun(fake_bnecfit(), conc = c(0.5, 1)))
 
+  expect_equal(out$est, c(0, 0.2))
   expect_equal(out$lcl, c(0, 0))
+  expect_equal(out$ucl, c(0.05, 0.4))
+})
+
+test_that("hp_fun warns when realisations have an undefined effect", {
+  testthat::local_mocked_bindings(
+    effect_at = function(object, x, ...) {
+      mock_effect(x, estimate = c(0.2, NA), conf.low = c(0.1, NA),
+                  conf.high = c(0.3, NA), excluded = c(0.25, 1))
+    },
+    toxval_range = function(x, ...) c(0, 10)
+  )
+  warnings <- capture_warnings(out <- hp_fun(fake_bnecfit(), conc = c(1, 2)))
+
+  expect_length(warnings, 2L)
+  expect_match(warnings, "undefined for every realisation at concentration(s) 2,",
+               fixed = TRUE, all = FALSE)
+  expect_match(warnings, "up to 25% of realisations at concentration(s) 1;",
+               fixed = TRUE, all = FALSE)
+  expect_equal(out$est, c(0.2, NA))
 })
 
 test_that("hp_fun.bnecfit sets proportions above 1 to 1 with a warning", {
@@ -188,4 +221,80 @@ test_that("hp_fun.bnecfit bounds type = 'relative' to [0, 1] without a warning",
   )
 
   expect_equal(out$ucl[2], 1)
+})
+
+test_that("hp_fun.drc returns one row per concentration in input order", {
+  skip_if_no_drc()
+  conc <- c(5, 1, 5, 0)
+  out <- hp_fun(drc_fit(), conc = conc)
+
+  expect_equal(names(out), c("conc", "lcl", "est", "ucl"))
+  expect_equal(out$conc, conc)
+  expect_equal(out[1, ], out[3, ])
+  expect_equal(unlist(out[4, c("lcl", "est", "ucl")]), c(lcl = 0, est = 0, ucl = 0))
+  expect_false(is.unsorted(out$est[c(4, 2, 1)]))
+})
+
+test_that("hp_fun.drc agrees with toxval::effect_at() under the default seed", {
+  skip_if_no_drc()
+  conc <- c(1, 3, 10)
+  ref <- toxval::effect_at(drc_fit(), x = conc, seed = 1)
+  ref <- ref[ref$direction == "decreasing", ]
+  out <- hp_fun(drc_fit(), conc = conc)
+
+  expect_equal(out$est, ref$estimate)
+  expect_equal(out$lcl, ref$conf.low)
+  expect_equal(out$ucl, ref$conf.high)
+})
+
+test_that("hp_fun.drc is reproducible and takes seed and n_boot", {
+  skip_if_no_drc()
+  conc <- c(1, 3)
+  first <- hp_fun(drc_fit(), conc = conc)
+
+  expect_identical(hp_fun(drc_fit(), conc = conc), first)
+  expect_identical(hp_fun(drc_fit(), conc = conc, seed = 1L, n_boot = 1000), first)
+  expect_false(identical(hp_fun(drc_fit(), conc = conc, seed = 2L), first))
+  expect_false(identical(hp_fun(drc_fit(), conc = conc, n_boot = 200), first))
+})
+
+test_that("hp_fun.drc inverts hc_fun.drc", {
+  skip_if_no_drc()
+  p <- c(0.1, 0.25, 0.5)
+  conc <- hc_fun(drc_fit(), proportion = p)$est
+
+  expect_equal(hp_fun(drc_fit(), conc = conc)$est, p, tolerance = 0.005)
+  conc <- hc_fun(drc_fit(), proportion = p, type = "relative")$est
+  expect_equal(hp_fun(drc_fit(), conc = conc, type = "relative")$est, p, tolerance = 0.005)
+})
+
+test_that("hp_fun.drc returns NA above the evaluated range unless extrapolated", {
+  skip_if_no_drc()
+  expect_warning(
+    out <- hp_fun(drc_fit(), conc = c(10, 40)),
+    "Concentration(s) 40 are above the highest concentration evaluated", fixed = TRUE
+  )
+  expect_equal(is.na(out$est), c(FALSE, TRUE))
+
+  expect_no_warning(out <- hp_fun(drc_fit(), conc = c(10, 40), extrapolate = TRUE))
+  expect_true(out$est[2] > out$est[1] && out$est[2] <= 1)
+})
+
+test_that("hp_fun.glm infers the concentration variable and inverts hc_fun", {
+  fit <- glm_fit()
+  p <- c(0.1, 0.5)
+  hc <- hc_fun(fit, proportion = p)
+  out <- hp_fun(fit, conc = hc$est)
+
+  expect_equal(fitted_x_var(fit), "conc")
+  expect_equal(names(out), c("conc", "lcl", "est", "ucl"))
+  expect_equal(out$est, p, tolerance = 0.005)
+  expect_identical(hp_fun(fit, conc = hc$est, x_var = "conc"), out)
+})
+
+test_that("fitted_x_var asks for x_var when the fit has several candidates", {
+  d <- data.frame(conc = c(0, 1, 2, 4), temp = c(1, 2, 1, 2), y = c(10, 9, 6, 2))
+  fit <- stats::glm(y ~ conc + temp, data = d)
+
+  expect_error(fitted_x_var(fit), "Supply x_var.*candidates conc, temp")
 })

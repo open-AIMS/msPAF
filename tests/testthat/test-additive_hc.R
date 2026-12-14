@@ -276,17 +276,9 @@ test_that("additive_hc keeps fixed concentrations even when an ECx is censored",
   expect_equal(out$b[match(c(2, 3), out$a)], rep((0.1 - 0.05) / (1 - 0.05), 2))
 })
 
-test_that("additive_hc refuses unsupported concentration and effect scales", {
+test_that("additive_hc refuses unsupported concentration scales", {
   fits <- list(a = fake_bnecfit(), b = fake_bnecfit())
   expect_error(additive_hc(fits, xform = log), "fitted units")
-  expect_error(
-    additive_hc(fits, fixed_conc = list(a = 1), x_control = 0.5),
-    "default x_control"
-  )
-  expect_error(
-    additive_hc(fits, fixed_conc = list(a = 1), type = "relative", x_range = c(0, 2)),
-    "default x_range"
-  )
 })
 
 test_that("additive_hc handles three stressors", {
@@ -615,4 +607,34 @@ test_that("additive_hc on bnecfit inputs returns no censored concentration", {
   joint <- 1 - (1 - hp_fun(fits$nec, conc = out$nec)$est) *
     (1 - hp_fun(fits$ecx, conc = out$ecx)$est)
   expect_equal(joint, rep(0.2, nrow(out)), tolerance = 0.05)
+})
+
+test_that("additive_hc combines a fitdists and a drc stressor", {
+  skip_if_no_ssddata()
+  skip_if_no_drc()
+  fits <- list(boron = test_fits()$boron, ryegrass = drc_fit())
+  out <- additive_hc(fits, proportion = 0.2, resolution = 20)
+
+  expect_gt(nrow(out), 2L)
+  expect_true(all(is.finite(out$boron) & is.finite(out$ryegrass)))
+  expect_equal(out$ryegrass[out$boron == 0], hc_fun(drc_fit(), proportion = 0.2)$est)
+  joint <- 1 - (1 - ssd_prop(fits$boron, out$boron)) *
+    (1 - hp_fun(drc_fit(), conc = out$ryegrass)$est)
+  expect_equal(joint, rep(0.2, nrow(out)), tolerance = 0.02)
+})
+
+test_that("additive_hc holds a drc stressor at fixed concentrations", {
+  skip_if_no_ssddata()
+  skip_if_no_drc()
+  # The ryegrass EC20 is about 1.97, so both fixed concentrations leave boron an
+  # effect to contribute.
+  fits <- list(boron = test_fits()$boron, ryegrass = drc_fit())
+  conc <- c(0.5, 1)
+  out <- additive_hc(fits, proportion = 0.2, resolution = 20,
+                     fixed_conc = list(ryegrass = conc))
+
+  expect_equal(sort(unique(out$ryegrass)), conc)
+  p_fixed <- hp_fun(drc_fit(), conc = out$ryegrass)$est
+  expect_equal(1 - (1 - ssd_prop(fits$boron, out$boron)) * (1 - p_fixed),
+               rep(0.2, nrow(out)), tolerance = 0.02)
 })
