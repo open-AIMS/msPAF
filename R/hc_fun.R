@@ -4,25 +4,34 @@
 #' This function calculates the hazard concentration, given a desired
 #' proportion of the community effected or individual species endpoint effect.
 #'
-#' For a concentration-response fit of class `bnecfit`, the hazard
-#' concentration is the ECx from [toxval::ecx()] for a decreasing response,
+#' Methods are provided for SSDs of class `fitdists` (ssdtools) and for
+#' concentration-response fits of class `bnecfit` (bayesnec), `drc` (drc),
+#' `glm` (stats) and `brmsfit` (brms). For the concentration-response classes
+#' the hazard concentration is the ECx from [toxval::ecx()] for a decreasing
+#' response. toxval computes the ECx of each posterior draw or bootstrap
+#' replicate (each realisation) from that realisation's own control and span,
 #' and `est`, `lcl` and `ucl` are the median and the 2.5% and 97.5% quantiles
-#' of its posterior draws; the argument `prob_vals` sets other quantiles. With
+#' of those ECx values; the argument `prob_vals` sets other quantiles. With
 #' `type = "absolute"` (the default) or `type = "relative"` the proportion is
 #' taken of the control response or the fitted response range, respectively.
-#' `"relative"` is passed to `toxval::ecx()` as its `"range"` type.
-#' toxval computes the control and span for each draw over its prediction grid.
-#' [hp_fun()] uses median responses at the endpoints of the observed range.
-#' The classes `bayesnecgroupfit`,
-#' `bayesnechurdlefit` and `bayesnecjointfit` are not supported.
+#' `"relative"` is passed to `toxval::ecx()` as its `"range"` type. [hp_fun()]
+#' uses the same realisations and spans, through [toxval::effect_at()].
+#' The classes `bayesnecgroupfit`, `bayesnechurdlefit` and `bayesnecjointfit`
+#' are not supported, nor is a fit with more than one group or response.
 #'
-#' A draw whose curve has no ECx for the target within the
+#' For `drc` and `glm` fits toxval draws parametric bootstrap replicates.
+#' msPAF passes `seed = 1` unless another `seed` is given, so that repeated
+#' calls return the same values; `n_boot` sets the number of replicates
+#' (toxval's default is 1,000). For `glm` and `brmsfit` fits the concentration
+#' variable `x_var` is taken from the fit where it has one candidate, and must
+#' otherwise be supplied.
+#'
+#' A realisation whose curve has no ECx for the target within the
 #' concentrations evaluated is censored. Where the median or a limit is a
-#' censored draw, it is returned as `Inf` rather than as the highest
+#' censored realisation, it is returned as `Inf` rather than as the highest
 #' concentration evaluated, with a warning, and the `censored` column gives the
-#' share of draws censored. Other arguments in `...`, such as `x_range`, are
-#' passed to `toxval::ecx()`. The `extrapolate` option requires a toxval
-#' revision that supports extrapolation.
+#' share of realisations censored. Other arguments in `...`, such as `x_range`
+#' and `extrapolate`, are passed to `toxval::ecx()`.
 #' The optional `xform` function must map finite draws to finite values in
 #' increasing order. Summary quantiles are computed on the transformed scale,
 #' with censored draws ranked above finite concentrations. Results with
@@ -53,6 +62,52 @@ hc_fun.fitdists <- function(x, proportion, ...){
 hc_fun.bnecfit <- function(x, proportion, type = "absolute",
                            prob_vals = c(0.5, 0.025, 0.975), ..., xform = identity){
   chk_bnec_class(x)
+  hc_toxval(x, proportion, type = type, prob_vals = prob_vals, ..., xform = xform)
+}
+
+#' @noRd
+#'
+#' @export
+hc_fun.drc <- function(x, proportion, type = "absolute",
+                       prob_vals = c(0.5, 0.025, 0.975), ..., xform = identity,
+                       seed = 1L){
+  hc_toxval(x, proportion, type = type, prob_vals = prob_vals, ..., xform = xform,
+            seed = seed)
+}
+
+#' @noRd
+#'
+#' @export
+hc_fun.glm <- function(x, proportion, type = "absolute",
+                       prob_vals = c(0.5, 0.025, 0.975), ..., xform = identity,
+                       x_var = fitted_x_var(x), seed = 1L){
+  hc_toxval(x, proportion, type = type, prob_vals = prob_vals, ..., xform = xform,
+            x_var = x_var, seed = seed)
+}
+
+#' @noRd
+#'
+#' @export
+hc_fun.brmsfit <- function(x, proportion, type = "absolute",
+                           prob_vals = c(0.5, 0.025, 0.975), ..., xform = identity,
+                           x_var = fitted_x_var(x)){
+  hc_toxval(x, proportion, type = type, prob_vals = prob_vals, ..., xform = xform,
+            x_var = x_var)
+}
+
+#' Hazard concentrations from `toxval::ecx()`
+#'
+#' @param x A concentration-response fit accepted by `toxval::ecx()`.
+#' @param proportion Proportions on \[0, 1\].
+#' @param type `"absolute"` or `"relative"`.
+#' @param prob_vals The central, lower and upper quantiles.
+#' @param ... Passed to `toxval::ecx()`.
+#' @param xform An increasing function applied to finite draws.
+#' @return A tibble with columns `proportion`, `est`, `lcl`, `ucl` and
+#'   `censored`.
+#' @noRd
+hc_toxval <- function(x, proportion, type = "absolute",
+                      prob_vals = c(0.5, 0.025, 0.975), ..., xform = identity){
   type <- match.arg(type, c("absolute", "relative"))
   if (!is.function(xform)) {
     stop("xform must be a function.", call. = FALSE)
@@ -132,6 +187,41 @@ chk_bnec_class <- function(x){
          "bayesnecfit or bayesmanecfit.", call. = FALSE)
   }
   invisible(x)
+}
+
+#' Whether a fit is a concentration-response class handled through toxval
+#'
+#' @param x A fit.
+#' @return A flag.
+#' @noRd
+is_toxval_fit <- function(x){
+  inherits(x, c("bnecfit", "drc", "glm", "brmsfit"))
+}
+
+#' The concentration variable of a `glm` or `brmsfit`
+#'
+#' For a `glm`, the candidates are the variables on the right of the formula.
+#' For a `brmsfit`, they are the data columns not named on the left of its
+#' formula, because a non-linear formula also names its parameters.
+#'
+#' @param x A `glm` or `brmsfit`.
+#' @return The name of the only candidate, or an error asking for `x_var`.
+#' @importFrom stats delete.response terms
+#' @noRd
+fitted_x_var <- function(x){
+  if (inherits(x, "brmsfit")) {
+    f <- x$formula$formula
+    lhs <- if (inherits(f, "formula") && length(f) == 3L) all.vars(f[[2]]) else character()
+    vars <- setdiff(names(x$data), lhs)
+  } else {
+    vars <- all.vars(delete.response(terms(x)))
+  }
+  if (length(vars) != 1L) {
+    stop("Supply x_var, the concentration variable: the ", class(x)[1],
+         " has ", if (length(vars)) paste0("candidates ", paste(vars, collapse = ", "))
+         else "no candidate", ".", call. = FALSE)
+  }
+  vars
 }
 
 #' Evaluate a call to `toxval::ecx()`, muffling its warning on censored draws

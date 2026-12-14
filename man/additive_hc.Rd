@@ -17,9 +17,10 @@ additive_hc(
 }
 \arguments{
 \item{x}{A named list of ssd's of class "fitdists" as fitted by
-\code{\link[ssdtools:ssd_fit_dists]{ssdtools::ssd_fit_dists()}}. Alternatively, a named list of
-concentration-response fits of class "bnecfit" as fitted by
-\code{\link[bayesnec:bnec]{bayesnec::bnec()}}.}
+\code{\link[ssdtools:ssd_fit_dists]{ssdtools::ssd_fit_dists()}}, concentration-response fits of class
+"bnecfit" as fitted by \code{\link[bayesnec:bnec]{bayesnec::bnec()}}, "drc" as fitted by \code{drc::drm()},
+"glm" as fitted by \code{\link[stats:glm]{stats::glm()}}, or "brmsfit" as fitted by \code{brms::brm()},
+in any mixture.}
 
 \item{proportion}{A numeric vector of proportion values to estimate hazard
 concentrations for. These are proportion of the community in the case of a
@@ -37,8 +38,8 @@ considered acceptable as a valid HC estimate.}
 \item{fixed_conc}{A named list of concentration vectors for fixed stressors.}
 
 \item{...}{Additional arguments passed through to the underlying method,
-ultimately to \code{\link[ssdtools:ssd_hc]{ssdtools::ssd_hc()}}, \code{\link[ssdtools:ssd_hp]{ssdtools::ssd_hp()}} or
-\code{\link[toxval:ecx]{toxval::ecx()}} depending on the class of \code{x}.}
+ultimately to \code{\link[ssdtools:ssd_hc]{ssdtools::ssd_hc()}}, \code{\link[ssdtools:ssd_hp]{ssdtools::ssd_hp()}},
+\code{\link[toxval:ecx]{toxval::ecx()}} or \code{\link[toxval:effect_at]{toxval::effect_at()}} depending on the class of \code{x}.}
 
 \item{xform}{Increasing function that transforms finite hazard-concentration draws.
 The additive functions require \code{identity}.}
@@ -80,12 +81,11 @@ therefore \code{Inf}, and one warning names the stressors and target proportions
 affected.
 
 Arguments in \code{...} go to \code{\link[=predict_fun]{predict_fun()}} for free stressors and
-\code{fixed_prop} values, and to \code{\link[=hp_fun]{hp_fun()}} for \code{fixed_conc} values. The \code{resolution}
-argument of \code{\link[toxval:ecx]{toxval::ecx()}} cannot be passed, because \code{additive_hc()} has
-its own.
+\code{fixed_prop} values, and to \code{\link[=hp_fun]{hp_fun()}} for \code{fixed_conc} values, so options
+such as \code{type}, \code{x_range} and \code{x_control} give both directions the same
+control and span. The \code{resolution} argument of \code{\link[toxval:ecx]{toxval::ecx()}} and
+\code{\link[toxval:effect_at]{toxval::effect_at()}} cannot be passed, because \code{additive_hc()} has its own.
 Concentrations in \code{fixed_conc} enter the grid at their supplied values,
 paired with the effects calculated by \code{\link[=hp_fun]{hp_fun()}}.
 Use the fitted concentration units throughout the grid.
-With Bayesian fits in \code{fixed_conc}, keep the default control and, for
-\code{type = "relative"}, the default concentration range.
 }

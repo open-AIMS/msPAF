@@ -34,14 +34,13 @@
 #' affected.
 #'
 #' Arguments in `...` go to [predict_fun()] for free stressors and
-#' `fixed_prop` values, and to [hp_fun()] for `fixed_conc` values. The `resolution`
-#' argument of [toxval::ecx()] cannot be passed, because `additive_hc()` has
-#' its own.
+#' `fixed_prop` values, and to [hp_fun()] for `fixed_conc` values, so options
+#' such as `type`, `x_range` and `x_control` give both directions the same
+#' control and span. The `resolution` argument of [toxval::ecx()] and
+#' [toxval::effect_at()] cannot be passed, because `additive_hc()` has its own.
 #' Concentrations in `fixed_conc` enter the grid at their supplied values,
 #' paired with the effects calculated by [hp_fun()].
 #' Use the fitted concentration units throughout the grid.
-#' With Bayesian fits in `fixed_conc`, keep the default control and, for
-#' `type = "relative"`, the default concentration range.
 #'
 #' @inheritParams params
 #'

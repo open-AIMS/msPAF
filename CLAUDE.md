@@ -36,19 +36,23 @@ fixed under #1 (see §5).
 Two layers. Keep the separation when adding features.
 
 **Lower layer — S3 generics that normalise different model classes.** Each dispatches on
-`fitdists` (ssdtools, maximum likelihood, model-averaged SSD) and `bnecfit` (bayesnec,
-Bayesian HMC concentration-response). Adding support for a new model class means adding
-methods here and nothing else.
+`fitdists` (ssdtools, maximum likelihood, model-averaged SSD) and on four
+concentration-response classes: `bnecfit` (bayesnec, Bayesian HMC), `drc` (`drc::drm()`),
+`glm` (`stats::glm()`) and `brmsfit` (brms). Adding support for a new model class means
+adding methods here and nothing else.
 
-| Generic | File | Meaning | `fitdists` method | `bnecfit` method |
+| Generic | File | Meaning | `fitdists` method | `bnecfit`, `drc`, `glm`, `brmsfit` methods |
 |---|---|---|---|---|
-| `hp_fun(x, conc)` | `R/hp_fun.R` | conc -> proportion affected | `ssdtools::ssd_hp()` | `brms::posterior_epred()` on `bayesnec::bnec_newdata()` |
-| `hc_fun(x, proportion)` | `R/hc_fun.R` | proportion -> hazard conc | `ssdtools::ssd_hc()` | `toxval::ecx()` |
-| `predict_fun(x, proportion)` | `R/pedict_fun.R` | as `hc_fun`, over a grid | `ssdtools::predict()` | delegates to `hc_fun()` |
+| `hp_fun(x, conc)` | `R/hp_fun.R` | conc -> proportion affected | `ssdtools::ssd_hp()` | `toxval::effect_at()`, through `hp_toxval()` |
+| `hc_fun(x, proportion)` | `R/hc_fun.R` | proportion -> hazard conc | `ssdtools::ssd_hc()` | `toxval::ecx()`, through `hc_toxval()` |
+| `predict_fun(x, proportion)` | `R/predict_fun.R` | as `hc_fun`, over a grid | `ssdtools::predict()` | delegates to `hc_fun()` |
 
-Hazard concentrations for every concentration-response class come from `toxval::ecx()`:
-`hc_fun.bnecfit()` already does this, and `hc_fun.drc()` will too, not `drc::ED()`
-(decided in #18). Both classes then share `ecx()`'s definition of effect.
+Both directions of every concentration-response class come from toxval (decided in #18), so
+all four classes share toxval's definition of effect and its per-realisation controls and
+spans. The methods are thin: the `bnecfit` ones call `chk_bnec_class()` first, the `drc` and
+`glm` ones pass `seed = 1` unless another is given, and the `glm` and `brmsfit` ones take
+`x_var` from `fitted_x_var()`. `is_toxval_fit()` names the four classes for code above the
+dispatch layer.
 
 For an SSD, "proportion" is the fraction of the **community** affected. For a
 concentration-response fit, it is the proportional effect on the **endpoint relative to
@@ -80,15 +84,16 @@ bayesnec 2.1.3.1, brms 2.23.0, toxval 1.0.0. The stored test values were
 unchanged by the move from ssdtools 2.4.0 and ssddata 1.0.0.
 
 `predev` requires toxval 2.0.0 and is developed against the `predev` branches of toxval
-(2.0.0, `0f10f22`) and bayesnec (3.0.0, `9941db3`), with chk 0.11.0; all 387 tests passed
-on these when they were installed on 2026-12-14. These are installed in a separate library, `mspaf-predev-lib` beside the user library under
+(2.0.0, `9f7ec3a`, which adds `effect_at()`) and bayesnec (3.0.0, `9941db3`), with chk
+0.11.0; all 460 tests passed on these, with drc 3.0.1, on 2026-12-14. These are installed
+in a separate library, `mspaf-predev-lib` beside the user library under
 `%LOCALAPPDATA%/R/`, which must come first on the library path: set `R_LIBS` to it in the
 same shell command as `Rscript`, or call `.libPaths()` with it first in an R session.
 The user library keeps toxval 1.0.0 for `dev`; never install the `predev` packages into it.
 On `predev`, DESCRIPTION has `Remotes: open-AIMS/toxval@predev, open-AIMS/bayesnec@predev`,
 so `pak` and `remotes` install the branches the package is developed against. Without the
 `@predev`, they install toxval's default branch, `main`, which lacks functions `predev`
-needs, such as the one planned under toxval#153. bayesnec is listed because toxval has it
+needs, such as `effect_at()` (toxval#153). bayesnec is listed because toxval has it
 only in Suggests, so its own `Remotes` entry for bayesnec is not followed. When `predev` is
 merged into `dev` or `main`, point `Remotes` at the branches or tags that hold the required
 versions. The check lists `Remotes` as an unknown field inside the same WARNING as the
@@ -98,6 +103,11 @@ toxval dependency.
 is why `R CMD check --as-cran` always emits one unavoidable WARNING
 ("Strong dependencies not in mainstream repositories: toxval"). The package cannot go to
 CRAN; treat that warning as expected.
+
+bayesnec, brms and drc are in `Suggests`. msPAF calls none of them: toxval does, for a fit
+of their class, and a user holding such a fit has the package installed. The tests use
+`bayesnec::manec_example` and `drc::ryegrass`. drc is installed in the user library, not in
+`mspaf-predev-lib`, and is found there through the library path.
 
 `ssdtools` is in `Imports` only, so **`library(msPAF)` does not attach it**. Call
 `library(ssdtools)` yourself for `ssd_fit_dists()`, `autoplot()`, `scale_colour_ssd()`.
@@ -123,7 +133,7 @@ and contains stale `bayesnec` leftovers — treat as a menu, not a script).
 
 ```r
 roxygen2::roxygenise()                                   # after any roxygen change
-devtools::test()                                         # 387 expectations, ~170 s
+devtools::test()                                         # 460 expectations, ~180-210 s
 devtools::install(build_vignettes = FALSE, quick = TRUE) # quick reinstall
 rmarkdown::render("README.Rmd")                          # after editing README.Rmd
 rcmdcheck::rcmdcheck(args = c("--no-manual", "--as-cran"), error_on = "never")
@@ -158,7 +168,7 @@ package behaviour written during reviews, one folder per topic with the script t
 produced its numbers. Add each new topic to the table in `notes/README.md`, with the
 package versions it was computed with.
 
-**Testing:** `tests/testthat/`, one file per source file, 387 expectations. Shared fixtures
+**Testing:** `tests/testthat/`, one file per source file, 460 expectations. Shared fixtures
 live in `helper-fits.R`:
 
 * `test_fits()` memoises the `ccme_boron` / `ccme_cadmium` fits; `test_fits3()` adds
@@ -173,8 +183,14 @@ live in `helper-fits.R`:
   0.2 s per proportion on one, so `additive_hc()` tests on these fits use a `resolution`
   of 10. To censor a hazard concentration, pass `x_range = c(x_range[1], 1.52)`: the
   `nec4param` EC10, EC20 and EC50 are about 1.50, 1.54 and 1.67.
+  `toxval::effect_at()` takes about 3 s on one of the single models and about 17 s on the
+  model average, so `hp_fun()` tests call the model average only where they must.
 * `fake_bnecfit()` gives a bare object for `bnecfit` error paths that abort before
-  touching a model.
+  touching a model. `mock_effect()` builds a result in the shape `toxval::effect_at()`
+  returns, for tests that mock it.
+* `drc_fit()` memoises `drc::drm(rootl ~ conc, data = drc::ryegrass, fct = drc::LL.4())`
+  (guard with `skip_if_no_drc()`), and `glm_fit()` a binomial `glm` of survival on an
+  inline data frame. A call on either takes about 1 s with toxval's 1,000 bootstrap replicates.
 
 Where a fix will change how many points `additive_hc()` returns, test the result against
 Independent Action recomputed with `ssd_prop()` rather than against a stored row count.
@@ -184,9 +200,9 @@ that fixing it produces a visible, deliberate test failure rather than silence. 
 carries a comment saying what it should become. Do not "fix" a failing CHARACTERISATION
 test by adjusting the expectation without reading that comment — the failure is the point.
 
-`manec_example` is a gaussian fit, so the binomial branch of `hp_fun.bnecfit()` (a trials
-column, `length(var_names) == 2`) is the one `bnecfit` path still untested. Covering it
-needs a fitted binomial model.
+`manec_example` is a gaussian fit, so a binomial `bnecfit` has not been run through msPAF;
+toxval predicts it at one trial. The `glm` fixture covers a binomial response through
+toxval's `glm` method.
 
 ---
 
@@ -205,10 +221,11 @@ against toxval 1.0.0 until `predev` is merged into it. These points remain open:
 * toxval's warning about censored draws has no condition class, so
   `muffle_toxval_censoring()` matches its text, in both the `predev` and the `main`
   (`v2.0.0`) wording. Replace the match with a class check if toxval adds one.
-* Whether toxval's `.draw` index lines up with the draws of `posterior_epred()` on a
-  `bayesmanecfit` has not been checked. Uncertainty propagation (#16) depends on it.
-* A fit whose curve levels off above zero, and the binomial branch of `hp_fun.bnecfit()`,
-  have not been run under toxval 2.0.0.
+* toxval documents that realisation `k` of `effect_at(draws = TRUE)` is realisation `k` of
+  `ecx(draws = TRUE)` for the same model, prediction arguments and `seed`. Uncertainty
+  propagation (#16) depends on it; no msPAF test checks it yet.
+* A `bnecfit` whose curve levels off above zero, and a binomial `bnecfit`, have not been
+  run under toxval 2.0.0.
 
 No `CHARACTERISATION:` tests remain.
 
@@ -248,21 +265,30 @@ Note `License: GPL-2` needs **no** `LICENSE` file — R ships the standard text.
 ## 6. Gotchas
 
 - **Proportions vs percentages** is the recurring failure mode in this codebase (#1).
-  toxval 2.0.0's `ecx()` takes `proportion` on **[0, 1]**, and `hc_fun.bnecfit()` passes
-  it unconverted. toxval 1.0.0 took `ecx_val` on **0-100**; `ecx_val` is deprecated and
+  toxval 2.0.0's `ecx()` takes `proportion` on **[0, 1]**, and `effect_at()` returns
+  effects on the same scale; `hc_toxval()` and `hp_toxval()` pass both unconverted. toxval 1.0.0 took `ecx_val` on **0-100**; `ecx_val` is deprecated and
   accepts only one number. Whenever you touch a boundary between packages, state the
   scale in a comment.
-- A censored `bnecfit` hazard concentration (above the highest concentration evaluated)
-  is `Inf` in msPAF. `toxval::ecx()` returns it as that highest concentration, or `NA`
-  where every draw is censored, so `hc_fun.bnecfit()` reads censoring from the `draws`
+- A censored concentration-response hazard concentration (above the highest concentration
+  evaluated) is `Inf` in msPAF. `toxval::ecx()` returns it as that highest concentration,
+  or `NA` where every draw is censored, so `hc_toxval()` reads censoring from the `draws`
   column, where a censored draw is `Inf`. Do not read toxval's `censored` column, which
   toxval `main` lacks. `additive_hc()` keeps `Inf` rows in its grid and relies on
   `crossing_points()` not to interpolate across them; dropping them would let it
   interpolate between the rows on either side of a censored row.
-- `hc_fun.bnecfit()` passes `type = "relative"` to `toxval::ecx()` as `"range"`: toxval
-  2.0.0 gave `"relative"` a different span from the one `hp_fun()` uses.
-- `additive_hc()` has its own `resolution`, so `toxval::ecx()`'s `resolution` cannot be
-  passed through its `...`.
+- `hc_fun()` and `hp_fun()` pass msPAF's `type = "relative"` to toxval as `"range"`, the
+  span from the control to the lowest response over the concentrations evaluated. toxval's
+  own `"relative"` is the span to the fitted asymptote.
+- `additive_hc()` has its own `resolution`, so the `resolution` of `toxval::ecx()` and
+  `toxval::effect_at()` cannot be passed through its `...`.
+- The additive functions pass `...` to the method for every stressor, and `ssdtools::ssd_hc()`,
+  `ssd_hp()` and toxval's `bayesnec` methods refuse unknown arguments. So `seed`, `n_boot`
+  and `x_var` cannot be passed there in a list that mixes classes; the `drc`/`glm` default
+  seed and `fitted_x_var()` are what let such a list run.
+- `toxval::effect_at()` returns `NA` both below the control concentration and above the
+  highest concentration evaluated, and does not say which. `hp_toxval()` reads the range
+  from a two-point `toxval::toxval_predict()` only when an `NA` appears, sets the effect
+  below the control to 0 and warns about the rest.
 - Line endings are **LF** throughout, with `core.autocrlf = false` — so LF is what gets
   committed. Writing CRLF from a Windows editor produces a whole-file diff. There is no
   `.gitattributes` to enforce this.
@@ -271,9 +297,7 @@ Note `License: GPL-2` needs **no** `LICENSE` file — R ships the standard text.
 - `x` must always be a **named** list — names become the output column names and drive the
   `fixed_prop`/`fixed_conc` matching in `additive_hc()`.
 - `hp_fun()` returns one row per input concentration, in input order and including
-  duplicates, for both fit types. `posterior_epred()` on a `bayesmanecfit` returns a
-  malformed matrix for a one-row `newdata`, so `hp_fun.bnecfit()` predicts a single
-  concentration twice and keeps the first column (#13).
+  duplicates, for every fit class (#13).
 - `additive_hc()` groups grid rows into slices by prediction index, not by concentration
   value, so that distinct predictions at equal concentrations stay separate, and it does not
   interpolate across a missing or non-finite prediction (#4, #7).
@@ -283,8 +307,7 @@ Note `License: GPL-2` needs **no** `LICENSE` file — R ships the standard text.
   stressors at concentration 0, and orders each target's rows from axis to axis (#19).
   The axis points assume zero represents absence in the fitted units. Keep only positive
   concentrations in each column plotted on a log scale.
-- `hp_fun.bnecfit()` maps the response through a decreasing transform, so the 2.5%
-  quantile of the response is the *upper* limit of the proportion; the labels are swapped
-  on purpose. Its output is bounded to [0, 1], with a warning only when the median response
-  is below zero under `type = "absolute"` (#6). Tests on the gaussian `nec4param` example
-  stay below a concentration of about 1.9 unless they test that warning.
+- `hp_fun()` on a concentration-response fit is bounded to [0, 1], with a warning only
+  when the median effect exceeds 1 under `type = "absolute"`, which means a predicted
+  response below zero (#6). Tests on the gaussian `nec4param` example stay below a
+  concentration of about 1.9 unless they test that warning.

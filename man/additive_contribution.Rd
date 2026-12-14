@@ -16,9 +16,10 @@ additive_contribution(
 }
 \arguments{
 \item{x}{A named list of ssd's of class "fitdists" as fitted by
-\code{\link[ssdtools:ssd_fit_dists]{ssdtools::ssd_fit_dists()}}. Alternatively, a named list of
-concentration-response fits of class "bnecfit" as fitted by
-\code{\link[bayesnec:bnec]{bayesnec::bnec()}}.}
+\code{\link[ssdtools:ssd_fit_dists]{ssdtools::ssd_fit_dists()}}, concentration-response fits of class
+"bnecfit" as fitted by \code{\link[bayesnec:bnec]{bayesnec::bnec()}}, "drc" as fitted by \code{drc::drm()},
+"glm" as fitted by \code{\link[stats:glm]{stats::glm()}}, or "brmsfit" as fitted by \code{brms::brm()},
+in any mixture.}
 
 \item{fixed_conc}{A named list of concentration vectors for fixed stressors.}
 
@@ -27,8 +28,8 @@ concentration-response fits of class "bnecfit" as fitted by
 have the same length for elementwise pairing.}
 
 \item{...}{Additional arguments passed through to the underlying method,
-ultimately to \code{\link[ssdtools:ssd_hc]{ssdtools::ssd_hc()}}, \code{\link[ssdtools:ssd_hp]{ssdtools::ssd_hp()}} or
-\code{\link[toxval:ecx]{toxval::ecx()}} depending on the class of \code{x}.}
+ultimately to \code{\link[ssdtools:ssd_hc]{ssdtools::ssd_hc()}}, \code{\link[ssdtools:ssd_hp]{ssdtools::ssd_hp()}},
+\code{\link[toxval:ecx]{toxval::ecx()}} or \code{\link[toxval:effect_at]{toxval::effect_at()}} depending on the class of \code{x}.}
 
 \item{fixed_prop}{A named list of proportion vectors for fixed stressors.}
 
@@ -46,7 +47,7 @@ scenario and then by stressor in the order of \code{x}.
 \item{\code{scenario}}{Integer row number of the corresponding \code{\link[=additive_hp]{additive_hp()}} result.}
 \item{\code{stressor}}{Character stressor name from \code{x}.}
 \item{\code{conc}}{Stressor concentration as in \code{\link[=additive_hp]{additive_hp()}}, including
-\code{Inf} for a censored \code{bnecfit} concentration.}
+\code{Inf} for a censored concentration-response concentration.}
 \item{\code{proportion}}{Stressor proportion affected used in Independent Action.}
 \item{\code{additive_proportions}}{Scenario msPAF, repeated for each stressor.}
 \item{\code{percent_contribution}}{Stressor contribution as a percentage from 0 to 100.}

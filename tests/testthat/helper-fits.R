@@ -65,3 +65,35 @@ bnec_fits <- function() {
 # A minimal object that dispatches to the bnecfit methods without needing Stan.
 # Only usable for tests that fail before any model is touched.
 fake_bnecfit <- function() structure(list(), class = "bnecfit")
+
+# toxval bootstraps drc and glm fits, and msPAF passes seed = 1 unless another
+# seed is given, so results from these fixtures are reproducible.
+skip_if_no_drc <- function() {
+  skip_if_not_installed("drc")
+}
+
+drc_fit <- function() {
+  if (is.null(.mspaf_test_cache$drc)) {
+    .mspaf_test_cache$drc <- drc::drm(rootl ~ conc, data = drc::ryegrass, fct = drc::LL.4())
+  }
+  .mspaf_test_cache$drc
+}
+
+# A binomial glm of survival, which decreases with concentration.
+glm_fit <- function() {
+  if (is.null(.mspaf_test_cache$glm)) {
+    d <- data.frame(conc = rep(c(0, 1, 2, 4, 8), each = 2), n = 20,
+                    dead = c(1, 0, 2, 3, 5, 6, 11, 12, 18, 19))
+    .mspaf_test_cache$glm <- stats::glm(cbind(n - dead, dead) ~ conc,
+                                        family = stats::binomial, data = d)
+  }
+  .mspaf_test_cache$glm
+}
+
+# A decreasing-direction result in the shape toxval::effect_at() returns, for
+# tests of hp_fun()'s handling of it without a model.
+mock_effect <- function(x, estimate, conf.low, conf.high, excluded = 0) {
+  tibble::tibble(metric = "effect_at", direction = "decreasing",
+                 estimate = estimate, conf.low = conf.low, conf.high = conf.high,
+                 x = x, excluded = excluded)
+}

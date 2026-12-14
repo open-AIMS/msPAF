@@ -29,7 +29,7 @@
 #'     \item{`scenario`}{Integer row number of the corresponding [additive_hp()] result.}
 #'     \item{`stressor`}{Character stressor name from `x`.}
 #'     \item{`conc`}{Stressor concentration as in [additive_hp()], including
-#'       `Inf` for a censored `bnecfit` concentration.}
+#'       `Inf` for a censored concentration-response concentration.}
 #'     \item{`proportion`}{Stressor proportion affected used in Independent Action.}
 #'     \item{`additive_proportions`}{Scenario msPAF, repeated for each stressor.}
 #'     \item{`percent_contribution`}{Stressor contribution as a percentage from 0 to 100.}

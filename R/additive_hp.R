@@ -16,9 +16,8 @@
 #' and proportions with censored concentrations.
 #'
 #' Arguments in `...` go to [hp_fun()] for `fixed_conc` and [predict_fun()]
-#' for `fixed_prop`. When Bayesian fits are supplied in both lists, keep the
-#' default control and, for `type = "relative"`, the default concentration
-#' range.
+#' for `fixed_prop`, so options such as `type`, `x_range` and `x_control` give
+#' both directions the same control and span.
 #'
 #' @inheritParams params
 #'
@@ -109,8 +108,8 @@ additive_hp_values <- function(x, fixed_conc, expand, ..., fixed_prop, xform, .f
   hc_vals <- combine(lapply(pred, function(y) y$est))
   additive_proportions <- 1 - apply(1 - prop_vals, MARGIN = 1, prod)
 
-  bnec_prop <- names(fixed_prop)[vapply(x[names(fixed_prop)], inherits, logical(1), "bnecfit")]
-  warn_censored(lapply(pred[bnec_prop], function(y) y$proportion[is.infinite(y$est)]),
+  cr_prop <- names(fixed_prop)[vapply(x[names(fixed_prop)], is_toxval_fit, logical(1))]
+  warn_censored(lapply(pred[cr_prop], function(y) y$proportion[is.infinite(y$est)]),
                 at = "proportion(s)", action = "They are returned as Inf.")
   list(proportions = prop_vals, concentrations = hc_vals,
        additive_proportions = additive_proportions)

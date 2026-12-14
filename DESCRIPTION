@@ -9,16 +9,16 @@ License: GPL-2
 Encoding: UTF-8
 Biarch: true
 Imports:
-    bayesnec,
-    brms,
     dplyr,
     ssdtools,
     stats,
     tibble,
-    tidyr,
     toxval (>= 2.0.0),
     utils
 Suggests:
+    bayesnec,
+    brms,
+    drc,
     ggplot2,
     ggpubr,
     knitr,
