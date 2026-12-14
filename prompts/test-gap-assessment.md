@@ -184,8 +184,8 @@ in the same commit with no recorded reason, so history does not settle #6.
   through the product and records 0.028 against an expected 0, so the sheet shows that
   Independent Action is not defined for negative inputs. `Text_drafts.docx` defines the
   single-species fraction as the effect relative to control, analogous to the x in ECx.
-  `pz_mdea.R` and `scratch.R` evaluate `bnecfit` fits at concentrations near zero, where the
-  lower clamp applies.
+  `scratch.R` evaluates `bnecfit` fits at concentrations near zero, where the lower clamp
+  applies.
 - `toxval::ecx()` defaults to `type = "absolute"`, `hormesis_def = "control"`: the effect
   scale runs from the control response (100% response, 0 effect) to zero response (100%
   effect). `hp_fun.bnecfit()` uses the same scale by default, so bounding its output to

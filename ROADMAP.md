@@ -172,9 +172,7 @@ separate session.
   and the test suite uses it with no Stan. What remains is the binomial branch of
   `hp_fun.bnecfit()`, which needs a fitted binomial model, saved as `.rds` if small.
 - **#15** is an ongoing harvest of real usage from the gitignored `scratch/` folder. Worth
-  a pass early — `scratch/` is not tracked and could be deleted at any time. The highest
-  value item there is the pz/MDEA observed-vs-predicted validation, which would make a
-  strong vignette.
+  a pass early — `scratch/` is not tracked and could be deleted at any time.
 
 ### Phase 5 — New capability
 
