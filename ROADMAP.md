@@ -6,7 +6,8 @@ Written 2026-08-05 against commit `dba3b54`, and updated 2026-12-07 when the tes
 request added the `bnecfit` tests and issues #20 and #21, again when #1, #2, #3, #8,
 #10, #12 and #21 were fixed, #27 was filed and #13 was fixed, and on 2026-12-08 when #4
 and #7 were fixed on `dev` and #27 on `predev`, and on 2026-12-14 when #17 was done and
-the concentration-response layer was planned onto toxval (#18, toxval#153). If the issue list has moved on substantially, trust the issues over this document.
+the concentration-response layer was planned onto toxval (#18, toxval#153), and when
+toxval#153 was merged into toxval `predev` (`9f7ec3a`). If the issue list has moved on substantially, trust the issues over this document.
 
 ---
 
@@ -88,7 +89,7 @@ TEST INFRASTRUCTURE
 
 FEATURES
   #17 (contribution) done on predev 2026-12-14 (PR #33)
-  toxval#153 (effect at supplied concentrations)
+  toxval#153 (effect at supplied concentrations) done on toxval predev 2026-12-14
     -> #18 (every concentration-response class through toxval, drc included)
     -> #16 (uncertainty)
 ```
@@ -173,7 +174,8 @@ at `resolution` 20, 50 and 100, where 0, 74 and 180 were.
     of the response rather than per-realisation proportions, and in an untested binomial
     branch. msPAF still bounds the result to [0, 1], as decided in #6.
 
-  Blocked by toxval#153. `drc` fits are fast, so `drc` tests can run in the main suite.
+  toxval#153 added `toxval::effect_at()` on toxval `predev` (`9f7ec3a`, 2026-12-14), so #18
+  is unblocked. `drc` fits are fast, so `drc` tests can run in the main suite.
 - **#11** — done on `predev` 2026-12-08 (PR #32). `additive_hp()` takes `fixed_prop`, and
   the internal `fixed_values()` helper serves both `additive_hc()` and `additive_hp()`.
 
@@ -283,7 +285,7 @@ Every known defect on `dev` is fixed. On `predev`, #27, #19, #11 and #17 are don
 order from here, decided 2026-12-14:
 
 1. toxval#153, a toxval function for the effect at supplied concentrations, on toxval
-   `predev`.
+   `predev`. Done: `toxval::effect_at()`, toxval `9f7ec3a`.
 2. #18, both directions of the dispatch layer through toxval for every
    concentration-response class. This adds `drc` support and replaces msPAF's own
    `bayesnec` prediction code.
@@ -317,7 +319,7 @@ covered by the tests written under #1–#3, #11 and #19.
 | 15 | Harvest tests from `scratch/` | tracking | simulated datasets (#9) for `bnecfit` cases | ongoing | predev |
 | 16 | Propagate uncertainty | feature | #18 | **L** | predev |
 | 17 | Component contribution function | feature | done (PR #33) | — | — |
-| 18 | drc support; every concentration-response class through toxval | feature | toxval#153 | M | predev |
+| 18 | drc support; every concentration-response class through toxval | feature | — (toxval#153 done) | M | predev |
 | 19 | Extend curve to axes | feature | done (PR #31) | — | — |
 | 20 | `hp_fun.bnecfit()` limits reversed | bug | done | — | — |
 | 21 | `additive_hc()` high p, one stressor, unnamed list | bug | done (PR #25) | — | — |
