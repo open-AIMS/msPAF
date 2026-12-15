@@ -334,3 +334,46 @@ test_that("hp_fun agrees with decreasing toxval effects for binomial bnecfit inp
     expect_true(all(abs(out$est[seq_along(p) + 1L] - p) <= 0.01))
   }
 })
+
+test_that("hp_fun uses the non-default aluminium SSD on the proportion scale", {
+  skip_if_no_ssddata()
+  fit <- aims_fits()$aims_aluminium_marine
+  conc <- c(10, 35)
+  expect_equal(hp_fun(fit, conc), ssdtools::ssd_hp(fit, conc = conc, proportion = TRUE))
+})
+
+test_that("species A fits use gaussian responses with left censoring at zero", {
+  skip_if_no_bayesnec()
+  for (fit in species_a_fits()[c("contaminant_a", "contaminant_b")]) {
+    expect_s3_class(fit, "bayesnecfit")
+    expect_identical(stats::family(fit$fit)$family, "gaussian")
+    data <- fit$fit$data
+    expect_true(any(data$response == 0))
+    expect_equal(data$cens == "left", data$response == 0)
+  }
+})
+
+test_that("hp_fun agrees with toxval and inverts hc_fun for species A", {
+  skip_if_no_bayesnec()
+  p <- c(0.1, 0.25, 0.5)
+  for (fit in species_a_fits()[c("contaminant_a", "contaminant_b")]) {
+    conc <- hc_fun(fit, p)$est
+    out <- hp_fun(fit, conc)
+    direct <- toxval::effect_at(fit, x = conc, type = "absolute")
+
+    expect_equal(out$est, direct$estimate[direct$direction == "decreasing"])
+    expect_true(all(abs(out$est - p) <= 0.01))
+  }
+})
+
+test_that("CHARACTERISATION: hp_fun does not invert a small nec4param ECx on toxval's default grid", {
+  # toxval::ecx() interpolates on a grid of concentrations, so the EC0.5 of a
+  # nec4param fit lies below most realisations' threshold and hp_fun() returns 0.
+  # Once toxval inverts the curve exactly, the first check should return 0.005.
+  skip_if_no_bayesnec()
+  fit <- species_a_fits()$contaminant_a
+  expect_equal(hp_fun(fit, hc_fun(fit, 0.005)$est)$est, 0)
+
+  fine <- hc_fun(fit, 0.005, resolution = 5000)$est
+  expect_lt(abs(hp_fun(fit, fine)$est - 0.005), 5e-4)
+})

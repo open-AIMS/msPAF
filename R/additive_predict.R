@@ -29,6 +29,7 @@ additive_predict <- function(x, proportion = 1:99/100, ..., xform = identity){
   if (any(names(x) %in% c("additive_proportions", "censored"))) {
     stop("Stressor names cannot be 'additive_proportions' or 'censored'.", call. = FALSE)
   }
+  check_one_level(x, "additive_predict")
 
   pred_vals <- lapply(x, FUN = function(y){
     muffle_mspaf_censoring(predict_fun(y, proportion = proportion, ...))

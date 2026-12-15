@@ -3,16 +3,22 @@
 #' @param x A named list of ssd's of class "fitdists" as fitted by
 #' [ssdtools::ssd_fit_dists()], concentration-response fits of class
 #' "bnecfit" as fitted by [bayesnec::bnec()], "drc" as fitted by `drc::drm()`,
-#' "glm" as fitted by [stats::glm()], or "brmsfit" as fitted by `brms::brm()`,
-#' in any mixture.
+#' "glm" as fitted by [stats::glm()], or "brmsfit" as fitted by `brms::brm()`.
+#' The additive functions take SSDs only or concentration-response fits only,
+#' and refuse a list that mixes them: Independent Action combines proportions of
+#' one kind, the fraction of species affected for an SSD or the effect on one
+#' species' endpoint for a concentration-response fit. Concentration-response
+#' fits combined in one list should describe the same species and endpoint.
 #' @param conc A names list of numeric vectors of concentrations to calculate
 #' the hazard proportions for.
 #' @param proportion A numeric vector of proportion values to estimate hazard
 #' concentrations for. These are proportion of the community in the case of a
 #' fitted ssd, or effect proportions relative to the control in the case of a
 #' concentration-response fitted model.
-#' @param resolution The number of values over which to find estimates
-#' large values will make the estimate more precise but will also be slow to run.
+#' @param n_prop The number of proportions at which each free stressor is
+#' evaluated in the search for the target. With `k` free stressors the search
+#' has `n_prop^k` points, so larger values give more precise curves and take
+#' longer.
 #' @param diff_error Percentage error in estimated additive_proportion affected
 #' considered acceptable as a valid HC estimate.
 #' @param fixed_conc A named list of concentration vectors for fixed stressors.

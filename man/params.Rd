@@ -7,8 +7,12 @@
 \item{x}{A named list of ssd's of class "fitdists" as fitted by
 \code{\link[ssdtools:ssd_fit_dists]{ssdtools::ssd_fit_dists()}}, concentration-response fits of class
 "bnecfit" as fitted by \code{\link[bayesnec:bnec]{bayesnec::bnec()}}, "drc" as fitted by \code{drc::drm()},
-"glm" as fitted by \code{\link[stats:glm]{stats::glm()}}, or "brmsfit" as fitted by \code{brms::brm()},
-in any mixture.}
+"glm" as fitted by \code{\link[stats:glm]{stats::glm()}}, or "brmsfit" as fitted by \code{brms::brm()}.
+The additive functions take SSDs only or concentration-response fits only,
+and refuse a list that mixes them: Independent Action combines proportions of
+one kind, the fraction of species affected for an SSD or the effect on one
+species' endpoint for a concentration-response fit. Concentration-response
+fits combined in one list should describe the same species and endpoint.}
 
 \item{conc}{A names list of numeric vectors of concentrations to calculate
 the hazard proportions for.}
@@ -18,8 +22,10 @@ concentrations for. These are proportion of the community in the case of a
 fitted ssd, or effect proportions relative to the control in the case of a
 concentration-response fitted model.}
 
-\item{resolution}{The number of values over which to find estimates
-large values will make the estimate more precise but will also be slow to run.}
+\item{n_prop}{The number of proportions at which each free stressor is
+evaluated in the search for the target. With \code{k} free stressors the search
+has \code{n_prop^k} points, so larger values give more precise curves and take
+longer.}
 
 \item{diff_error}{Percentage error in estimated additive_proportion affected
 considered acceptable as a valid HC estimate.}

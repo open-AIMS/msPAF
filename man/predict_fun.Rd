@@ -10,8 +10,12 @@ predict_fun(x, proportion, ...)
 \item{x}{A named list of ssd's of class "fitdists" as fitted by
 \code{\link[ssdtools:ssd_fit_dists]{ssdtools::ssd_fit_dists()}}, concentration-response fits of class
 "bnecfit" as fitted by \code{\link[bayesnec:bnec]{bayesnec::bnec()}}, "drc" as fitted by \code{drc::drm()},
-"glm" as fitted by \code{\link[stats:glm]{stats::glm()}}, or "brmsfit" as fitted by \code{brms::brm()},
-in any mixture.}
+"glm" as fitted by \code{\link[stats:glm]{stats::glm()}}, or "brmsfit" as fitted by \code{brms::brm()}.
+The additive functions take SSDs only or concentration-response fits only,
+and refuse a list that mixes them: Independent Action combines proportions of
+one kind, the fraction of species affected for an SSD or the effect on one
+species' endpoint for a concentration-response fit. Concentration-response
+fits combined in one list should describe the same species and endpoint.}
 
 \item{proportion}{A numeric vector of proportion values to estimate hazard
 concentrations for. These are proportion of the community in the case of a

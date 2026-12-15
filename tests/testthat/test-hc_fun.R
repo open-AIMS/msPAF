@@ -231,3 +231,23 @@ test_that("hc_fun agrees with decreasing toxval ECx for binomial bnecfit inputs"
     expect_false(isTRUE(all.equal(relative$est, absolute$est)))
   }
 })
+
+test_that("hc_fun uses the supplied aluminium SSD when fitting options change HC10", {
+  skip_if_no_ssddata()
+  fit <- aims_fits()$aims_aluminium_marine
+  default <- ssdtools::ssd_fit_dists(ssddata::aims_aluminium_marine)
+  out <- hc_fun(fit, proportion = 0.1)
+
+  expect_equal(out, ssdtools::ssd_hc(fit, proportion = 0.1))
+  expect_false(isTRUE(all.equal(out$est, ssdtools::ssd_hc(default, proportion = 0.1)$est)))
+})
+
+test_that("hc_fun agrees with decreasing toxval ECx for species A", {
+  skip_if_no_bayesnec()
+  p <- c(0.1, 0.25, 0.5)
+  for (fit in species_a_fits()[c("contaminant_a", "contaminant_b")]) {
+    out <- hc_fun(fit, p)
+    direct <- toxval::ecx(fit, proportion = p, type = "absolute")
+    expect_equal(out$est, direct$estimate[direct$direction == "decreasing"])
+  }
+})
