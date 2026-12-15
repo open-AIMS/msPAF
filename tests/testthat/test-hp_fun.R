@@ -298,3 +298,39 @@ test_that("fitted_x_var asks for x_var when the fit has several candidates", {
 
   expect_error(fitted_x_var(fit), "Supply x_var.*candidates conc, temp")
 })
+
+test_that("binomial fixtures have the expected classes and families", {
+  skip_if_no_bayesnec()
+  fits <- species_b_fits()
+  expect_s3_class(fits$contaminant_a, "bayesnecfit")
+  expect_s3_class(fits$contaminant_b, "bayesmanecfit")
+  for (fit in fits[c("contaminant_a", "nec", "ecx")]) {
+    expect_identical(stats::family(fit$fit)$family, "binomial")
+  }
+})
+
+test_that("hp_fun agrees with decreasing toxval effects for binomial bnecfit inputs", {
+  skip_if_no_bayesnec()
+  fits <- species_b_fits()
+  p <- c(0.1, 0.25, 0.5)
+  for (name in c("contaminant_a", "contaminant_b")) {
+    fit <- fits[[name]]
+    x_range <- fits[[paste0(name, "_range")]]
+    set.seed(1)
+    hc <- hc_fun(fit, p)
+    conc <- c(x_range[2], hc$est, x_range[1], hc$est[1])
+    set.seed(1)
+    out <- hp_fun(fit, conc)
+    set.seed(1)
+    direct <- toxval::effect_at(fit, x = conc, type = "absolute")
+
+    expect_equal(nrow(out), length(conc))
+    expect_equal(out$conc, conc)
+    expect_equal(out$est, direct$estimate[direct$direction == "decreasing"])
+    expect_equal(out$est[conc == x_range[1]], 0)
+    expect_true(all(diff(out$est[order(conc)]) >= 0))
+    expect_true(all(out$lcl >= 0 & out$lcl <= out$est &
+                      out$est <= out$ucl & out$ucl <= 1))
+    expect_true(all(abs(out$est[seq_along(p) + 1L] - p) <= 0.01))
+  }
+})

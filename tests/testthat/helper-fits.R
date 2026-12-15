@@ -62,6 +62,21 @@ bnec_fits <- function() {
   .mspaf_test_cache$bnec
 }
 
+species_b_fits <- function() {
+  if (is.null(.mspaf_test_cache$binomial)) {
+    a_fit <- readRDS(test_path("fixtures", "species_b_contaminant_a_ecx4param.rds"))
+    b_fit <- readRDS(test_path("fixtures", "species_b_contaminant_b_manec.rds"))
+    nec <- suppressMessages(bayesnec::pull_out(b_fit, model = "nec4param", resolution = 10))
+    ecx <- suppressMessages(bayesnec::pull_out(b_fit, model = "ecx4param", resolution = 10))
+    .mspaf_test_cache$binomial <- list(
+      contaminant_a = a_fit, contaminant_b = b_fit, nec = nec, ecx = ecx,
+      contaminant_a_range = range(a_fit$fit$data$conc),
+      contaminant_b_range = range(nec$fit$data$conc)
+    )
+  }
+  .mspaf_test_cache$binomial
+}
+
 # A minimal object that dispatches to the bnecfit methods without needing Stan.
 # Only usable for tests that fail before any model is touched.
 fake_bnecfit <- function() structure(list(), class = "bnecfit")

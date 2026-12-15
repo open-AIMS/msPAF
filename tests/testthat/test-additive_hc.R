@@ -638,3 +638,23 @@ test_that("additive_hc holds a drc stressor at fixed concentrations", {
   expect_equal(1 - (1 - ssd_prop(fits$boron, out$boron)) * (1 - p_fixed),
                rep(0.2, nrow(out)), tolerance = 0.02)
 })
+
+test_that("additive_hc meets the target for a binomial fit and an SSD", {
+  skip_if_no_bayesnec()
+  skip_if_no_ssddata()
+  fits <- c(species_b_fits()["contaminant_a"], test_fits()["boron"])
+  p <- 0.1
+  diff_error <- 1
+  out <- additive_hc(fits, proportion = p, resolution = 20, diff_error = diff_error)
+  fixed <- additive_hc(fits, proportion = p, resolution = 20, diff_error = diff_error,
+                       fixed_conc = list(contaminant_a = 80))
+
+  expect_gt(nrow(out), 2L)
+  expect_equal(fixed$contaminant_a, 80)
+  for (result in list(out, fixed)) {
+    p_a <- hp_fun(fits$contaminant_a, result$contaminant_a)$est
+    p_boron <- ssd_prop(fits$boron, result$boron)
+    joint <- 1 - (1 - p_a) * (1 - p_boron)
+    expect_true(all(abs(joint - p) / p < diff_error / 100))
+  }
+})

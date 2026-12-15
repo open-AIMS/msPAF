@@ -169,3 +169,12 @@ test_that("additive_predict combines a fitdists and a drc stressor", {
     tolerance = 1e-12
   )
 })
+
+test_that("additive_predict returns bounded proportions for two binomial single fits", {
+  skip_if_no_bayesnec()
+  fits <- species_b_fits()[c("contaminant_a", "ecx")]
+  out <- additive_predict(fits, proportion = c(0.1, 0.25, 0.5))
+
+  expect_equal(nrow(out), 9L)
+  expect_true(all(out$additive_proportions >= 0 & out$additive_proportions <= 1))
+})
