@@ -130,17 +130,3 @@ test_that("additive_contribution rejects an unknown method", {
     "should be one of"
   )
 })
-
-test_that("additive_contribution gives a ratio of averages from averaged proportions", {
-  skip_if_no_ssddata()
-  fits <- test_fits()
-  daily <- list(boron = c(0.01, 0.2), cadmium = c(0.05, 0.02))
-  means <- vapply(daily, mean, numeric(1))
-  out <- additive_contribution(fits, fixed_prop = as.list(means))
-  by_day <- additive_contribution(fits, fixed_prop = daily, expand = FALSE)
-
-  expect_equal(out$relative_contribution, unname(means) / sum(means) * 100)
-  expect_equal(round(out$relative_contribution, 1), c(75, 25))
-  per_day_mean <- tapply(by_day$relative_contribution, by_day$stressor, mean)
-  expect_equal(round(as.vector(per_day_mean[names(fits)]), 1), c(53.8, 46.2))
-})

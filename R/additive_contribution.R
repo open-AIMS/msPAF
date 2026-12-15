@@ -13,10 +13,7 @@
 #' proportion affected is divided by the sum of the stressors' proportions, not
 #' by the msPAF, which is smaller than that sum whenever two or more
 #' proportions are above zero. This is the per cent relative contribution of
-#' Warne et al. (2020). Their Pesticide Risk Baseline averages each
-#' proportion over a period before dividing; to reproduce such a figure,
-#' average the proportions first and supply the averages as `fixed_prop`,
-#' rather than averaging `relative_contribution` across scenarios. With
+#' Warne et al. (2020). With
 #' `method = "log"`, `w = -log(1 - p)`. Because `1 - msPAF = prod(1 - p)`,
 #' these weights sum to `-log(1 - msPAF)`, so each is the stressor's additive
 #' part of the joint effect on that scale. Under the log method, if any
