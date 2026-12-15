@@ -155,14 +155,13 @@ test_that("additive_predict reserves the names of its result columns", {
   expect_error(additive_predict(list(additive_proportions = NULL)), "Stressor names")
 })
 
-test_that("additive_predict combines a fitdists and a drc stressor", {
-  skip_if_no_ssddata()
+test_that("additive_predict combines a drc and a glm stressor", {
   skip_if_no_drc()
-  fits <- list(boron = test_fits()$boron, ryegrass = drc_fit())
+  fits <- list(survival = glm_fit(), ryegrass = drc_fit())
   p <- c(0.1, 0.5)
   out <- additive_predict(fits, proportion = p)
 
-  expect_equal(names(out), c("boron", "ryegrass", "additive_proportions", "censored"))
+  expect_equal(names(out), c("survival", "ryegrass", "additive_proportions", "censored"))
   expect_equal(unique(out$ryegrass), hc_fun(drc_fit(), proportion = p)$est)
   expect_equal(out$additive_proportions,
     1 - apply(1 - expand.grid(p, p), MARGIN = 1, prod),
@@ -190,13 +189,20 @@ test_that("additive_predict combines species A effects across the whole grid", {
   expect_equal(out$additive_proportions, 1 - (1 - grid$a) * (1 - grid$b))
 })
 
-test_that("additive_predict passes resolution to toxval and not to an SSD", {
-  skip_if_no_ssddata()
+test_that("additive_predict passes resolution to toxval", {
   skip_if_no_bayesnec()
-  fits <- list(boron = test_fits()$boron, ecx = bnec_fits()$ecx)
+  fits <- bnec_fits()[c("nec", "ecx")]
   p <- c(0.1, 0.5)
   out <- additive_predict(fits, proportion = p, resolution = 1000)
 
-  expect_equal(unique(out$boron), ssdtools::ssd_hc(fits$boron, proportion = p)$est)
+  expect_equal(unique(out$nec), hc_fun(fits$nec, p, resolution = 1000)$est)
   expect_equal(unique(out$ecx), hc_fun(fits$ecx, p, resolution = 1000)$est)
+})
+
+test_that("additive_predict refuses a list that mixes an SSD and a concentration-response fit", {
+  skip_if_no_ssddata()
+  skip_if_no_drc()
+  fits <- list(boron = test_fits()$boron, ryegrass = drc_fit())
+  expect_error(additive_predict(fits, proportion = 0.1),
+               "^additive_predict\\(\\): x mixes species sensitivity distributions")
 })

@@ -19,7 +19,7 @@ predict_fun <- function(x, proportion, ...){
 #'
 #' @export
 predict_fun.fitdists <- function(x, proportion, ...){
-  do.call(predict, c(list(x, proportion = proportion), ssd_dots(...)))
+  predict(x, proportion = proportion, ...)
 }
 
 #' @noRd

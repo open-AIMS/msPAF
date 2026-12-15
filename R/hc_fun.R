@@ -53,7 +53,7 @@ hc_fun <- function(x, proportion, ...){
 #'
 #' @export
 hc_fun.fitdists <- function(x, proportion, ...){
-  do.call(ssd_hc, c(list(x, proportion = proportion), ssd_dots(...)))
+  ssd_hc(x, proportion = proportion, ...)
 }
 
 #' @noRd
@@ -189,26 +189,6 @@ chk_bnec_class <- function(x){
   invisible(x)
 }
 
-#' Drop toxval arguments before calling an ssdtools method
-#'
-#' ssdtools refuses unused arguments, so the arguments of [toxval::ecx()] and
-#' [toxval::effect_at()] (and the `seed` and `n_boot` msPAF passes for `drc`)
-#' are removed. `xform` is kept, so that an SSD still refuses it.
-#'
-#' @param ... Arguments for the method.
-#' @return A named list of the remaining arguments.
-#' @noRd
-ssd_dots <- function(...){
-  dots <- list(...)
-  toxval_args <- union(names(formals(toxval::ecx)), names(formals(toxval::effect_at)))
-  toxval_args <- c(setdiff(toxval_args, c("object", "x", "proportion", "...", "xform")),
-                   "seed", "n_boot")
-  if (is.null(names(dots))) {
-    return(dots)
-  }
-  dots[!names(dots) %in% toxval_args]
-}
-
 #' Whether a fit is a concentration-response class handled through toxval
 #'
 #' @param x A fit.
@@ -216,6 +196,29 @@ ssd_dots <- function(...){
 #' @noRd
 is_toxval_fit <- function(x){
   inherits(x, c("bnecfit", "drc", "glm", "brmsfit"))
+}
+
+#' Refuse a list that mixes SSDs with concentration-response fits
+#'
+#' Independent Action multiplies proportions of one kind, so the additive
+#' functions take SSDs only or concentration-response fits only.
+#'
+#' @param x A named list of fits.
+#' @param .function_name The public function name, for the error.
+#' @return `x`, invisibly, or an error.
+#' @noRd
+check_one_level <- function(x, .function_name){
+  ssd <- vapply(x, inherits, logical(1), what = "fitdists")
+  cr <- vapply(x, is_toxval_fit, logical(1))
+  if (any(ssd) && any(cr)) {
+    stop(.function_name, "(): x mixes species sensitivity distributions (",
+         paste(names(x)[ssd], collapse = ", "), ") with concentration-response fits (",
+         paste(names(x)[cr], collapse = ", "), "). Independent Action combines ",
+         "proportions of one kind: the fraction of species affected for an SSD, or the ",
+         "effect on one species' endpoint for a concentration-response fit.",
+         call. = FALSE)
+  }
+  invisible(x)
 }
 
 #' The concentration variable of a `glm` or `brmsfit`

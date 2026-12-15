@@ -336,31 +336,38 @@ test_that("additive_hp requires concentrations in fitted units", {
   )
 })
 
-test_that("additive_hp combines a fitdists and a drc stressor", {
-  skip_if_no_ssddata()
+test_that("additive_hp combines a drc and a glm stressor", {
   skip_if_no_drc()
-  fits <- list(boron = test_fits()$boron, ryegrass = drc_fit())
-  conc <- list(boron = c(1, 5), ryegrass = c(1, 3))
+  fits <- list(survival = glm_fit(), ryegrass = drc_fit())
+  conc <- list(survival = c(1, 3), ryegrass = c(1, 3))
   out <- additive_hp(fits, fixed_conc = conc)
 
-  expect_equal(out$boron, rep(conc$boron, 2))
+  expect_equal(out$survival, rep(conc$survival, 2))
   expect_equal(out$ryegrass, rep(conc$ryegrass, each = 2))
   expect_equal(out$additive_proportions,
-    1 - (1 - rep(ssd_prop(fits$boron, conc$boron), 2)) *
+    1 - (1 - rep(hp_fun(glm_fit(), conc = conc$survival)$est, 2)) *
       (1 - rep(hp_fun(drc_fit(), conc = conc$ryegrass)$est, each = 2))
   )
 })
 
 test_that("additive_hp reports a drc concentration of 0 at zero effect", {
-  skip_if_no_ssddata()
   skip_if_no_drc()
-  fits <- list(boron = test_fits()$boron, ryegrass = drc_fit())
-  out <- additive_hp(fits, fixed_conc = list(boron = 1),
+  fits <- list(survival = glm_fit(), ryegrass = drc_fit())
+  out <- additive_hp(fits, fixed_conc = list(survival = 1),
                      fixed_prop = list(ryegrass = c(0, 0.1)))
 
   expect_equal(out$ryegrass, c(0, hc_fun(drc_fit(), proportion = 0.1)$est))
   expect_equal(out$additive_proportions,
-               1 - (1 - ssd_prop(fits$boron, 1)) * c(1, 0.9))
+               1 - (1 - hp_fun(glm_fit(), conc = 1)$est) * c(1, 0.9))
+})
+
+test_that("additive_hp refuses a list that mixes an SSD and a concentration-response fit", {
+  skip_if_no_ssddata()
+  skip_if_no_drc()
+  fits <- list(boron = test_fits()$boron, ryegrass = drc_fit())
+  conc <- list(boron = 1, ryegrass = 1)
+  expect_error(additive_hp(fits, fixed_conc = conc),
+               "^additive_hp\\(\\): x mixes species sensitivity distributions")
 })
 
 test_that("additive_hp combines two binomial single fits by Independent Action", {
@@ -374,16 +381,17 @@ test_that("additive_hp combines two binomial single fits by Independent Action",
   expect_equal(out$additive_proportions, 1 - (1 - p_a) * (1 - p_nec))
 })
 
-test_that("additive_hp combines a binomial fit and an SSD by Independent Action", {
+test_that("additive_hp combines species B's two contaminants by Independent Action", {
   skip_if_no_bayesnec()
-  skip_if_no_ssddata()
-  fits <- c(species_b_fits()["contaminant_a"], test_fits()["boron"])
-  out <- additive_hp(fits, fixed_conc = list(contaminant_a = c(150, 200), boron = c(1, 5)))
+  species <- species_b_fits()
+  fits <- list(contaminant_a = species$contaminant_a, contaminant_b = species$ecx)
+  out <- additive_hp(fits, fixed_conc = list(contaminant_a = c(150, 200),
+                                             contaminant_b = c(2, 4)))
   p_a <- hp_fun(fits$contaminant_a, out$contaminant_a)$est
-  p_boron <- ssd_prop(fits$boron, out$boron)
+  p_b <- hp_fun(fits$contaminant_b, out$contaminant_b)$est
 
   expect_equal(nrow(out), 4L)
-  expect_equal(out$additive_proportions, 1 - (1 - p_a) * (1 - p_boron))
+  expect_equal(out$additive_proportions, 1 - (1 - p_a) * (1 - p_b))
 })
 
 test_that("additive_hp crosses species A concentrations and warns above the range", {

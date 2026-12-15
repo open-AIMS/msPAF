@@ -65,6 +65,7 @@ additive_hc <- function(x, proportion = c(0.01, 0.05, 0.1, 0.2),
   if(is.null(names_all) || anyNA(names_all) || any(names_all == "")){
     stop("x must be a named list")
   }
+  check_one_level(x, "additive_hc")
   if(!is.numeric(proportion) || is.complex(proportion) ||
      anyNA(proportion) || any(proportion <= 0 | proportion >= 1)){
     stop("proportion must have values strictly between 0 and 1")

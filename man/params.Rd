@@ -7,8 +7,12 @@
 \item{x}{A named list of ssd's of class "fitdists" as fitted by
 \code{\link[ssdtools:ssd_fit_dists]{ssdtools::ssd_fit_dists()}}, concentration-response fits of class
 "bnecfit" as fitted by \code{\link[bayesnec:bnec]{bayesnec::bnec()}}, "drc" as fitted by \code{drc::drm()},
-"glm" as fitted by \code{\link[stats:glm]{stats::glm()}}, or "brmsfit" as fitted by \code{brms::brm()},
-in any mixture.}
+"glm" as fitted by \code{\link[stats:glm]{stats::glm()}}, or "brmsfit" as fitted by \code{brms::brm()}.
+The additive functions take SSDs only or concentration-response fits only,
+and refuse a list that mixes them: Independent Action combines proportions of
+one kind, the fraction of species affected for an SSD or the effect on one
+species' endpoint for a concentration-response fit. Concentration-response
+fits combined in one list should describe the same species and endpoint.}
 
 \item{conc}{A names list of numeric vectors of concentrations to calculate
 the hazard proportions for.}
@@ -43,10 +47,7 @@ The additive functions require \code{identity}.}
 
 \item{...}{Additional arguments passed through to the underlying method,
 ultimately to \code{\link[ssdtools:ssd_hc]{ssdtools::ssd_hc()}}, \code{\link[ssdtools:ssd_hp]{ssdtools::ssd_hp()}},
-\code{\link[toxval:ecx]{toxval::ecx()}} or \code{\link[toxval:effect_at]{toxval::effect_at()}} depending on the class of \code{x}.
-Arguments of \code{\link[toxval:ecx]{toxval::ecx()}} and \code{\link[toxval:effect_at]{toxval::effect_at()}}, such as \code{resolution}
-and \code{x_range}, are not passed to an SSD, so one set of arguments can serve a
-list that mixes SSDs and concentration-response fits.}
+\code{\link[toxval:ecx]{toxval::ecx()}} or \code{\link[toxval:effect_at]{toxval::effect_at()}} depending on the class of \code{x}.}
 }
 \description{
 Parameter Descriptions for msPAF Functions

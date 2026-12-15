@@ -609,40 +609,38 @@ test_that("additive_hc on bnecfit inputs returns no censored concentration", {
   expect_equal(joint, rep(0.2, nrow(out)), tolerance = 0.05)
 })
 
-test_that("additive_hc combines a fitdists and a drc stressor", {
-  skip_if_no_ssddata()
+test_that("additive_hc combines a drc and a glm stressor", {
   skip_if_no_drc()
-  fits <- list(boron = test_fits()$boron, ryegrass = drc_fit())
+  fits <- list(ryegrass = drc_fit(), survival = glm_fit())
   out <- additive_hc(fits, proportion = 0.2, n_prop = 20)
 
   expect_gt(nrow(out), 2L)
-  expect_true(all(is.finite(out$boron) & is.finite(out$ryegrass)))
-  expect_equal(out$ryegrass[out$boron == 0], hc_fun(drc_fit(), proportion = 0.2)$est)
-  joint <- 1 - (1 - ssd_prop(fits$boron, out$boron)) *
+  expect_true(all(is.finite(out$survival) & is.finite(out$ryegrass)))
+  expect_equal(out$ryegrass[out$survival == 0], hc_fun(drc_fit(), proportion = 0.2)$est)
+  joint <- 1 - (1 - hp_fun(glm_fit(), conc = out$survival)$est) *
     (1 - hp_fun(drc_fit(), conc = out$ryegrass)$est)
   expect_equal(joint, rep(0.2, nrow(out)), tolerance = 0.02)
 })
 
 test_that("additive_hc holds a drc stressor at fixed concentrations", {
-  skip_if_no_ssddata()
   skip_if_no_drc()
-  # The ryegrass EC20 is about 1.97, so both fixed concentrations leave boron an
-  # effect to contribute.
-  fits <- list(boron = test_fits()$boron, ryegrass = drc_fit())
+  # The ryegrass EC20 is about 1.97, so both fixed concentrations leave the glm
+  # stressor an effect to contribute.
+  fits <- list(ryegrass = drc_fit(), survival = glm_fit())
   conc <- c(0.5, 1)
   out <- additive_hc(fits, proportion = 0.2, n_prop = 20,
                      fixed_conc = list(ryegrass = conc))
 
   expect_equal(sort(unique(out$ryegrass)), conc)
   p_fixed <- hp_fun(drc_fit(), conc = out$ryegrass)$est
-  expect_equal(1 - (1 - ssd_prop(fits$boron, out$boron)) * (1 - p_fixed),
+  expect_equal(1 - (1 - hp_fun(glm_fit(), conc = out$survival)$est) * (1 - p_fixed),
                rep(0.2, nrow(out)), tolerance = 0.02)
 })
 
-test_that("additive_hc meets the target for a binomial fit and an SSD", {
+test_that("additive_hc meets the target for species B's two contaminants", {
   skip_if_no_bayesnec()
-  skip_if_no_ssddata()
-  fits <- c(species_b_fits()["contaminant_a"], test_fits()["boron"])
+  species <- species_b_fits()
+  fits <- list(contaminant_a = species$contaminant_a, contaminant_b = species$ecx)
   p <- 0.1
   diff_error <- 1
   out <- additive_hc(fits, proportion = p, n_prop = 20, diff_error = diff_error)
@@ -650,13 +648,21 @@ test_that("additive_hc meets the target for a binomial fit and an SSD", {
                        fixed_conc = list(contaminant_a = 80))
 
   expect_gt(nrow(out), 2L)
-  expect_equal(fixed$contaminant_a, 80)
+  expect_equal(unique(fixed$contaminant_a), 80)
   for (result in list(out, fixed)) {
     p_a <- hp_fun(fits$contaminant_a, result$contaminant_a)$est
-    p_boron <- ssd_prop(fits$boron, result$boron)
-    joint <- 1 - (1 - p_a) * (1 - p_boron)
+    p_b <- hp_fun(fits$contaminant_b, result$contaminant_b)$est
+    joint <- 1 - (1 - p_a) * (1 - p_b)
     expect_true(all(abs(joint - p) / p < diff_error / 100))
   }
+})
+
+test_that("additive_hc refuses a list that mixes an SSD and a concentration-response fit", {
+  skip_if_no_ssddata()
+  skip_if_no_drc()
+  fits <- list(boron = test_fits()$boron, ryegrass = drc_fit())
+  expect_error(additive_hc(fits, proportion = 0.1),
+               "mixes species sensitivity distributions \\(boron\\) with concentration-response fits \\(ryegrass\\)")
 })
 
 expect_aims_targets <- function(fits, out, diff_error = 1) {

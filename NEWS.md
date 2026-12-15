@@ -5,7 +5,7 @@
 * `hp_fun()`, `hc_fun()` and `predict_fun()` gain methods for concentration-response fits
   of class `drc` (from `drc::drm()`), `glm` (from `stats::glm()`) and `brmsfit` (from
   `brms::brm()`), so these fits can be stressors in `additive_predict()`, `additive_hp()`,
-  `additive_hc()` and `additive_contribution()`, alone or mixed with SSDs. For every
+  `additive_hc()` and `additive_contribution()`, alone or with each other. For every
   concentration-response class, `hc_fun()` takes the ECx from `toxval::ecx()` and
   `hp_fun()` takes the effect from `toxval::effect_at()`, both for a decreasing response
   and with each realisation measured against its own control and span. toxval bootstraps
@@ -38,10 +38,13 @@
   error when no fit uses toxval, and a warning when the value is below toxval's default of
   500; positional calls are unchanged (#15).
 
-* The methods for SSDs ignore the arguments of `toxval::ecx()` and `toxval::effect_at()`,
-  such as `resolution`, `x_range` and `type`, and the `seed` and `n_boot` used for `drc`
-  and `glm` fits, so one set of arguments serves a list that mixes SSDs and
-  concentration-response fits. Before, ssdtools refused them and the call failed (#15).
+* `additive_predict()`, `additive_hp()`, `additive_hc()` and `additive_contribution()`
+  refuse a list that mixes SSDs with concentration-response fits. Independent Action
+  combines proportions of one kind: for an SSD the proportion is the fraction of species
+  affected, and for a concentration-response fit it is the effect on one species'
+  endpoint relative to control. A list such as
+  `list(boron = <fitdists>, ryegrass = <drc>)` ran before and returned a joint proportion
+  with no meaning (#15).
 
 * `additive_hp()` gains `fixed_prop`, so each stressor can be fixed by concentration or by
   proportion affected, in any mixture, for example

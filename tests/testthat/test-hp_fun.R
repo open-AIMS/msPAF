@@ -377,11 +377,3 @@ test_that("CHARACTERISATION: hp_fun does not invert a small nec4param ECx on tox
   fine <- hc_fun(fit, 0.005, resolution = 5000)$est
   expect_lt(abs(hp_fun(fit, fine)$est - 0.005), 5e-4)
 })
-
-test_that("hp_fun.fitdists ignores toxval arguments and refuses others", {
-  skip_if_no_ssddata()
-  fit <- test_fits()$boron
-  expect_equal(hp_fun(fit, c(1, 5), resolution = 10, x_range = c(0, 1), seed = 2),
-               hp_fun(fit, c(1, 5)))
-  expect_error(hp_fun(fit, 1, not_an_argument = 1), "must be unused")
-})

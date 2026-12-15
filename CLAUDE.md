@@ -302,17 +302,19 @@ Note `License: GPL-2` needs **no** `LICENSE` file — R ships the standard text.
 - `hc_fun()` and `hp_fun()` pass msPAF's `type = "relative"` to toxval as `"range"`, the
   span from the control to the lowest response over the concentrations evaluated. toxval's
   own `"relative"` is the span to the fitted asymptote.
-- `additive_hc()`'s own grid argument is `n_prop`, so `resolution` in its `...` reaches
+- `additive_hc()`'s own grid argument is `n_prop`, so `resolution` in its `...` is passed to
   `toxval::ecx()` and `toxval::effect_at()` as in the other functions. It refuses
   `resolution` when no fit uses toxval, and warns when it is below toxval's default,
   because before the rename `resolution` meant the number of proportions.
+- The additive functions refuse a list that mixes SSDs with concentration-response fits
+  (`check_one_level()`). An SSD's proportion is the fraction of species affected and a
+  concentration-response fit's is the effect on one species' endpoint, so Independent
+  Action between them has no meaning. Tests that need two classes pair `drc_fit()` with
+  `glm_fit()`, or two `bnecfit`s.
 - The additive functions pass `...` to the method for every stressor. `ssdtools::ssd_hc()`,
-  `ssd_hp()` and toxval's `bayesnec` methods refuse unknown arguments. The `fitdists`
-  methods drop the arguments of `toxval::ecx()` and `toxval::effect_at()`, and `seed` and
-  `n_boot`, before calling ssdtools (`ssd_dots()`), so those can be passed in a list that
-  mixes SSDs and concentration-response fits. `seed` and `n_boot` still cannot be passed in
-  a list that mixes `bnecfit` with `drc` or `glm` fits; the `drc`/`glm` default
-  seed and `fitted_x_var()` are what let such a list run.
+  `ssd_hp()` and toxval's `bayesnec` methods refuse unknown arguments, so `seed` and
+  `n_boot` cannot be passed in a list that mixes `bnecfit` with `drc` or `glm` fits; the
+  `drc`/`glm` default seed and `fitted_x_var()` are what let such a list run.
 - `toxval::effect_at()` returns `NA` both below the control concentration and above the
   highest concentration evaluated, and does not say which. `hp_toxval()` reads the range
   from a two-point `toxval::toxval_predict()` only when an `NA` appears, sets the effect

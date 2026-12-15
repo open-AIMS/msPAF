@@ -251,10 +251,3 @@ test_that("hc_fun agrees with decreasing toxval ECx for species A", {
     expect_equal(out$est, direct$estimate[direct$direction == "decreasing"])
   }
 })
-
-test_that("hc_fun.fitdists ignores toxval arguments and refuses xform", {
-  skip_if_no_ssddata()
-  fit <- test_fits()$boron
-  expect_equal(hc_fun(fit, 0.1, resolution = 10, type = "relative"), hc_fun(fit, 0.1))
-  expect_error(hc_fun(fit, 0.1, xform = log), "must be unused")
-})
