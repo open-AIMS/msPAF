@@ -172,7 +172,7 @@ test_that("additive_predict combines a fitdists and a drc stressor", {
 
 test_that("additive_predict returns bounded proportions for two binomial single fits", {
   skip_if_no_bayesnec()
-  fits <- binomial_fits()[c("a", "ecx")]
+  fits <- binomial_fits()[c("c", "ecx")]
   out <- additive_predict(fits, proportion = c(0.1, 0.25, 0.5))
 
   expect_equal(nrow(out), 9L)

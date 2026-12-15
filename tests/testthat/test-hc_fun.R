@@ -214,7 +214,7 @@ test_that("hc_fun agrees with decreasing toxval ECx for binomial bnecfit inputs"
   skip_if_no_bayesnec()
   fits <- binomial_fits()
   p <- c(0.1, 0.25, 0.5)
-  for (name in c("a", "b")) {
+  for (name in c("c", "d")) {
     fit <- fits[[name]]
     x_range <- fits[[paste0(name, "_range")]]
     set.seed(1)

@@ -58,7 +58,7 @@ test_that("predict_fun equals hc_fun for drc and glm fits", {
 
 test_that("predict_fun delegates to hc_fun for binomial bnecfit inputs", {
   skip_if_no_bayesnec()
-  for (fit in binomial_fits()[c("a", "b")]) {
+  for (fit in binomial_fits()[c("c", "d")]) {
     set.seed(1)
     predicted <- predict_fun(fit, proportion = 0.25)
     set.seed(1)

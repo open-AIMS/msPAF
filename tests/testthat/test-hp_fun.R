@@ -302,9 +302,9 @@ test_that("fitted_x_var asks for x_var when the fit has several candidates", {
 test_that("binomial fixtures have the expected classes and families", {
   skip_if_no_bayesnec()
   fits <- binomial_fits()
-  expect_s3_class(fits$a, "bayesnecfit")
-  expect_s3_class(fits$b, "bayesmanecfit")
-  for (fit in fits[c("a", "nec", "ecx")]) {
+  expect_s3_class(fits$c, "bayesnecfit")
+  expect_s3_class(fits$d, "bayesmanecfit")
+  for (fit in fits[c("c", "nec", "ecx")]) {
     expect_identical(stats::family(fit$fit)$family, "binomial")
   }
 })
@@ -313,7 +313,7 @@ test_that("hp_fun agrees with decreasing toxval effects for binomial bnecfit inp
   skip_if_no_bayesnec()
   fits <- binomial_fits()
   p <- c(0.1, 0.25, 0.5)
-  for (name in c("a", "b")) {
+  for (name in c("c", "d")) {
     fit <- fits[[name]]
     x_range <- fits[[paste0(name, "_range")]]
     set.seed(1)

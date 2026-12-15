@@ -21,14 +21,14 @@ fit_binomial <- function(k, models){
        control = list(adapt_delta = 0.99))
 }
 
-# Contaminant A has no concentration between 170 and 250, where survival falls
-# to zero, so nec4param has two modes for its threshold and does not converge.
+# Only three concentrations (130, 170 and 250) describe the decline for
+# contaminant C, so nec4param has two modes for its threshold and does not converge.
 # Only ecx4param is fitted, which gives a single-model bayesnecfit.
-binomial_a <- fit_binomial("A", "ecx4param")
-binomial_b <- fit_binomial("B", c("nec4param", "ecx4param"))
+binomial_c <- fit_binomial("C", "ecx4param")
+binomial_d <- fit_binomial("D", c("nec4param", "ecx4param"))
 
-saveRDS(binomial_a, file.path(fixtures, "binomial_a_ecx4param.rds"), compress = "xz")
-saveRDS(binomial_b, file.path(fixtures, "binomial_b_manec.rds"), compress = "xz")
+saveRDS(binomial_c, file.path(fixtures, "binomial_c_ecx4param.rds"), compress = "xz")
+saveRDS(binomial_d, file.path(fixtures, "binomial_d_manec.rds"), compress = "xz")
 
 # Check convergence before committing new fixtures.
 diagnose <- function(fit){
@@ -38,8 +38,8 @@ diagnose <- function(fit){
     divergent = sum(np$Value[np$Parameter == "divergent__"]))
 }
 print(rbind(
-  a_ecx4param = diagnose(binomial_a$fit),
-  b_nec4param = diagnose(pull_out(binomial_b, model = "nec4param")$fit),
-  b_ecx4param = diagnose(pull_out(binomial_b, model = "ecx4param")$fit)
+  c_ecx4param = diagnose(binomial_c$fit),
+  d_nec4param = diagnose(pull_out(binomial_d, model = "nec4param")$fit),
+  d_ecx4param = diagnose(pull_out(binomial_d, model = "ecx4param")$fit)
 ))
-print(binomial_b$mod_stats[, c("model", "wi")])
+print(binomial_d$mod_stats[, c("model", "wi")])
