@@ -4,12 +4,19 @@
 #' Supply each stressor in exactly one of `fixed_conc` and `fixed_prop`,
 #' using the same inputs as [additive_hp()]. For a scenario with stressor
 #' proportions `p`, Independent Action gives `msPAF = 1 - prod(1 - p)`.
-#' Each stressor receives a weight `w[i]`, its percentage contribution is
+#' Each stressor receives a weight `w[i]`, its relative contribution is
 #' `w[i] / sum(w) * 100`, and its absolute contribution is
-#' `percent_contribution[i] / 100 * msPAF`. Absolute contributions sum to the
+#' `relative_contribution[i] / 100 * msPAF`. Absolute contributions sum to the
 #' scenario's msPAF.
 #'
-#' With `method = "proportional"`, the default, `w = p`. With
+#' With `method = "proportional"`, the default, `w = p`: each stressor's
+#' proportion affected is divided by the sum of the stressors' proportions, not
+#' by the msPAF, which is smaller than that sum whenever two or more
+#' proportions are above zero. This is the per cent relative contribution of
+#' Warne et al. (2020). Their Pesticide Risk Baseline averages each
+#' proportion over a period before dividing; to reproduce such a figure,
+#' average the proportions first and supply the averages as `fixed_prop`,
+#' rather than averaging `relative_contribution` across scenarios. With
 #' `method = "log"`, `w = -log(1 - p)`. Because `1 - msPAF = prod(1 - p)`,
 #' these weights sum to `-log(1 - msPAF)`, so each is the stressor's additive
 #' part of the joint effect on that scale. Under the log method, if any
@@ -18,10 +25,17 @@
 #' closely when the proportions are small. At larger proportions the log
 #' method gives a greater share to the stressor with the larger proportion.
 #'
-#' If every proportion in a scenario is zero, percentage contributions are
+#' If every proportion in a scenario is zero, relative contributions are
 #' `NA` and absolute contributions are zero.
 #' Hormesis requires no separate handling because [hp_fun()] bounds predicted
 #' proportions to \[0, 1\] and supplied proportions must be in the same range.
+#'
+#' @references
+#' Warne, M.St.J., Neelamraju, C., Strauss, J., Smith, R.A., Turner, R.D.R.
+#' and Mann, R.M. (2020). *Development of a method for estimating the toxicity
+#' of pesticide mixtures and a Pesticide Risk Baseline for the Reef 2050 Water
+#' Quality Improvement Plan*. Department of Environment and Science, Queensland
+#' Government, Brisbane.
 #'
 #' @return A base data frame with one row per scenario per stressor, ordered by
 #'   scenario and then by stressor in the order of `x`.
@@ -32,7 +46,8 @@
 #'       `Inf` for a censored concentration-response concentration.}
 #'     \item{`proportion`}{Stressor proportion affected used in Independent Action.}
 #'     \item{`additive_proportions`}{Scenario msPAF, repeated for each stressor.}
-#'     \item{`percent_contribution`}{Stressor contribution as a percentage from 0 to 100.}
+#'     \item{`relative_contribution`}{Stressor share of the summed weights, as a
+#'       percentage from 0 to 100.}
 #'     \item{`absolute_contribution`}{Stressor contribution on \[0, 1\].}
 #'   }
 #'
@@ -76,7 +91,7 @@ additive_contribution <- function(x, fixed_conc = NA, expand = TRUE, ..., fixed_
     conc = as.vector(t(as.matrix(values$concentrations))),
     proportion = proportion,
     additive_proportions = ms_paf,
-    percent_contribution = percent,
+    relative_contribution = percent,
     absolute_contribution = ifelse(total == 0, 0, percent / 100 * ms_paf)
   )
 }

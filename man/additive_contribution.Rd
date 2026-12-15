@@ -50,7 +50,8 @@ scenario and then by stressor in the order of \code{x}.
 \code{Inf} for a censored concentration-response concentration.}
 \item{\code{proportion}}{Stressor proportion affected used in Independent Action.}
 \item{\code{additive_proportions}}{Scenario msPAF, repeated for each stressor.}
-\item{\code{percent_contribution}}{Stressor contribution as a percentage from 0 to 100.}
+\item{\code{relative_contribution}}{Stressor share of the summed weights, as a
+percentage from 0 to 100.}
 \item{\code{absolute_contribution}}{Stressor contribution on [0, 1].}
 }
 }
@@ -61,12 +62,19 @@ Apportion the joint proportion affected among stressors
 Supply each stressor in exactly one of \code{fixed_conc} and \code{fixed_prop},
 using the same inputs as \code{\link[=additive_hp]{additive_hp()}}. For a scenario with stressor
 proportions \code{p}, Independent Action gives \code{msPAF = 1 - prod(1 - p)}.
-Each stressor receives a weight \code{w[i]}, its percentage contribution is
+Each stressor receives a weight \code{w[i]}, its relative contribution is
 \code{w[i] / sum(w) * 100}, and its absolute contribution is
-\code{percent_contribution[i] / 100 * msPAF}. Absolute contributions sum to the
+\code{relative_contribution[i] / 100 * msPAF}. Absolute contributions sum to the
 scenario's msPAF.
 
-With \code{method = "proportional"}, the default, \code{w = p}. With
+With \code{method = "proportional"}, the default, \code{w = p}: each stressor's
+proportion affected is divided by the sum of the stressors' proportions, not
+by the msPAF, which is smaller than that sum whenever two or more
+proportions are above zero. This is the per cent relative contribution of
+Warne et al. (2020). Their Pesticide Risk Baseline averages each
+proportion over a period before dividing; to reproduce such a figure,
+average the proportions first and supply the averages as \code{fixed_prop},
+rather than averaging \code{relative_contribution} across scenarios. With
 \code{method = "log"}, \code{w = -log(1 - p)}. Because \code{1 - msPAF = prod(1 - p)},
 these weights sum to \code{-log(1 - msPAF)}, so each is the stressor's additive
 part of the joint effect on that scale. Under the log method, if any
@@ -75,7 +83,7 @@ equally. The two methods agree
 closely when the proportions are small. At larger proportions the log
 method gives a greater share to the stressor with the larger proportion.
 
-If every proportion in a scenario is zero, percentage contributions are
+If every proportion in a scenario is zero, relative contributions are
 \code{NA} and absolute contributions are zero.
 Hormesis requires no separate handling because \code{\link[=hp_fun]{hp_fun()}} bounds predicted
 proportions to [0, 1] and supplied proportions must be in the same range.
@@ -91,4 +99,11 @@ if (requireNamespace("ssddata", quietly = TRUE)) {
                         method = "log")
 }
 
+}
+\references{
+Warne, M.St.J., Neelamraju, C., Strauss, J., Smith, R.A., Turner, R.D.R.
+and Mann, R.M. (2020). \emph{Development of a method for estimating the toxicity
+of pesticide mixtures and a Pesticide Risk Baseline for the Reef 2050 Water
+Quality Improvement Plan}. Department of Environment and Science, Queensland
+Government, Brisbane.
 }
