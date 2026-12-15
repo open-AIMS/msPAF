@@ -257,7 +257,7 @@ golden <- list(
   predict_fun      = as.data.frame(predict_fun(fits$boron, proportion = c(0.05, 0.1))),
   additive_predict = additive_predict(fits, proportion = c(0.05, 0.1, 0.2)),
   additive_hp      = additive_hp(fits, fixed_conc = list(boron = c(1,5), cadmium = c(0.1,0.2))),
-  additive_hc      = additive_hc(fits, proportion = c(0.05, 0.1), resolution = 50)
+  additive_hc      = additive_hc(fits, proportion = c(0.05, 0.1), n_prop = 50)
 )
 saveRDS(golden, "~/mspaf_golden.rds")
 

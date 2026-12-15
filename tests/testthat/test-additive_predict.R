@@ -189,3 +189,14 @@ test_that("additive_predict combines species A effects across the whole grid", {
   expect_true(all(out$additive_proportions >= 0 & out$additive_proportions <= 1))
   expect_equal(out$additive_proportions, 1 - (1 - grid$a) * (1 - grid$b))
 })
+
+test_that("additive_predict passes resolution to toxval and not to an SSD", {
+  skip_if_no_ssddata()
+  skip_if_no_bayesnec()
+  fits <- list(boron = test_fits()$boron, ecx = bnec_fits()$ecx)
+  p <- c(0.1, 0.5)
+  out <- additive_predict(fits, proportion = p, resolution = 1000)
+
+  expect_equal(unique(out$boron), ssdtools::ssd_hc(fits$boron, proportion = p)$est)
+  expect_equal(unique(out$ecx), hc_fun(fits$ecx, p, resolution = 1000)$est)
+})

@@ -36,8 +36,12 @@
 #' Arguments in `...` go to [predict_fun()] for free stressors and
 #' `fixed_prop` values, and to [hp_fun()] for `fixed_conc` values, so options
 #' such as `type`, `x_range` and `x_control` give both directions the same
-#' control and span. The `resolution` argument of [toxval::ecx()] and
-#' [toxval::effect_at()] cannot be passed, because `additive_hc()` has its own.
+#' control and span. `resolution` sets the number of concentrations on which
+#' [toxval::ecx()] and [toxval::effect_at()] evaluate each concentration-response
+#' curve (500 by default). They locate a small ECx of a curve with a threshold,
+#' such as an NEC model, only to within one step of that grid, so a finer grid
+#' gives a more precise result and takes longer. Arguments that only
+#' concentration-response fits take are not passed to SSDs.
 #' Concentrations in `fixed_conc` enter the grid at their supplied values,
 #' paired with the effects calculated by [hp_fun()].
 #' Use the fitted concentration units throughout the grid.
@@ -50,12 +54,13 @@
 #'
 #' @export
 additive_hc <- function(x, proportion = c(0.01, 0.05, 0.1, 0.2),
-                        resolution = 100, diff_error=1,
+                        n_prop = 100, diff_error=1,
                         fixed_prop = NA, fixed_conc = NA, ..., xform = identity){
   if (!identical(xform, identity)) {
     stop("additive_hc() requires concentrations in fitted units. Transform the result after prediction.",
          call. = FALSE)
   }
+  check_toxval_resolution(x, list(...)$resolution)
   names_all <- names(x)
   if(is.null(names_all) || anyNA(names_all) || any(names_all == "")){
     stop("x must be a named list")
@@ -108,7 +113,7 @@ additive_hc <- function(x, proportion = c(0.01, 0.05, 0.1, 0.2),
       if(y %in% names_fixed){
         return(fixed_predictions[[y]])
       }
-      y_prop <- seq(lower, upper, length = resolution)
+      y_prop <- seq(lower, upper, length = n_prop)
       pred <- muffle_mspaf_censoring(predict_fun(x[[y]], proportion = y_prop, ...))
       pred[c("proportion", "est")]
     })
@@ -282,6 +287,29 @@ crossing_points <- function(k, cols, diff_error, free_col = NULL){
   out[order(c(2 * hits, 2 * z + 1)), , drop = FALSE]
 }
 
-
-
-
+#' Check a `resolution` passed to `additive_hc()`
+#'
+#' `resolution` was the number of proportions searched before it was renamed
+#' `n_prop`. Refuse it where no fit uses toxval, and warn where it is coarser
+#' than toxval's own default, which an old call would give.
+#'
+#' @param x The named list of fits.
+#' @param resolution The `resolution` in `...`, or `NULL`.
+#' @noRd
+check_toxval_resolution <- function(x, resolution){
+  if (is.null(resolution)) {
+    return(invisible())
+  }
+  if (!any(vapply(x, is_toxval_fit, logical(1)))) {
+    stop("`resolution` sets the number of concentrations on which toxval evaluates a ",
+         "concentration-response fit, and x contains none. ",
+         "Use `n_prop` for the number of proportions searched.", call. = FALSE)
+  }
+  default <- formals(toxval::ecx)$resolution
+  if (is.numeric(resolution) && resolution < default) {
+    warning("`resolution = ", resolution, "` evaluates each concentration-response fit ",
+            "at fewer concentrations than toxval's default of ", default, ". ",
+            "Use `n_prop` for the number of proportions searched.", call. = FALSE)
+  }
+  invisible()
+}

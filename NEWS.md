@@ -28,6 +28,21 @@
 
 ## Changes in behaviour
 
+* `additive_hc()`'s argument `resolution`, the number of proportions searched for each
+  free stressor, is renamed `n_prop`. `resolution` now passes through `...` to
+  `toxval::ecx()` and `toxval::effect_at()`, where it sets the number of concentrations on
+  which each concentration-response curve is evaluated, as it already did in `hc_fun()`,
+  `hp_fun()`, `additive_predict()` and `additive_hp()`. A finer grid places a small ECx of
+  a curve with a threshold, such as `nec4param`, more precisely, and takes longer. A call
+  written for the old argument, such as `additive_hc(fits, resolution = 50)`, now gives an
+  error when no fit uses toxval, and a warning when the value is below toxval's default of
+  500; positional calls are unchanged (#15).
+
+* The methods for SSDs ignore the arguments of `toxval::ecx()` and `toxval::effect_at()`,
+  such as `resolution`, `x_range` and `type`, and the `seed` and `n_boot` used for `drc`
+  and `glm` fits, so one set of arguments serves a list that mixes SSDs and
+  concentration-response fits. Before, ssdtools refused them and the call failed (#15).
+
 * `additive_hp()` gains `fixed_prop`, so each stressor can be fixed by concentration or by
   proportion affected, in any mixture, for example
   `additive_hp(fits, fixed_conc = list(boron = 1), fixed_prop = list(cadmium = 0.02))`.

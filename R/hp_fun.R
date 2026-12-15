@@ -66,7 +66,7 @@ hp_fun <- function(x, conc, ...){
 hp_fun.fitdists <- function(x, conc, ...){
   # Without proportion = TRUE, ssd_hp() returns percentages (0-100), and the
   # additive_*() functions need proportions on [0, 1].
-  ssd_hp(x, conc = conc, proportion = TRUE, ...)
+  do.call(ssd_hp, c(list(x, conc = conc, proportion = TRUE), ssd_dots(...)))
 }
 
 #' @noRd

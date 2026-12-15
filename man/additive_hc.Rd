@@ -7,7 +7,7 @@
 additive_hc(
   x,
   proportion = c(0.01, 0.05, 0.1, 0.2),
-  resolution = 100,
+  n_prop = 100,
   diff_error = 1,
   fixed_prop = NA,
   fixed_conc = NA,
@@ -27,8 +27,10 @@ concentrations for. These are proportion of the community in the case of a
 fitted ssd, or effect proportions relative to the control in the case of a
 concentration-response fitted model.}
 
-\item{resolution}{The number of values over which to find estimates
-large values will make the estimate more precise but will also be slow to run.}
+\item{n_prop}{The number of proportions at which each free stressor is
+evaluated in the search for the target. With \code{k} free stressors the search
+has \code{n_prop^k} points, so larger values give more precise curves and take
+longer.}
 
 \item{diff_error}{Percentage error in estimated additive_proportion affected
 considered acceptable as a valid HC estimate.}
@@ -39,7 +41,10 @@ considered acceptable as a valid HC estimate.}
 
 \item{...}{Additional arguments passed through to the underlying method,
 ultimately to \code{\link[ssdtools:ssd_hc]{ssdtools::ssd_hc()}}, \code{\link[ssdtools:ssd_hp]{ssdtools::ssd_hp()}},
-\code{\link[toxval:ecx]{toxval::ecx()}} or \code{\link[toxval:effect_at]{toxval::effect_at()}} depending on the class of \code{x}.}
+\code{\link[toxval:ecx]{toxval::ecx()}} or \code{\link[toxval:effect_at]{toxval::effect_at()}} depending on the class of \code{x}.
+Arguments of \code{\link[toxval:ecx]{toxval::ecx()}} and \code{\link[toxval:effect_at]{toxval::effect_at()}}, such as \code{resolution}
+and \code{x_range}, are not passed to an SSD, so one set of arguments can serve a
+list that mixes SSDs and concentration-response fits.}
 
 \item{xform}{Increasing function that transforms finite hazard-concentration draws.
 The additive functions require \code{identity}.}
@@ -83,8 +88,12 @@ affected.
 Arguments in \code{...} go to \code{\link[=predict_fun]{predict_fun()}} for free stressors and
 \code{fixed_prop} values, and to \code{\link[=hp_fun]{hp_fun()}} for \code{fixed_conc} values, so options
 such as \code{type}, \code{x_range} and \code{x_control} give both directions the same
-control and span. The \code{resolution} argument of \code{\link[toxval:ecx]{toxval::ecx()}} and
-\code{\link[toxval:effect_at]{toxval::effect_at()}} cannot be passed, because \code{additive_hc()} has its own.
+control and span. \code{resolution} sets the number of concentrations on which
+\code{\link[toxval:ecx]{toxval::ecx()}} and \code{\link[toxval:effect_at]{toxval::effect_at()}} evaluate each concentration-response
+curve (500 by default). They locate a small ECx of a curve with a threshold,
+such as an NEC model, only to within one step of that grid, so a finer grid
+gives a more precise result and takes longer. Arguments that only
+concentration-response fits take are not passed to SSDs.
 Concentrations in \code{fixed_conc} enter the grid at their supplied values,
 paired with the effects calculated by \code{\link[=hp_fun]{hp_fun()}}.
 Use the fitted concentration units throughout the grid.

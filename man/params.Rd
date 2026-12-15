@@ -18,8 +18,10 @@ concentrations for. These are proportion of the community in the case of a
 fitted ssd, or effect proportions relative to the control in the case of a
 concentration-response fitted model.}
 
-\item{resolution}{The number of values over which to find estimates
-large values will make the estimate more precise but will also be slow to run.}
+\item{n_prop}{The number of proportions at which each free stressor is
+evaluated in the search for the target. With \code{k} free stressors the search
+has \code{n_prop^k} points, so larger values give more precise curves and take
+longer.}
 
 \item{diff_error}{Percentage error in estimated additive_proportion affected
 considered acceptable as a valid HC estimate.}
@@ -41,7 +43,10 @@ The additive functions require \code{identity}.}
 
 \item{...}{Additional arguments passed through to the underlying method,
 ultimately to \code{\link[ssdtools:ssd_hc]{ssdtools::ssd_hc()}}, \code{\link[ssdtools:ssd_hp]{ssdtools::ssd_hp()}},
-\code{\link[toxval:ecx]{toxval::ecx()}} or \code{\link[toxval:effect_at]{toxval::effect_at()}} depending on the class of \code{x}.}
+\code{\link[toxval:ecx]{toxval::ecx()}} or \code{\link[toxval:effect_at]{toxval::effect_at()}} depending on the class of \code{x}.
+Arguments of \code{\link[toxval:ecx]{toxval::ecx()}} and \code{\link[toxval:effect_at]{toxval::effect_at()}}, such as \code{resolution}
+and \code{x_range}, are not passed to an SSD, so one set of arguments can serve a
+list that mixes SSDs and concentration-response fits.}
 }
 \description{
 Parameter Descriptions for msPAF Functions

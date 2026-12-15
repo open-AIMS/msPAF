@@ -69,8 +69,8 @@ frame out.
 | `additive_contribution(x, fixed_conc, expand, ..., fixed_prop, method)` | `R/additive_contribution.R` | Percentage and absolute contributions to the additive proportion affected, with one row per scenario and stressor. `method` is `"proportional"` (default) or `"log"`. |
 
 `additive_hc()` is the most intricate function in the package. `fixed_prop` / `fixed_conc`
-pin one or more stressors while the rest are solved for; `resolution` trades precision for
-speed; `diff_error` (percent) is the tolerance for accepting a grid point as a valid HC.
+pin one or more stressors while the rest are solved for; `n_prop` (the number of
+proportions searched per free stressor) trades precision for speed; `diff_error` (percent) is the tolerance for accepting a grid point as a valid HC.
 
 **Documentation:** all `@param` tags live centrally in `R/params.R` and are pulled in with
 `@inheritParams params`. Add new parameter docs there, not inline.
@@ -134,7 +134,7 @@ and contains stale `bayesnec` leftovers — treat as a menu, not a script).
 
 ```r
 roxygen2::roxygenise()                                   # after any roxygen change
-devtools::test()                                         # 555 expectations, ~370 s
+devtools::test()                                         # 566 expectations, ~360 s
 devtools::install(build_vignettes = FALSE, quick = TRUE) # quick reinstall
 rmarkdown::render("README.Rmd")                          # after editing README.Rmd
 rcmdcheck::rcmdcheck(args = c("--no-manual", "--as-cran"), error_on = "never")
@@ -169,7 +169,7 @@ package behaviour written during reviews, one folder per topic with the script t
 produced its numbers. Add each new topic to the table in `notes/README.md`, with the
 package versions it was computed with.
 
-**Testing:** `tests/testthat/`, one file per source file, 555 expectations. Shared fixtures
+**Testing:** `tests/testthat/`, one file per source file, 566 expectations. Shared fixtures
 live in `helper-fits.R`:
 
 * `test_fits()` memoises the `ccme_boron` / `ccme_cadmium` fits; `test_fits3()` adds
@@ -184,7 +184,7 @@ live in `helper-fits.R`:
   concentration range. Guard with `skip_if_no_bayesnec()`. Prefer the single models:
   `hc_fun()` on the model average draws at random (set a seed) and takes about 5 s a call.
   Under bayesnec 3.0.0 each equation has 2,400 draws, and `toxval::ecx()` takes about
-  0.2 s per proportion on one, so `additive_hc()` tests on these fits use a `resolution`
+  0.2 s per proportion on one, so `additive_hc()` tests on these fits use an `n_prop`
   of 10. To censor a hazard concentration, pass `x_range = c(x_range[1], 1.52)`: the
   `nec4param` EC10, EC20 and EC50 are about 1.50, 1.54 and 1.67.
   `toxval::effect_at()` takes about 3 s on one of the single models and about 17 s on the
@@ -248,8 +248,9 @@ against toxval 1.0.0 until `predev` is merged into it. These points remain open:
   (500 by default) across the evaluated range. For a `nec4param` fit, a small ECx falls
   up to one grid step below the threshold, so `hp_fun()` does not return the proportion
   it came from below about 0.02 (toxval#40, which proposes exact inversion).
-  `additive_hc()` inherits the error and cannot pass toxval's `resolution`, because it
-  has its own. One `CHARACTERISATION:` test in `test-hp_fun.R` records the behaviour.
+  `additive_hc()` inherits the error. A finer grid, passed as `resolution` through `...`,
+  reduces it and takes longer. One `CHARACTERISATION:` test in `test-hp_fun.R` records the
+  behaviour on the default grid.
 
 ### 2. Smaller open items
 
@@ -301,11 +302,16 @@ Note `License: GPL-2` needs **no** `LICENSE` file — R ships the standard text.
 - `hc_fun()` and `hp_fun()` pass msPAF's `type = "relative"` to toxval as `"range"`, the
   span from the control to the lowest response over the concentrations evaluated. toxval's
   own `"relative"` is the span to the fitted asymptote.
-- `additive_hc()` has its own `resolution`, so the `resolution` of `toxval::ecx()` and
-  `toxval::effect_at()` cannot be passed through its `...`.
-- The additive functions pass `...` to the method for every stressor, and `ssdtools::ssd_hc()`,
-  `ssd_hp()` and toxval's `bayesnec` methods refuse unknown arguments. So `seed`, `n_boot`
-  and `x_var` cannot be passed there in a list that mixes classes; the `drc`/`glm` default
+- `additive_hc()`'s own grid argument is `n_prop`, so `resolution` in its `...` reaches
+  `toxval::ecx()` and `toxval::effect_at()` as in the other functions. It refuses
+  `resolution` when no fit uses toxval, and warns when it is below toxval's default,
+  because before the rename `resolution` meant the number of proportions.
+- The additive functions pass `...` to the method for every stressor. `ssdtools::ssd_hc()`,
+  `ssd_hp()` and toxval's `bayesnec` methods refuse unknown arguments. The `fitdists`
+  methods drop the arguments of `toxval::ecx()` and `toxval::effect_at()`, and `seed` and
+  `n_boot`, before calling ssdtools (`ssd_dots()`), so those can be passed in a list that
+  mixes SSDs and concentration-response fits. `seed` and `n_boot` still cannot be passed in
+  a list that mixes `bnecfit` with `drc` or `glm` fits; the `drc`/`glm` default
   seed and `fitted_x_var()` are what let such a list run.
 - `toxval::effect_at()` returns `NA` both below the control concentration and above the
   highest concentration evaluated, and does not say which. `hp_toxval()` reads the range

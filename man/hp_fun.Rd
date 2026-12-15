@@ -18,7 +18,10 @@ the hazard proportions for.}
 
 \item{...}{Additional arguments passed through to the underlying method,
 ultimately to \code{\link[ssdtools:ssd_hc]{ssdtools::ssd_hc()}}, \code{\link[ssdtools:ssd_hp]{ssdtools::ssd_hp()}},
-\code{\link[toxval:ecx]{toxval::ecx()}} or \code{\link[toxval:effect_at]{toxval::effect_at()}} depending on the class of \code{x}.}
+\code{\link[toxval:ecx]{toxval::ecx()}} or \code{\link[toxval:effect_at]{toxval::effect_at()}} depending on the class of \code{x}.
+Arguments of \code{\link[toxval:ecx]{toxval::ecx()}} and \code{\link[toxval:effect_at]{toxval::effect_at()}}, such as \code{resolution}
+and \code{x_range}, are not passed to an SSD, so one set of arguments can serve a
+list that mixes SSDs and concentration-response fits.}
 }
 \description{
 Extracts the proportion effected given a defined toxicant concentration.

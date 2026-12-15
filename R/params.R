@@ -11,8 +11,10 @@
 #' concentrations for. These are proportion of the community in the case of a
 #' fitted ssd, or effect proportions relative to the control in the case of a
 #' concentration-response fitted model.
-#' @param resolution The number of values over which to find estimates
-#' large values will make the estimate more precise but will also be slow to run.
+#' @param n_prop The number of proportions at which each free stressor is
+#' evaluated in the search for the target. With `k` free stressors the search
+#' has `n_prop^k` points, so larger values give more precise curves and take
+#' longer.
 #' @param diff_error Percentage error in estimated additive_proportion affected
 #' considered acceptable as a valid HC estimate.
 #' @param fixed_conc A named list of concentration vectors for fixed stressors.
@@ -28,6 +30,9 @@
 #' @param ... Additional arguments passed through to the underlying method,
 #' ultimately to [ssdtools::ssd_hc()], [ssdtools::ssd_hp()],
 #' [toxval::ecx()] or [toxval::effect_at()] depending on the class of `x`.
+#' Arguments of [toxval::ecx()] and [toxval::effect_at()], such as `resolution`
+#' and `x_range`, are not passed to an SSD, so one set of arguments can serve a
+#' list that mixes SSDs and concentration-response fits.
 #' @name params
 #'
 #' @importFrom utils globalVariables
