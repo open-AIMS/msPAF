@@ -7,7 +7,7 @@ request added the `bnecfit` tests and issues #20 and #21, again when #1, #2, #3,
 #10, #12 and #21 were fixed, #27 was filed and #13 was fixed, and on 2026-12-08 when #4
 and #7 were fixed on `dev` and #27 on `predev`, and on 2026-12-14 when #17 was done and
 the concentration-response layer was planned onto toxval (#18, toxval#153), and when
-toxval#153 was merged into toxval `predev` (`9f7ec3a`) and #18 was done (PR #35), and on 2026-12-15 when #9 was done (PR #36). If the issue list has moved on substantially, trust the issues over this document.
+toxval#153 was merged into toxval `predev` (`9f7ec3a`) and #18 was done (PR #35), and on 2026-12-15 when #9 was done (PR #36), #15 was done (PR #37) and the contribution column was renamed (PR #38). If the issue list has moved on substantially, trust the issues over this document.
 
 ---
 
@@ -85,10 +85,10 @@ bnecfit
   #9 done on predev 2026-12-15 (PR #36)
 
 TEST INFRASTRUCTURE
-  #15 (ongoing harvest, feeds everything)
+  #15 done on predev 2026-12-15 (PR #37)
 
 FEATURES
-  #17 (contribution) done on predev 2026-12-14 (PR #33)
+  #17 (contribution) done on predev 2026-12-14 (PR #33); column renamed (PR #38)
   toxval#153 (effect at supplied concentrations) done on toxval predev 2026-12-14
     -> #18 (every concentration-response class through toxval, drc included) done on
        predev 2026-12-14 (PR #35)
@@ -141,7 +141,7 @@ the target. The follow-up review grouped slices by prediction index, stopped int
 across missing predictions, extended the grid to small targets, and removed the modelbased
 dependency.
 At proportion 0.05 for `ccme_boron` and `ccme_cadmium`, 36, 90 and 182 rows are returned
-at `resolution` 20, 50 and 100, where 0, 74 and 180 were.
+at `resolution` (now `n_prop`) 20, 50 and 100, where 0, 74 and 180 were.
 
 - **#19** — done on `predev` 2026-12-08 (PR #31). `additive_hc()` appends the exact axis
   intercepts to each co-dependence curve.
@@ -158,8 +158,14 @@ at `resolution` 20, 50 and 100, where 0, 74 and 180 were.
   `bnecfit` end to end through toxval: contaminant A with `ecx4param`, and contaminant B
   with a model average of `nec4param` and `ecx4param`. Contaminants are combined only
   within one species.
-- **#15** is an ongoing harvest of real usage from the gitignored `scratch/` folder. Worth
-  a pass early — `scratch/` is not tracked and could be deleted at any time. Data files in
+- **#15** — done on `predev` 2026-12-15 (PR #37). Tests cover SSDs fitted with
+  non-default settings, the exploratory `additive_hc()` calls, and two continuous fits for
+  species A. `additive_hc()`'s grid argument is renamed `n_prop`, so `resolution` in `...`
+  sets toxval's concentration grid. The additive functions refuse a list that mixes SSDs
+  with concentration-response fits, because the two proportions measure different things
+  (decision on #15). A small ECx of a `nec4param` fit is located on toxval's grid, so its
+  round trip fails below a proportion of about 0.02; a `CHARACTERISATION:` test records
+  this until toxval#40 inverts the curve exactly. Data files in
   `scratch/` are not used in tests or documentation; where a case needs a
   concentration-response fit, it uses the simulated case studies from #9. Species A's
   continuous responses reach zero, and are fitted with those zeros left-censored under a
@@ -197,8 +203,9 @@ at `resolution` 20, 50 and 100, where 0, 74 and 180 were.
   realisations. Start with `additive_hp()` — no grid, so it is cheapest. Planning
   documents (one for collaborators, one for Claude) come before any code.
 - **#17 (contribution)** — done on `predev` 2026-12-14 (PR #33). `additive_contribution()`
-  takes `method = "proportional"` (the spreadsheet method, default) or `"log"`. The
-  literature on apportioning an msPAF has not been reviewed; the decision is on #17.
+  takes `method = "proportional"` (the spreadsheet method, default) or `"log"`; the
+  decision is on #17. The default is the per cent relative contribution of Warne et al.
+  (2020), Eqn 3, and the column is `relative_contribution` (PR #38).
 
 ---
 
@@ -288,7 +295,7 @@ Two rules that follow from how this codebase fails:
 
 ## Suggested next work
 
-Every known defect on `dev` is fixed. On `predev`, #27, #19, #11, #17, #18 and #9 are done. The
+Every known defect on `dev` is fixed. On `predev`, #27, #19, #11, #17, #18, #9 and #15 are done. The
 order from here, decided 2026-12-14:
 
 1. toxval#153, a toxval function for the effect at supplied concentrations, on toxval
@@ -299,8 +306,8 @@ order from here, decided 2026-12-14:
 3. #16, uncertainty propagation, starting with planning documents.
 4. #14, documenting the output for three or more stressors, once #16 has added its columns.
 
-#15 touches only tests and can be done at any point; much of its list is now covered by
-the tests written under #1–#3, #9, #11 and #19.
+toxval#40 (exact inversion in place of the evaluation grid) would remove the one remaining
+`CHARACTERISATION:` test.
 
 ---
 
@@ -322,7 +329,7 @@ the tests written under #1–#3, #9, #11 and #19.
 | 12 | `expand = FALSE` length validation | bug | done (PR #24) | — | — |
 | 13 | `hp_fun.bnecfit()` single conc; `additive_hp()` fails on `bnecfit` | bug | done (PR #28) | — | — |
 | 14 | >2 stressor output hard to use | docs | — | S–M | predev |
-| 15 | Harvest tests from `scratch/` | tracking | — | ongoing | predev |
+| 15 | Harvest tests from `scratch/` | tracking | done (PR #37) | — | — |
 | 16 | Propagate uncertainty | feature | — | **L** | predev |
 | 17 | Component contribution function | feature | done (PR #33) | — | — |
 | 18 | drc support; every concentration-response class through toxval | feature | done (PR #35) | — | — |
