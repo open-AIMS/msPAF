@@ -5,7 +5,7 @@
 * `hp_fun()`, `hc_fun()` and `predict_fun()` gain methods for concentration-response fits
   of class `drc` (from `drc::drm()`), `glm` (from `stats::glm()`) and `brmsfit` (from
   `brms::brm()`), so these fits can be stressors in `additive_predict()`, `additive_hp()`,
-  `additive_hc()` and `additive_contribution()`, alone or mixed with SSDs. For every
+  `additive_hc()` and `additive_contribution()`, alone or with each other. For every
   concentration-response class, `hc_fun()` takes the ECx from `toxval::ecx()` and
   `hp_fun()` takes the effect from `toxval::effect_at()`, both for a decreasing response
   and with each realisation measured against its own control and span. toxval bootstraps
@@ -28,6 +28,24 @@
 * Input errors from `additive_hp()` now begin with the function name.
 
 ## Changes in behaviour
+
+* `additive_hc()`'s argument `resolution`, the number of proportions searched for each
+  free stressor, is renamed `n_prop`. `resolution` now passes through `...` to
+  `toxval::ecx()` and `toxval::effect_at()`, where it sets the number of concentrations on
+  which each concentration-response curve is evaluated, as it already did in `hc_fun()`,
+  `hp_fun()`, `additive_predict()` and `additive_hp()`. A finer grid places a small ECx of
+  a curve with a threshold, such as `nec4param`, more precisely, and takes longer. A call
+  written for the old argument, such as `additive_hc(fits, resolution = 50)`, now gives an
+  error when no fit uses toxval, and a warning when the value is below toxval's default of
+  500; positional calls are unchanged (#15).
+
+* `additive_predict()`, `additive_hp()`, `additive_hc()` and `additive_contribution()`
+  refuse a list that mixes SSDs with concentration-response fits. Independent Action
+  combines proportions of one kind: for an SSD the proportion is the fraction of species
+  affected, and for a concentration-response fit it is the effect on one species'
+  endpoint relative to control. A list such as
+  `list(boron = <fitdists>, ryegrass = <drc>)` ran before and returned a joint proportion
+  with no meaning (#15).
 
 * `additive_hp()` gains `fixed_prop`, so each stressor can be fixed by concentration or by
   proportion affected, in any mixture, for example

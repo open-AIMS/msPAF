@@ -130,3 +130,11 @@ test_that("additive_contribution rejects an unknown method", {
     "should be one of"
   )
 })
+
+test_that("additive_contribution refuses a list that mixes an SSD and a concentration-response fit", {
+  skip_if_no_ssddata()
+  skip_if_no_drc()
+  fits <- list(boron = test_fits()$boron, ryegrass = drc_fit())
+  expect_error(additive_contribution(fits, fixed_conc = list(boron = 1, ryegrass = 1)),
+               "^additive_contribution\\(\\): x mixes species sensitivity distributions")
+})

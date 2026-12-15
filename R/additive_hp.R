@@ -44,6 +44,7 @@ additive_hp_values <- function(x, fixed_conc, expand, ..., fixed_prop, xform, .f
      any(comp_x == "") || anyDuplicated(comp_x)){
     fail("x must be a named list with unique stressor names")
   }
+  check_one_level(x, .function_name)
 
   if("additive_proportions" %in% comp_x){
     fail("additive_proportions is reserved for the output column")
