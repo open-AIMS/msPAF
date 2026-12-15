@@ -7,7 +7,7 @@ request added the `bnecfit` tests and issues #20 and #21, again when #1, #2, #3,
 #10, #12 and #21 were fixed, #27 was filed and #13 was fixed, and on 2026-12-08 when #4
 and #7 were fixed on `dev` and #27 on `predev`, and on 2026-12-14 when #17 was done and
 the concentration-response layer was planned onto toxval (#18, toxval#153), and when
-toxval#153 was merged into toxval `predev` (`9f7ec3a`) and #18 was done (PR #35). If the issue list has moved on substantially, trust the issues over this document.
+toxval#153 was merged into toxval `predev` (`9f7ec3a`) and #18 was done (PR #35), and on 2026-12-15 when #9 was done (PR #36). If the issue list has moved on substantially, trust the issues over this document.
 
 ---
 
@@ -51,9 +51,9 @@ tested on `bayesnec::manec_example`, under toxval 1.0.0.
   paths work; under toxval 2.0.0 they work only on `predev`, where #27 was fixed (PR #30).
   A censored ECx is `Inf` there, with a `censored` column.
 
-**What is unverified.** The binomial branch of `hp_fun.bnecfit()` (models with a trials
-column), because `manec_example` is a gaussian fit (#9). That code is to be replaced under
-#18 rather than tested.
+**What is unverified.** A `bnecfit` whose curve levels off well above zero. A binomial
+`bnecfit` is tested on `predev` with two simulated fixtures (#9, PR #36), both of which
+fall to a lower asymptote near 0.01.
 
 **Test suite.** 196 expectations, all passing. No `CHARACTERISATION:` tests remain; the
 convention for them is in `CLAUDE.md`.
@@ -82,7 +82,7 @@ API HYGIENE
 
 bnecfit
   #13 done 2026-12-07 (PR #28)
-  #9 binomial branch only (rest done with bayesnec::manec_example); simulated fixtures
+  #9 done on predev 2026-12-15 (PR #36)
 
 TEST INFRASTRUCTURE
   #15 (ongoing harvest, feeds everything)
@@ -151,16 +151,19 @@ at `resolution` 20, 50 and 100, where 0, 74 and 180 were.
 
 ### Phase 4 — Test infrastructure
 
-- **#9** — mostly done. `bayesnec::manec_example` is a fitted model shipped with bayesnec,
-  and the test suite uses it with no Stan. What remains is a binomial `bnecfit`. The
-  fixtures are simulated concentration-response datasets, being prepared separately, fitted
-  with bayesnec 3.0.0 (bayesnec `predev`) and saved in `tests/testthat/` if small. Since #18
-  `hp_fun()` and `hc_fun()` call toxval for a `bnecfit`, so these fixtures test a binomial
-  fit end to end through toxval.
+- **#9** — done on `predev` 2026-12-15 (PR #36). The simulated case studies are two
+  species, each exposed to contaminants A and B: `species_a_continuous.csv` (a continuous
+  response) and `species_b_binomial.csv` (survival), both in `tests/testthat/fixtures/`.
+  Two binomial fixtures for species B, fitted with bayesnec 3.0.0, test a binomial
+  `bnecfit` end to end through toxval: contaminant A with `ecx4param`, and contaminant B
+  with a model average of `nec4param` and `ecx4param`. Contaminants are combined only
+  within one species.
 - **#15** is an ongoing harvest of real usage from the gitignored `scratch/` folder. Worth
   a pass early — `scratch/` is not tracked and could be deleted at any time. Data files in
   `scratch/` are not used in tests or documentation; where a case needs a
-  concentration-response fit, it uses the simulated fixtures from #9.
+  concentration-response fit, it uses the simulated case studies from #9. Species A's
+  continuous responses reach zero, and are fitted with those zeros left-censored under a
+  gaussian family.
 
 ### Phase 5 — New capability
 
@@ -285,7 +288,7 @@ Two rules that follow from how this codebase fails:
 
 ## Suggested next work
 
-Every known defect on `dev` is fixed. On `predev`, #27, #19, #11, #17 and #18 are done. The
+Every known defect on `dev` is fixed. On `predev`, #27, #19, #11, #17, #18 and #9 are done. The
 order from here, decided 2026-12-14:
 
 1. toxval#153, a toxval function for the effect at supplied concentrations, on toxval
@@ -296,9 +299,8 @@ order from here, decided 2026-12-14:
 3. #16, uncertainty propagation, starting with planning documents.
 4. #14, documenting the output for three or more stressors, once #16 has added its columns.
 
-#9 and #15 touch only tests and can be done at any point once the simulated
-concentration-response datasets are fitted with bayesnec 3.0.0; much of #15's list is now
-covered by the tests written under #1–#3, #11 and #19.
+#15 touches only tests and can be done at any point; much of its list is now covered by
+the tests written under #1–#3, #9, #11 and #19.
 
 ---
 
@@ -314,13 +316,13 @@ covered by the tests written under #1–#3, #11 and #19.
 | 6 | Bound `hp_fun.bnecfit()` to [0, 1], delete rounding | bug | done with #20 | — | — |
 | 7 | Interpolation weights; `length(z) == 1` narrowing | bug | done (PR #29) | — | — |
 | 8 | Retire CHARACTERISATION tests | tracking | done (PR #26) | — | — |
-| 9 | `bnecfit` binomial branch untested | tests | simulated datasets | S–M | predev |
+| 9 | `bnecfit` binomial branch untested | tests | done (PR #36) | — | — |
 | 10 | `additive_hp()` swallows unknown args | bug | done (PR #24) | — | — |
 | 11 | `fixed_prop` + mixed fixing | feature | done (PR #32) | — | — |
 | 12 | `expand = FALSE` length validation | bug | done (PR #24) | — | — |
 | 13 | `hp_fun.bnecfit()` single conc; `additive_hp()` fails on `bnecfit` | bug | done (PR #28) | — | — |
 | 14 | >2 stressor output hard to use | docs | — | S–M | predev |
-| 15 | Harvest tests from `scratch/` | tracking | simulated datasets (#9) for `bnecfit` cases | ongoing | predev |
+| 15 | Harvest tests from `scratch/` | tracking | — | ongoing | predev |
 | 16 | Propagate uncertainty | feature | — | **L** | predev |
 | 17 | Component contribution function | feature | done (PR #33) | — | — |
 | 18 | drc support; every concentration-response class through toxval | feature | done (PR #35) | — | — |
