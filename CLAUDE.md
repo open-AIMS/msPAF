@@ -66,7 +66,7 @@ frame out.
 | `additive_predict(x, proportion)` | `R/additive_predict.R` | Full response surface over a grid of proportions. |
 | `additive_hc(x, proportion, ...)` | `R/additive_hc.R` | Additive hazard concentrations at target proportions. For >1 stressor these are **co-dependence curves, not points** — the function searches a grid and interpolates the zero-crossing of `(additive_proportions - p)/p` by linear interpolation, then appends each curve's exact axis points. |
 | `additive_hp(x, fixed_conc, expand, ..., fixed_prop)` | `R/additive_hp.R` | Additive proportion affected with each stressor fixed by concentration or proportion. `expand = TRUE` crosses all fixed values. `FALSE` pairs them elementwise. |
-| `additive_contribution(x, fixed_conc, expand, ..., fixed_prop, method)` | `R/additive_contribution.R` | Percentage and absolute contributions to the additive proportion affected, with one row per scenario and stressor. `method` is `"proportional"` (default) or `"log"`. |
+| `additive_contribution(x, fixed_conc, expand, ..., fixed_prop, method)` | `R/additive_contribution.R` | Relative (percentage) and absolute contributions to the additive proportion affected, with one row per scenario and stressor. `method` is `"proportional"` (default) or `"log"`. |
 
 `additive_hc()` is the most intricate function in the package. `fixed_prop` / `fixed_conc`
 pin one or more stressors while the rest are solved for; `n_prop` (the number of
