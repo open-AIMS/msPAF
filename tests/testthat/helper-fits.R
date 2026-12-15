@@ -62,16 +62,16 @@ bnec_fits <- function() {
   .mspaf_test_cache$bnec
 }
 
-binomial_fits <- function() {
+species_b_fits <- function() {
   if (is.null(.mspaf_test_cache$binomial)) {
-    c_fit <- readRDS(test_path("fixtures", "binomial_c_ecx4param.rds"))
-    d_fit <- readRDS(test_path("fixtures", "binomial_d_manec.rds"))
-    nec <- suppressMessages(bayesnec::pull_out(d_fit, model = "nec4param", resolution = 10))
-    ecx <- suppressMessages(bayesnec::pull_out(d_fit, model = "ecx4param", resolution = 10))
+    a_fit <- readRDS(test_path("fixtures", "species_b_contaminant_a_ecx4param.rds"))
+    b_fit <- readRDS(test_path("fixtures", "species_b_contaminant_b_manec.rds"))
+    nec <- suppressMessages(bayesnec::pull_out(b_fit, model = "nec4param", resolution = 10))
+    ecx <- suppressMessages(bayesnec::pull_out(b_fit, model = "ecx4param", resolution = 10))
     .mspaf_test_cache$binomial <- list(
-      c = c_fit, d = d_fit, nec = nec, ecx = ecx,
-      c_range = range(c_fit$fit$data$conc),
-      d_range = range(nec$fit$data$conc)
+      contaminant_a = a_fit, contaminant_b = b_fit, nec = nec, ecx = ecx,
+      contaminant_a_range = range(a_fit$fit$data$conc),
+      contaminant_b_range = range(nec$fit$data$conc)
     )
   }
   .mspaf_test_cache$binomial

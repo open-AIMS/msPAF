@@ -1,5 +1,6 @@
-# Fit the binomial bnecfit test fixtures from the simulated dataset in
-# tests/testthat/fixtures/case_study_CD_binomial.csv.
+# Fit the binomial bnecfit test fixtures from the simulated survival data for
+# species B exposed to contaminants A and B, in
+# tests/testthat/fixtures/species_b_binomial.csv.
 #
 # Needs bayesnec >= 3.0.0 and a working CmdStan. Run from the package root.
 # Each fit takes a few minutes. The fixtures are kept small (4 chains, 2,000
@@ -10,7 +11,7 @@ options(brms.backend = "cmdstanr")
 
 set.seed(18)
 fixtures <- file.path("tests", "testthat", "fixtures")
-bin <- read.csv(file.path(fixtures, "case_study_CD_binomial.csv"))
+bin <- read.csv(file.path(fixtures, "species_b_binomial.csv"))
 # bnec() refuses integer concentrations.
 bin$conc <- as.numeric(bin$conc)
 
@@ -22,13 +23,13 @@ fit_binomial <- function(k, models){
 }
 
 # Only three concentrations (130, 170 and 250) describe the decline for
-# contaminant C, so nec4param has two modes for its threshold and does not converge.
+# contaminant A, so nec4param has two modes for its threshold and does not converge.
 # Only ecx4param is fitted, which gives a single-model bayesnecfit.
-binomial_c <- fit_binomial("C", "ecx4param")
-binomial_d <- fit_binomial("D", c("nec4param", "ecx4param"))
+contaminant_a <- fit_binomial("A", "ecx4param")
+contaminant_b <- fit_binomial("B", c("nec4param", "ecx4param"))
 
-saveRDS(binomial_c, file.path(fixtures, "binomial_c_ecx4param.rds"), compress = "xz")
-saveRDS(binomial_d, file.path(fixtures, "binomial_d_manec.rds"), compress = "xz")
+saveRDS(contaminant_a, file.path(fixtures, "species_b_contaminant_a_ecx4param.rds"), compress = "xz")
+saveRDS(contaminant_b, file.path(fixtures, "species_b_contaminant_b_manec.rds"), compress = "xz")
 
 # Check convergence before committing new fixtures.
 diagnose <- function(fit){
@@ -38,8 +39,8 @@ diagnose <- function(fit){
     divergent = sum(np$Value[np$Parameter == "divergent__"]))
 }
 print(rbind(
-  c_ecx4param = diagnose(binomial_c$fit),
-  d_nec4param = diagnose(pull_out(binomial_d, model = "nec4param")$fit),
-  d_ecx4param = diagnose(pull_out(binomial_d, model = "ecx4param")$fit)
+  a_ecx4param = diagnose(contaminant_a$fit),
+  b_nec4param = diagnose(pull_out(contaminant_b, model = "nec4param")$fit),
+  b_ecx4param = diagnose(pull_out(contaminant_b, model = "ecx4param")$fit)
 ))
-print(binomial_d$mod_stats[, c("model", "wi")])
+print(contaminant_b$mod_stats[, c("model", "wi")])
