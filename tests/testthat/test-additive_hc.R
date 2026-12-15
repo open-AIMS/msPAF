@@ -658,3 +658,93 @@ test_that("additive_hc meets the target for a binomial fit and an SSD", {
     expect_true(all(abs(joint - p) / p < diff_error / 100))
   }
 })
+
+expect_aims_targets <- function(fits, out, diff_error = 1) {
+  expect_gt(nrow(out), 0L)
+  p <- Map(function(fit, conc) {
+    values <- unique(conc)
+    ssd_prop(fit, values)[match(conc, values)]
+  }, fits, out[names(fits)])
+  joint <- 1 - (1 - p$aims_aluminium_marine) * (1 - p$aims_gallium_marine) *
+    (1 - p$aims_molybdenum_marine)
+  target <- as.numeric(as.character(out$proportion))
+  expect_true(all(abs(joint - target) / target < diff_error / 100))
+  p
+}
+
+test_that("additive_hc solves for molybdenum at fixed aluminium and gallium effects", {
+  skip_if_no_ssddata()
+  fits <- aims_fits()
+  out <- additive_hc(fits, resolution = 100, fixed_prop = list(
+    aims_aluminium_marine = 0.01, aims_gallium_marine = c(0.01, 0.05)
+  ))
+
+  p <- expect_aims_targets(fits, out)
+  expect_equal(unique(p$aims_aluminium_marine), 0.01, tolerance = 1e-6)
+  expect_equal(sort(unique(p$aims_gallium_marine)), c(0.01, 0.05), tolerance = 1e-6)
+})
+
+test_that("additive_hc crosses both sets of fixed values for gallium and molybdenum", {
+  skip_if_no_ssddata()
+  fits <- aims_fits()
+  out <- additive_hc(fits, resolution = 100,
+    fixed_prop = list(aims_molybdenum_marine = 0.01, aims_gallium_marine = c(0.01, 0.05)),
+    fixed_conc = list(aims_molybdenum_marine = 10, aims_gallium_marine = 10)
+  )
+
+  p <- expect_aims_targets(fits, out)
+  # Each stressor can take its fixed concentration or any of its fixed effects.
+  # At 10% all six pairs leave some effect for aluminium.
+  mo <- out$aims_molybdenum_marine == 10
+  ga <- out$aims_gallium_marine == 10
+  expect_equal(unique(p$aims_molybdenum_marine[!mo]), 0.01, tolerance = 1e-6)
+  expect_equal(sort(unique(p$aims_gallium_marine[!ga])), c(0.01, 0.05), tolerance = 1e-6)
+  at_target <- out$proportion == "0.1"
+  expect_true(any(ga[at_target]))
+  pairs <- table(mo[at_target], out$aims_gallium_marine[at_target])
+  expect_equal(dim(pairs), c(2L, 3L))
+  expect_true(all(pairs == 1L))
+})
+
+test_that("additive_hc solves for aluminium at fixed molybdenum and gallium concentrations", {
+  skip_if_no_ssddata()
+  fits <- aims_fits()
+  out <- additive_hc(fits, resolution = 100, fixed_conc = list(
+    aims_molybdenum_marine = 1, aims_gallium_marine = 1
+  ))
+
+  expect_aims_targets(fits, out)
+  expect_true(all(out$aims_molybdenum_marine == 1))
+  expect_true(all(out$aims_gallium_marine == 1))
+})
+
+test_that("additive_hc returns a curve for each fixed gallium effect at 5% tolerance", {
+  skip_if_no_ssddata()
+  fits <- aims_fits()
+  out <- additive_hc(fits, resolution = 30, diff_error = 5,
+                     fixed_prop = list(aims_gallium_marine = c(0.01, 0.05)))
+
+  p <- expect_aims_targets(fits, out, diff_error = 5)
+  expect_equal(sort(unique(p$aims_gallium_marine)), c(0.01, 0.05), tolerance = 1e-6)
+  curves <- table(out$proportion, out$aims_gallium_marine)
+  expect_true(all(curves[c("0.1", "0.2"), ] > 2L))
+})
+
+test_that("additive_hc meets the joint target for the two species A fits", {
+  skip_if_no_bayesnec()
+  fits <- species_a_fits()[c("contaminant_a", "contaminant_b")]
+  p <- 0.1
+  diff_error <- 1
+  out <- additive_hc(fits, proportion = p, resolution = 20, diff_error = diff_error)
+
+  expect_gt(nrow(out), 2L)
+  a <- hp_fun(fits$contaminant_a, out$contaminant_a)$est
+  b <- hp_fun(fits$contaminant_b, out$contaminant_b)$est
+  joint <- 1 - (1 - a) * (1 - b)
+  # toxval::ecx() places a small ECx of a nec4param fit too low (see the
+  # CHARACTERISATION test in test-hp_fun.R), so rows where contaminant A's
+  # effect is between 0 and 0.02 are not checked.
+  checked <- out$contaminant_a == 0 | a >= 0.02
+  expect_gt(sum(checked), 20L)
+  expect_true(all(abs(joint[checked] - p) / p < diff_error / 100))
+})

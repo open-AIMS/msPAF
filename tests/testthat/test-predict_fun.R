@@ -65,3 +65,10 @@ test_that("predict_fun delegates to hc_fun for binomial bnecfit inputs", {
     expect_equal(predicted, hc_fun(fit, proportion = 0.25))
   }
 })
+
+test_that("predict_fun agrees with predict on the non-default aluminium SSD", {
+  skip_if_no_ssddata()
+  fit <- aims_fits()$aims_aluminium_marine
+  p <- c(0.05, 0.1)
+  expect_equal(predict_fun(fit, proportion = p), predict(fit, proportion = p))
+})

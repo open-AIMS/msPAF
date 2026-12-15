@@ -33,6 +33,25 @@ test_fits3 <- function() {
   .mspaf_test_cache$fits3
 }
 
+aims_fits <- function() {
+  if (is.null(.mspaf_test_cache$aims)) {
+    marine <- list(
+      aims_aluminium_marine = ssddata::aims_aluminium_marine,
+      aims_gallium_marine = ssddata::aims_gallium_marine,
+      aims_molybdenum_marine = ssddata::aims_molybdenum_marine
+    )
+    use_dists <- c("lnorm", "llogis", "lgumbel", "weibull", "gamma", "lnorm_lnorm")
+    .mspaf_test_cache$aims <- lapply(marine, function(x) {
+      ssdtools::ssd_fit_dists(
+        data = x, left = "Conc", dists = use_dists, silent = TRUE,
+        reweight = FALSE, min_pmix = 3 / nrow(x), computable = TRUE,
+        at_boundary_ok = FALSE, rescale = FALSE
+      )
+    })
+  }
+  .mspaf_test_cache$aims
+}
+
 # Proportion affected on [0, 1], computed with ssdtools directly so that a check
 # does not depend on hp_fun().
 ssd_prop <- function(fit, conc) {
@@ -60,6 +79,19 @@ bnec_fits <- function() {
     )
   }
   .mspaf_test_cache$bnec
+}
+
+species_a_fits <- function() {
+  if (is.null(.mspaf_test_cache$continuous)) {
+    a_fit <- readRDS(test_path("fixtures", "species_a_contaminant_a_nec4param.rds"))
+    b_fit <- readRDS(test_path("fixtures", "species_a_contaminant_b_ecx4param.rds"))
+    .mspaf_test_cache$continuous <- list(
+      contaminant_a = a_fit, contaminant_b = b_fit,
+      contaminant_a_range = range(a_fit$fit$data$conc),
+      contaminant_b_range = range(b_fit$fit$data$conc)
+    )
+  }
+  .mspaf_test_cache$continuous
 }
 
 species_b_fits <- function() {

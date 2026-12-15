@@ -385,3 +385,39 @@ test_that("additive_hp combines a binomial fit and an SSD by Independent Action"
   expect_equal(nrow(out), 4L)
   expect_equal(out$additive_proportions, 1 - (1 - p_a) * (1 - p_boron))
 })
+
+test_that("additive_hp crosses species A concentrations and warns above the range", {
+  skip_if_no_bayesnec()
+  species <- species_a_fits()
+  fits <- species[c("contaminant_a", "contaminant_b")]
+  tested <- fits$contaminant_a$fit$data$conc
+  low <- min(tested[tested > 0]) / 2
+  high <- species$contaminant_a_range[2] + 1
+  conc <- list(contaminant_a = c(low, 20, high), contaminant_b = c(25, 55))
+  msg <- paste("Concentration(s)", high, "are above the highest concentration evaluated and return NA")
+  expect_warning(out <- additive_hp(fits, fixed_conc = conc, expand = TRUE), msg, fixed = TRUE)
+
+  expect_equal(out$contaminant_a, rep(conc$contaminant_a, 2))
+  expect_equal(out$contaminant_b, rep(conc$contaminant_b, each = 3))
+  expect_identical(is.na(out$additive_proportions), out$contaminant_a == high)
+  expect_warning(a <- hp_fun(fits$contaminant_a, conc$contaminant_a)$est, msg, fixed = TRUE)
+  b <- hp_fun(fits$contaminant_b, conc$contaminant_b)$est
+  expect_equal(out$additive_proportions, 1 - (1 - rep(a, 2)) * (1 - rep(b, each = 3)))
+})
+
+test_that("additive_hp keeps unique species A scenarios paired", {
+  skip_if_no_bayesnec()
+  fits <- species_a_fits()[c("contaminant_a", "contaminant_b")]
+  scenarios <- data.frame(
+    sample = 1:4, contaminant_a = c(30, 20, 30, 30), contaminant_b = c(25, 55, 25, 55)
+  )
+  fixed_conc <- as.list(unique(scenarios[c("contaminant_a", "contaminant_b")]))
+  out <- additive_hp(fits, fixed_conc = fixed_conc, expand = FALSE)
+
+  expect_equal(nrow(out), 3L)
+  expect_equal(out$contaminant_a, fixed_conc$contaminant_a)
+  expect_equal(out$contaminant_b, fixed_conc$contaminant_b)
+  a <- hp_fun(fits$contaminant_a, fixed_conc$contaminant_a)$est
+  b <- hp_fun(fits$contaminant_b, fixed_conc$contaminant_b)$est
+  expect_equal(out$additive_proportions, 1 - (1 - a) * (1 - b))
+})
