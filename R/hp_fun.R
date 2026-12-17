@@ -39,9 +39,9 @@
 #' concentration evaluated returns `NA`, with a warning, unless `extrapolate`
 #' extends the range.
 #'
-#' The classes `bayesnecgroupfit`, `bayesnechurdlefit` and `bayesnecjointfit`
-#' contain more than one curve and are not supported, nor is a fit with more
-#' than one group or response.
+#' This function requires a single curve. Use [additive_hp()] to treat each
+#' level of a grouped or joint bayesnec fit as a separate stressor.
+#' Hurdle fits are unsupported.
 #'
 #' @references
 #' Negri, A.P., Smith, R.A., King, O., Frangos, J., Warne, M.St.J. and
@@ -115,7 +115,7 @@ hp_toxval <- function(x, conc, type = "absolute", ...){
 
   # toxval::effect_at() returns effects as proportions of the span, not
   # percentages, so no conversion is needed.
-  vals <- muffle_toxval_range(effect_at(x, x = conc, type = effect_type, ...))
+  vals <- muffle_toxval_range(stressor_metric(effect_at, x, x = conc, type = effect_type, ...))
   vals <- vals[vals$direction == "decreasing", , drop = FALSE]
   curve_cols <- intersect(c("group", "response"), names(vals))
   if (length(curve_cols) && nrow(unique(as.data.frame(vals)[curve_cols])) > 1L) {
@@ -156,24 +156,6 @@ hp_toxval <- function(x, conc, type = "absolute", ...){
   # additive_*() apply 1 - prod(1 - p), which needs p on [0, 1].
   out[bounds] <- lapply(out[bounds], function(p) pmin(pmax(p, 0), 1))
   out
-}
-
-#' Lowest and highest concentrations toxval evaluates for a fit
-#'
-#' Predicts on a two-point grid with the prediction arguments in `...`.
-#' `extrapolate` is dropped, so the upper limit is that of the original range.
-#'
-#' @param x A concentration-response fit accepted by `toxval::toxval_predict()`.
-#' @param ... Arguments given to `toxval::effect_at()`.
-#' @return A numeric vector: the control concentration and the upper limit.
-#' @noRd
-toxval_range <- function(x, ...){
-  dots <- list(...)
-  keep <- c("x_var", "group_var", "x_range", "x_control", "n_boot", "seed",
-            "asymptote", "dpar")
-  pred <- do.call(toxval_predict,
-                  c(list(x), dots[intersect(names(dots), keep)], resolution = 2))
-  c(pred$meta$x_control[1], max(unlist(pred$meta$x_range)))
 }
 
 #' Warn that no effect is defined at some concentrations

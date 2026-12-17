@@ -15,7 +15,20 @@ The additive functions take SSDs only or concentration-response fits only,
 and refuse a list that mixes them: Independent Action combines proportions of
 one kind, the fraction of species affected for an SSD or the effect on one
 species' endpoint for a concentration-response fit. Concentration-response
-fits combined in one list should describe the same species and endpoint.}
+fits combined in one list should describe the same species and endpoint.
+
+The additive functions also accept \code{bayesnecgroupfit} and \code{bayesnecjointfit}
+objects from \code{bayesnec::bnec_group()} and \code{bayesnec::bnec_joint()}. Supply
+each object once, for example \code{x = list(metals = fit)}. Its levels replace
+the list entry in fitted order. For levels named copper and zinc, use
+\code{fixed_conc = list(copper = 1, zinc = 2)}. The enclosing name \code{metals}
+is discarded. All resulting stressor names must be unique.
+
+Use this only when each level represents one toxicant. A further factor
+such as a climate scenario is outside the scope of this calculation.
+Levels are evaluated separately (\code{pool = "none"}), by default relative
+to each level's own control. A numeric extrapolation limit must cover
+all levels of the fit. Hurdle fits are unsupported.}
 
 \item{proportion}{A numeric vector of proportion values to estimate hazard
 concentrations for. These are proportion of the community in the case of a
@@ -45,8 +58,9 @@ of those ECx values; the argument \code{prob_vals} sets other quantiles. With
 taken of the control response or the fitted response range, respectively.
 \code{"relative"} is passed to \code{toxval::ecx()} as its \code{"range"} type. \code{\link[=hp_fun]{hp_fun()}}
 uses the same realisations and spans, through \code{\link[toxval:effect_at]{toxval::effect_at()}}.
-The classes \code{bayesnecgroupfit}, \code{bayesnechurdlefit} and \code{bayesnecjointfit}
-are not supported, nor is a fit with more than one group or response.
+This function requires a single curve. Use \code{\link[=additive_predict]{additive_predict()}} to treat
+each level of a grouped or joint bayesnec fit as a separate stressor.
+Hurdle fits are unsupported.
 
 For \code{drc} and \code{glm} fits toxval draws parametric bootstrap replicates.
 msPAF passes \code{seed = 1} unless another \code{seed} is given, so that repeated

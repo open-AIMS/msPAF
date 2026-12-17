@@ -2,6 +2,12 @@
 
 ## New features
 
+* Each level of a `bnec_group()` or `bnec_joint()` fit can now represent
+  one stressor in the additive functions. Supply the fit once and use the
+  level names in `fixed_conc` and `fixed_prop`. Joint fits retain posterior
+  draw matching across stressors. Separately fitted levels are paired
+  independently (#40).
+
 * `additive_hp(ci = TRUE)` combines draws from independently fitted stressors
   and reports interval limits for the joint effect. It also reports limits
   on concentrations estimated from fixed proportions. `additive_contribution()`

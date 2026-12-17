@@ -25,7 +25,20 @@ The additive functions take SSDs only or concentration-response fits only,
 and refuse a list that mixes them: Independent Action combines proportions of
 one kind, the fraction of species affected for an SSD or the effect on one
 species' endpoint for a concentration-response fit. Concentration-response
-fits combined in one list should describe the same species and endpoint.}
+fits combined in one list should describe the same species and endpoint.
+
+The additive functions also accept \code{bayesnecgroupfit} and \code{bayesnecjointfit}
+objects from \code{bayesnec::bnec_group()} and \code{bayesnec::bnec_joint()}. Supply
+each object once, for example \code{x = list(metals = fit)}. Its levels replace
+the list entry in fitted order. For levels named copper and zinc, use
+\code{fixed_conc = list(copper = 1, zinc = 2)}. The enclosing name \code{metals}
+is discarded. All resulting stressor names must be unique.
+
+Use this only when each level represents one toxicant. A further factor
+such as a climate scenario is outside the scope of this calculation.
+Levels are evaluated separately (\code{pool = "none"}), by default relative
+to each level's own control. A numeric extrapolation limit must cover
+all levels of the fit. Hurdle fits are unsupported.}
 
 \item{fixed_conc}{A named list of concentration vectors for fixed stressors.}
 
@@ -43,7 +56,9 @@ ultimately to \code{\link[ssdtools:ssd_hc]{ssdtools::ssd_hc()}}, \code{\link[ssd
 The additive functions require \code{identity}.}
 
 \item{ci}{If \code{TRUE}, add lower and upper interval limits after each estimated
-quantity. Separate fits are assumed independent. If they share a control,
+quantity. Draws stay matched across levels of a joint posterior.
+Separate fits, including levels fitted separately by \code{bnec_group()},
+are assumed independent. If they share a control,
 positive dependence can make intervals for the joint effect too narrow.
 Use \code{\link[=set.seed]{set.seed()}} before the call to reproduce random pairing and bootstraps.}
 
@@ -80,7 +95,8 @@ both directions the same control and span.
 
 With \code{ci = TRUE}, the joint limits (\code{additive_proportions_lcl} and
 \code{additive_proportions_ucl}) are quantiles of Independent Action applied
-to randomly paired draws. Each pairing is reused across scenarios.
+to draws paired randomly between fits and matched within a joint fit.
+Each pairing is reused across scenarios.
 Supplied proportions stay fixed and their estimated concentrations receive
 \verb{_lcl} and \verb{_ucl} limits. Supplied concentrations have no concentration
 interval. If all proportions are supplied, both joint limits equal the

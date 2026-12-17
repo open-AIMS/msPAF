@@ -27,6 +27,7 @@
 #' @export
 additive_predict <- function(x, proportion = 1:99/100, ..., xform = identity,
                              ci = FALSE, level = 0.95, nboot = 1000){
+  x <- expand_stressor_levels(x, "additive_predict")
   check_ci(x, ci, level, nboot, ...)
   if (!identical(xform, identity)) {
     stop("additive_predict() requires concentrations in fitted units. Transform the result after prediction.",

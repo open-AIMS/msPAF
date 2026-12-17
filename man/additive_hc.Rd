@@ -27,7 +27,20 @@ The additive functions take SSDs only or concentration-response fits only,
 and refuse a list that mixes them: Independent Action combines proportions of
 one kind, the fraction of species affected for an SSD or the effect on one
 species' endpoint for a concentration-response fit. Concentration-response
-fits combined in one list should describe the same species and endpoint.}
+fits combined in one list should describe the same species and endpoint.
+
+The additive functions also accept \code{bayesnecgroupfit} and \code{bayesnecjointfit}
+objects from \code{bayesnec::bnec_group()} and \code{bayesnec::bnec_joint()}. Supply
+each object once, for example \code{x = list(metals = fit)}. Its levels replace
+the list entry in fitted order. For levels named copper and zinc, use
+\code{fixed_conc = list(copper = 1, zinc = 2)}. The enclosing name \code{metals}
+is discarded. All resulting stressor names must be unique.
+
+Use this only when each level represents one toxicant. A further factor
+such as a climate scenario is outside the scope of this calculation.
+Levels are evaluated separately (\code{pool = "none"}), by default relative
+to each level's own control. A numeric extrapolation limit must cover
+all levels of the fit. Hurdle fits are unsupported.}
 
 \item{proportion}{A numeric vector of proportion values to estimate hazard
 concentrations for. These are proportion of the community in the case of a
@@ -54,7 +67,9 @@ ultimately to \code{\link[ssdtools:ssd_hc]{ssdtools::ssd_hc()}}, \code{\link[ssd
 The additive functions require \code{identity}.}
 
 \item{ci}{If \code{TRUE}, add lower and upper interval limits after each estimated
-quantity. Separate fits are assumed independent. If they share a control,
+quantity. Draws stay matched across levels of a joint posterior.
+Separate fits, including levels fitted separately by \code{bnec_group()},
+are assumed independent. If they share a control,
 positive dependence can make intervals for the joint effect too narrow.
 Use \code{\link[=set.seed]{set.seed()}} before the call to reproduce random pairing and bootstraps.}
 
@@ -106,9 +121,9 @@ With \code{ci = TRUE}, leave exactly one stressor free. The free stressor and
 each stressor fixed by proportion receive concentration limits in columns
 ending in \verb{_lcl} and \verb{_ucl}. When a stressor has both types of fixed values,
 its limits are \code{NA} on the rows with a supplied concentration. To find the
-free stressor's limits, the function pairs draws from the fitted curves
-at random and solves for the remaining
-effect in each draw. A draw gives zero concentration when the fixed stressors
+free stressor's limits, the function pairs draws randomly between fits,
+keeps draws matched within a joint fit and solves for the remaining effect
+in each draw. A draw gives zero concentration when the fixed stressors
 alone reach the target. Limits can be \code{Inf} when draws are censored. Use
 \code{\link[=set.seed]{set.seed()}} before the call to reproduce the pairing and any SSD bootstraps.
 Computing intervals can take several seconds or longer depending on \code{nboot},

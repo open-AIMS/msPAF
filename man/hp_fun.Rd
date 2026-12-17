@@ -15,7 +15,20 @@ The additive functions take SSDs only or concentration-response fits only,
 and refuse a list that mixes them: Independent Action combines proportions of
 one kind, the fraction of species affected for an SSD or the effect on one
 species' endpoint for a concentration-response fit. Concentration-response
-fits combined in one list should describe the same species and endpoint.}
+fits combined in one list should describe the same species and endpoint.
+
+The additive functions also accept \code{bayesnecgroupfit} and \code{bayesnecjointfit}
+objects from \code{bayesnec::bnec_group()} and \code{bayesnec::bnec_joint()}. Supply
+each object once, for example \code{x = list(metals = fit)}. Its levels replace
+the list entry in fitted order. For levels named copper and zinc, use
+\code{fixed_conc = list(copper = 1, zinc = 2)}. The enclosing name \code{metals}
+is discarded. All resulting stressor names must be unique.
+
+Use this only when each level represents one toxicant. A further factor
+such as a climate scenario is outside the scope of this calculation.
+Levels are evaluated separately (\code{pool = "none"}), by default relative
+to each level's own control. A numeric extrapolation limit must cover
+all levels of the fit. Hurdle fits are unsupported.}
 
 \item{conc}{A names list of numeric vectors of concentrations to calculate
 the hazard proportions for.}
@@ -66,9 +79,9 @@ concentration has an effect of 0. A concentration above the highest
 concentration evaluated returns \code{NA}, with a warning, unless \code{extrapolate}
 extends the range.
 
-The classes \code{bayesnecgroupfit}, \code{bayesnechurdlefit} and \code{bayesnecjointfit}
-contain more than one curve and are not supported, nor is a fit with more
-than one group or response.
+This function requires a single curve. Use \code{\link[=additive_hp]{additive_hp()}} to treat each
+level of a grouped or joint bayesnec fit as a separate stressor.
+Hurdle fits are unsupported.
 }
 \references{
 Negri, A.P., Smith, R.A., King, O., Frangos, J., Warne, M.St.J. and

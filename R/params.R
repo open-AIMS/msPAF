@@ -9,6 +9,19 @@
 #' one kind, the fraction of species affected for an SSD or the effect on one
 #' species' endpoint for a concentration-response fit. Concentration-response
 #' fits combined in one list should describe the same species and endpoint.
+#'
+#' The additive functions also accept `bayesnecgroupfit` and `bayesnecjointfit`
+#' objects from `bayesnec::bnec_group()` and `bayesnec::bnec_joint()`. Supply
+#' each object once, for example `x = list(metals = fit)`. Its levels replace
+#' the list entry in fitted order. For levels named copper and zinc, use
+#' `fixed_conc = list(copper = 1, zinc = 2)`. The enclosing name `metals`
+#' is discarded. All resulting stressor names must be unique.
+#'
+#' Use this only when each level represents one toxicant. A further factor
+#' such as a climate scenario is outside the scope of this calculation.
+#' Levels are evaluated separately (`pool = "none"`), by default relative
+#' to each level's own control. A numeric extrapolation limit must cover
+#' all levels of the fit. Hurdle fits are unsupported.
 #' @param conc A names list of numeric vectors of concentrations to calculate
 #' the hazard proportions for.
 #' @param proportion A numeric vector of proportion values to estimate hazard
@@ -32,7 +45,9 @@
 #' @param xform Increasing function that transforms finite hazard-concentration draws.
 #'   The additive functions require `identity`.
 #' @param ci If `TRUE`, add lower and upper interval limits after each estimated
-#'   quantity. Separate fits are assumed independent. If they share a control,
+#'   quantity. Draws stay matched across levels of a joint posterior.
+#'   Separate fits, including levels fitted separately by `bnec_group()`,
+#'   are assumed independent. If they share a control,
 #'   positive dependence can make intervals for the joint effect too narrow.
 #'   Use [set.seed()] before the call to reproduce random pairing and bootstraps.
 #' @param level Central interval probability, strictly between 0 and 1.

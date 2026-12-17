@@ -27,7 +27,7 @@ hp_draws.bnecfit <- function(x, conc, nboot, type = "absolute", ..., level = 0.9
   args <- toxval_draw_args(x, nboot, ...)
   # effect_at() returns proportions of the span on the [0, 1] scale.
   vals <- muffle_toxval_range(
-    do.call(effect_at, c(list(x, x = conc, type = type, draws = TRUE), args))
+    do.call(stressor_metric, c(list(effect_at, x, x = conc, type = type, draws = TRUE), args))
   )
   out <- toxval_draw_matrix(vals, length(conc))
   if (anyNA(out)) {
@@ -86,8 +86,8 @@ hc_draws.bnecfit <- function(x, proportion, nboot, type = "absolute", ..., level
   }
   # ecx() takes proportions on [0, 1] and requires a positive value.
   vals <- muffle_toxval_censoring(
-    do.call(ecx, c(list(x, proportion = proportion[evaluate], type = type,
-                        draws = TRUE, xform = identity), args))
+    do.call(stressor_metric, c(list(ecx, x, proportion = proportion[evaluate], type = type,
+                                   draws = TRUE, xform = identity), args))
   )
   m <- toxval_draw_matrix(vals, sum(evaluate))
   if (any(m == -Inf, na.rm = TRUE)) {

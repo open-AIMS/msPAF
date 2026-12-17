@@ -113,9 +113,10 @@ boron free:
 3. With `ci = FALSE` (the default), output is identical to the current output: same
    columns, same values, same attributes. No stored test value may change.
 4. Posterior methods return draws in posterior order without subsampling. Permute once
-   per independently fitted object, currently one per stressor, and truncate to the
+   per independently fitted object and truncate to the
    smallest count. Keep matching within an object. Never keep matching across separate
-   objects, even for bootstrap fits that use the same default seed.
+   objects, even for bootstrap fits that use the same default seed. Levels of a
+   joint fit share one permutation. Each separately fitted group has its own.
 5. Limits are quantiles of the paired results at `(1 - level) / 2` and `(1 + level) / 2`,
    `type = 7`, unless an `Inf` is present, in which case `type = 1` (as `hc_toxval()` does,
    so that a limit among censored draws is `Inf`, not an interpolation towards it).

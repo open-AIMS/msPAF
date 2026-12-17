@@ -69,6 +69,7 @@ additive_contribution <- function(x, fixed_conc = NA, expand = TRUE, ..., fixed_
   if(any(c("ci", "level", "nboot") %in% ...names())){
     stop("additive_contribution() does not compute intervals.", call. = FALSE)
   }
+  x <- expand_stressor_levels(x, "additive_contribution")
   values <- additive_hp_values(x, fixed_conc, expand, ..., fixed_prop = fixed_prop,
                                xform = xform, .function_name = "additive_contribution")
   proportions <- as.matrix(values$proportions)

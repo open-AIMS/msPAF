@@ -21,7 +21,8 @@
 #'
 #' With `ci = TRUE`, the joint limits (`additive_proportions_lcl` and
 #' `additive_proportions_ucl`) are quantiles of Independent Action applied
-#' to randomly paired draws. Each pairing is reused across scenarios.
+#' to draws paired randomly between fits and matched within a joint fit.
+#' Each pairing is reused across scenarios.
 #' Supplied proportions stay fixed and their estimated concentrations receive
 #' `_lcl` and `_ucl` limits. Supplied concentrations have no concentration
 #' interval. If all proportions are supplied, both joint limits equal the
@@ -32,6 +33,7 @@
 #' @export
 additive_hp <- function(x, fixed_conc = NA, expand = TRUE, ..., fixed_prop = NA,
                         xform = identity, ci = FALSE, level = 0.95, nboot = 1000){
+  x <- expand_stressor_levels(x, "additive_hp")
   check_ci(x, ci, level, nboot, ...)
   values <- additive_hp_values(x, fixed_conc, expand, ..., fixed_prop = fixed_prop,
                                xform = xform, .function_name = "additive_hp")
@@ -53,7 +55,7 @@ additive_hp <- function(x, fixed_conc = NA, expand = TRUE, ..., fixed_prop = NA,
   if(!length(draws)){
     limits$additive_proportions <- cbind(joint, joint)
   } else {
-    draws <- pair_draws(draws, nboot)
+    draws <- pair_draws(draws, nboot, stressor_groups(x[names(draws)]))
     # Work one scenario at a time to avoid a draws-by-grid allocation.
     missing <- numeric(length(joint))
     bounds <- matrix(NA_real_, length(joint), 2L)

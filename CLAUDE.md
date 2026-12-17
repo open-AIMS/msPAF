@@ -62,6 +62,12 @@ control** — analogous to the `x` in `ECx`.
 **Upper layer — user-facing additive functions**, each a named list of fits in, a data
 frame out.
 
+`expand_stressor_levels()` expands grouped and joint bayesnec fits before
+matching fixed values. `stressor_metric()` selects unpooled toxval rows by level.
+Pass `stressor_groups()` the expanded fits in the same order as the matrices
+going to `pair_draws()`. Levels of one joint fit share an index permutation.
+Separately fitted levels can have different draw counts and pair independently.
+
 | Function | File | Purpose |
 |---|---|---|
 | `additive_predict(x, proportion)` | `R/additive_predict.R` | Full response surface over a grid of proportions. |

@@ -56,8 +56,11 @@ response happens to be high affects both fits at once, and random pairing ignore
 link. With positive dependence from a shared control, independent pairing is expected
 to give too narrow an interval for the joint proportion. This follows from the sign
 of the dependence and has not been measured. msPAF cannot detect shared data.
-At this stage it refuses joint fits. Issue #40 covers keeping levels of a joint
-fit together, including shared curve parameters planned in open-AIMS/bayesnec#675.
+For a joint fit supplied once, msPAF keeps the levels of each posterior draw
+together (#40). This preserves any dependence in the supplied draws, including
+that expected from shared curve parameters planned in open-AIMS/bayesnec#675.
+Dependence lost upstream through separate model averaging by level cannot be
+recovered here (open-AIMS/bayesnec#617).
 
 The first decision needed is whether msPAF may assume that the fits are independent, and
 say so in the documentation. The alternative is to offer intervals only where independence can be checked,

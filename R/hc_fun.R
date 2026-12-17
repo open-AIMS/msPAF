@@ -16,8 +16,9 @@
 #' taken of the control response or the fitted response range, respectively.
 #' `"relative"` is passed to `toxval::ecx()` as its `"range"` type. [hp_fun()]
 #' uses the same realisations and spans, through [toxval::effect_at()].
-#' The classes `bayesnecgroupfit`, `bayesnechurdlefit` and `bayesnecjointfit`
-#' are not supported, nor is a fit with more than one group or response.
+#' This function requires a single curve. Use [additive_predict()] to treat
+#' each level of a grouped or joint bayesnec fit as a separate stressor.
+#' Hurdle fits are unsupported.
 #'
 #' For `drc` and `glm` fits toxval draws parametric bootstrap replicates.
 #' msPAF passes `seed = 1` unless another `seed` is given, so that repeated
@@ -117,8 +118,8 @@ hc_toxval <- function(x, proportion, type = "absolute",
 
   # toxval::ecx() takes proportion on [0, 1], not a percentage.
   vals <- muffle_toxval_censoring(
-    ecx(x, proportion = proportion, type = ecx_type, prob_vals = prob_vals,
-        draws = TRUE, xform = identity, ...)
+    stressor_metric(ecx, x, proportion = proportion, type = ecx_type,
+                    prob_vals = prob_vals, draws = TRUE, xform = identity, ...)
   )
   vals <- vals[vals$direction == "decreasing", , drop = FALSE]
   curve_cols <- intersect(c("group", "response"), names(vals))
@@ -183,7 +184,7 @@ chk_bnec_class <- function(x){
   unsupported <- c("bayesnecgroupfit", "bayesnechurdlefit", "bayesnecjointfit")
   cls <- intersect(class(x), unsupported)
   if (length(cls)) {
-    stop("x is a ", cls[1], ", which msPAF does not support; supply a ",
+    stop("x is a ", cls[1], ". This method requires a single curve. Supply a ",
          "bayesnecfit or bayesmanecfit.", call. = FALSE)
   }
   invisible(x)
