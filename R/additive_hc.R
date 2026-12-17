@@ -79,7 +79,7 @@ additive_hc <- function(x, proportion = c(0.01, 0.05, 0.1, 0.2),
   }
   check_one_level(x, "additive_hc")
   check_ci(x, ci, level, nboot, ...)
-  if(ci && any(names_all %in% c("additive_proportions", "proportion", "diff_vals"))){
+  if(any(names_all %in% c("additive_proportions", "proportion", "diff_vals"))){
     stop("additive_proportions, proportion and diff_vals are reserved column names",
          call. = FALSE)
   }

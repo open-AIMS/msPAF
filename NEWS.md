@@ -40,6 +40,14 @@
 
 ## Changes in behaviour
 
+* `additive_hc()` rejects a stressor named `additive_proportions`, `proportion` or
+  `diff_vals`, the names it uses for its own columns, as `additive_hp()` and
+  `additive_predict()` already rejected theirs. With a stressor named `proportion`
+  or `diff_vals`, the result previously held the target proportion or the search
+  difference in place of that stressor's concentrations, and with one named
+  `additive_proportions` the call aborted with an internal error about vector
+  sizes (#16).
+
 * `additive_hc()`'s argument `resolution`, the number of proportions searched for each
   free stressor, is renamed `n_prop`. `resolution` now passes through `...` to
   `toxval::ecx()` and `toxval::effect_at()`, where it sets the number of concentrations on
