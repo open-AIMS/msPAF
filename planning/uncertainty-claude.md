@@ -5,13 +5,12 @@ document is `uncertainty-human.md`; every decision here also appears there, and 
 are edited together. Numbers come from `planning/uncertainty-demo.R` (Windows, R 4.5.1,
 ssdtools 2.7.0, toxval 2.0.0 `predev` `9f7ec3a`, bayesnec 3.0.0, seed 16).
 
-The work is in three phases, one pull request each to `predev`: phase 1 adds the
+The work is in three phases in one pull request to `predev`. Phase 1 adds the
 internal draw functions and intervals in `additive_hp()`, and makes
 `additive_contribution()` refuse `ci`; phase 2 adds concentration intervals in
 `additive_predict()`; phase 3 adds intervals in `additive_hc()` with one free stressor.
 
-Status of the three decisions put to the maintainer: pending. Do not start a phase whose
-decision is not recorded on #16.
+The maintainer approved all three recommendations on #16 on 2026-12-17.
 
 | Decision | Recommendation | Affects |
 |---|---|---|
@@ -113,8 +112,10 @@ boron free:
    column are computed exactly as now. Only new `*_lcl` and `*_ucl` columns are added.
 3. With `ci = FALSE` (the default), output is identical to the current output: same
    columns, same values, same attributes. No stored test value may change.
-4. Draws of different stressors are paired after an independent random permutation of each
-   stressor's draws, and truncated to the smallest count among the stressors involved.
+4. Posterior methods return draws in posterior order without subsampling. Permute once
+   per independently fitted object, currently one per stressor, and truncate to the
+   smallest count. Keep matching within an object. Never keep matching across separate
+   objects, even for bootstrap fits that use the same default seed.
 5. Limits are quantiles of the paired results at `(1 - level) / 2` and `(1 + level) / 2`,
    `type = 7`, unless an `Inf` is present, in which case `type = 1` (as `hc_toxval()` does,
    so that a limit among censored draws is `Inf`, not an interpolation towards it).
@@ -222,7 +223,8 @@ pair_draws <- function(draws, nboot)   # draws: named list of matrices, one per 
 ```
 
 1. `n <- min(nboot, vapply(draws, nrow, integer(1)))`.
-2. For each stressor, `rows <- sample.int(nrow(m), n)`; keep `m[rows, , drop = FALSE]`.
+2. For each independent fit, take `rows <- sample.int(nrow(m), n)` and keep
+   `m[rows, , drop = FALSE]` for every matrix from that fit.
    Sampling without replacement both truncates and permutes. Permutation is required for
    SSDs (samples grouped by distribution; see the ssdtools facts) and harmless for the others.
 3. If `n < nboot` for an SSD because of failed bootstraps, no message (ssdtools already

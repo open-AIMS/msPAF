@@ -8,6 +8,7 @@
 #' `w[i] / sum(w) * 100`, and its absolute contribution is
 #' `relative_contribution[i] / 100 * msPAF`. Absolute contributions sum to the
 #' scenario's msPAF.
+#' This function does not compute intervals. It rejects `ci`, `level` and `nboot`.
 #'
 #' With `method = "proportional"`, the default, `w = p`: each stressor's
 #' proportion affected is divided by the sum of the stressors' proportions, not
@@ -65,6 +66,9 @@
 additive_contribution <- function(x, fixed_conc = NA, expand = TRUE, ..., fixed_prop = NA,
                                   method = c("proportional", "log"), xform = identity){
   method <- match.arg(method)
+  if(any(c("ci", "level", "nboot") %in% ...names())){
+    stop("additive_contribution() does not compute intervals.", call. = FALSE)
+  }
   values <- additive_hp_values(x, fixed_conc, expand, ..., fixed_prop = fixed_prop,
                                xform = xform, .function_name = "additive_contribution")
   proportions <- as.matrix(values$proportions)

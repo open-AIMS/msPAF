@@ -29,9 +29,20 @@
 #' A hazard concentration of a concentration-response fit that is above the
 #' highest concentration evaluated is `Inf` (see [hc_fun()]). Grid points with
 #' such a concentration are not used in the search for the target, and no axis
-#' point with such a concentration is returned. No returned concentration is
-#' therefore `Inf`, and one warning names the stressors and target proportions
-#' affected.
+#' point with such a concentration is returned. One warning names the stressors
+#' and target proportions whose point estimates were affected.
+#'
+#' With `ci = TRUE`, leave exactly one stressor free. The free stressor and
+#' each stressor fixed by proportion receive concentration limits in columns
+#' ending in `_lcl` and `_ucl`. When a stressor has both types of fixed values,
+#' its limits are `NA` on the rows with a supplied concentration. To find the
+#' free stressor's limits, the function pairs draws from the fitted curves
+#' at random and solves for the remaining
+#' effect in each draw. A draw gives zero concentration when the fixed stressors
+#' alone reach the target. Limits can be `Inf` when draws are censored. Use
+#' [set.seed()] before the call to reproduce the pairing and any SSD bootstraps.
+#' Computing intervals can take several seconds or longer depending on `nboot`,
+#' `n_prop`, and the fitted models.
 #'
 #' Arguments in `...` go to [predict_fun()] for free stressors and
 #' `fixed_prop` values, and to [hp_fun()] for `fixed_conc` values, so options
@@ -55,7 +66,8 @@
 #' @export
 additive_hc <- function(x, proportion = c(0.01, 0.05, 0.1, 0.2),
                         n_prop = 100, diff_error=1,
-                        fixed_prop = NA, fixed_conc = NA, ..., xform = identity){
+                        fixed_prop = NA, fixed_conc = NA, ..., xform = identity,
+                        ci = FALSE, level = 0.95, nboot = 1000){
   if (!identical(xform, identity)) {
     stop("additive_hc() requires concentrations in fitted units. Transform the result after prediction.",
          call. = FALSE)
@@ -66,6 +78,11 @@ additive_hc <- function(x, proportion = c(0.01, 0.05, 0.1, 0.2),
     stop("x must be a named list")
   }
   check_one_level(x, "additive_hc")
+  check_ci(x, ci, level, nboot, ...)
+  if(ci && any(names_all %in% c("additive_proportions", "proportion", "diff_vals"))){
+    stop("additive_proportions, proportion and diff_vals are reserved column names",
+         call. = FALSE)
+  }
   if(!is.numeric(proportion) || is.complex(proportion) ||
      anyNA(proportion) || any(proportion <= 0 | proportion >= 1)){
     stop("proportion must have values strictly between 0 and 1")
@@ -81,10 +98,15 @@ additive_hc <- function(x, proportion = c(0.01, 0.05, 0.1, 0.2),
                   at = "target proportion(s)",
                   action = "No hazard concentration is returned for those targets.")
     finite <- is.finite(est)
-    return(bind_rows(setNames(
+    out <- bind_rows(setNames(
       list(est[finite], proportion[finite], as.factor(proportion)[finite]),
       c(names_all, "additive_proportions", "proportion")
-    )))
+    ))
+    if(ci){
+      limits <- hc_intervals(x, names_all, proportion[finite], n_prop, level, nboot, ...)
+      out <- insert_intervals(out, limits)
+    }
+    return(out)
   }
 
   names_fixedP <- names(fixed_prop) 
@@ -97,6 +119,12 @@ additive_hc <- function(x, proportion = c(0.01, 0.05, 0.1, 0.2),
     if(length(setdiff(names_fixed, names_all))>0){
       stop("Your fixed names are not present in x")
     }
+  }
+
+  if(ci && length(names_free) != 1L){
+    stop("additive_hc() computes intervals only when every stressor but one is fixed. ",
+         "Free stressors: ", if(length(names_free)) paste(names_free, collapse = ", ") else "none",
+         ".", call. = FALSE)
   }
 
   fixed_predictions <- fixed_values(x, fixed_conc, fixed_prop, ...)
@@ -133,18 +161,29 @@ additive_hc <- function(x, proportion = c(0.01, 0.05, 0.1, 0.2),
     # Keep rows with an Inf concentration: crossing_points() does not interpolate
     # across them, whereas dropping them would let it interpolate between their
     # neighbours, although the crossing may be among the censored rows.
-    points <- lapply(names_free, FUN = function(l){
+    crossings <- lapply(names_free, FUN = function(l){
         # Equal concentrations can represent different prediction rows.
         slice_cols <- setdiff(names_all, l)
         slices <- grid |> group_by(across(all_of(slice_cols))) |> group_rows()
 
-        lapply(slices, function(rows){
+        by_slice <- lapply(slices, function(rows){
           crossing_points(hc_dat[rows, , drop = FALSE], cols, diff_error, l)
-        }) |>
-          bind_rows() |>
+        })
+        candidates <- bind_rows(by_slice)
+        indices <- NULL
+        if(ci){
+          keep <- which(abs(candidates$additive_proportions - p)/p < diff_error/100)
+          slice_id <- rep(seq_along(slices), vapply(by_slice, nrow, integer(1)))[keep]
+          stopifnot(!anyDuplicated(slice_id))
+          source_rows <- vapply(slices[slice_id], `[`, integer(1), 1L)
+          indices <- grid[source_rows, slice_cols, drop = FALSE]
+        }
+        points <- candidates |>
           dplyr::filter((abs(additive_proportions-p)/p)<(diff_error/100)) |>
           mutate(proportion = as.factor(p))
-      }) |> bind_rows()
+        list(points = points, indices = indices)
+      })
+    points <- lapply(crossings, `[[`, "points") |> bind_rows()
     if(length(names_free) > 1){
       axis <- axis_points(x, p, pred_vals, names_free, diff_error, ...)
       censored <- union(censored, axis$censored)
@@ -154,7 +193,8 @@ additive_hc <- function(x, proportion = c(0.01, 0.05, 0.1, 0.2),
         points <- points[path_order(points, names_free, setdiff(names_all, names_free), position), ]
       }
     }
-    list(points = points, censored = censored)
+    list(points = points, censored = censored,
+         indices = if(ci) crossings[[1L]]$indices)
   })
 
   censored <- lapply(setNames(nm = names_all), function(y){
@@ -163,7 +203,16 @@ additive_hc <- function(x, proportion = c(0.01, 0.05, 0.1, 0.2),
   warn_censored(censored, at = "target proportion(s)",
                 action = paste("Grid points with those concentrations were not used in",
                                "the search, and no axis point is returned for them."))
-  lapply(by_target, function(b) b$points) |> bind_rows()
+  out <- lapply(by_target, function(b) b$points) |> bind_rows()
+  if(ci){
+    targets <- rep(proportion, vapply(by_target, function(b) nrow(b$points), integer(1)))
+    indices <- lapply(by_target, `[[`, "indices") |> bind_rows()
+    limits <- hc_intervals(x, names_free, targets, n_prop, level, nboot, ...,
+                           indices = indices, fixed_predictions = fixed_predictions,
+                           fixed_conc = fixed_conc, fixed_prop = fixed_prop)
+    out <- insert_intervals(out, limits)
+  }
+  out
 }
 
 #' Points where the co-dependence curves meet each free stressor's axis

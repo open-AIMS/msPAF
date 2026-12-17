@@ -17,8 +17,7 @@ posterior draws of a `bayesnec` fit and the bootstrap replicates of a `drc` or `
 joint proportion affected of 0.24 reads very differently if its interval is 0.12 to 0.35
 than if it is 0.23 to 0.25, and at present a user cannot tell which.
 
-Three decisions are needed before work starts, on the independence of the fits, on
-`additive_predict()` and on `additive_hc()`.
+The maintainer approved the three recommendations below on #16 on 2026-12-17.
 
 ## Combining the uncertainty of several stressors
 
@@ -54,8 +53,11 @@ built from separate toxicity databases, or two concentration-response experiment
 not correct when two fits share data, for example two contaminants tested on one species
 in a single experiment with a common control group. There, a draw in which the control
 response happens to be high affects both fits at once, and random pairing ignores that
-link. msPAF cannot detect shared data, and a joint model of both contaminants would be
-needed to handle it, which is outside this work.
+link. With positive dependence from a shared control, independent pairing is expected
+to give too narrow an interval for the joint proportion. This follows from the sign
+of the dependence and has not been measured. msPAF cannot detect shared data.
+At this stage it refuses joint fits. Issue #40 covers keeping levels of a joint
+fit together, including shared curve parameters planned in open-AIMS/bayesnec#675.
 
 The first decision needed is whether msPAF may assume that the fits are independent, and
 say so in the documentation. The alternative is to offer intervals only where independence can be checked,
@@ -162,7 +164,7 @@ unless the user sets a seed with `set.seed()`.
 
 ## Order of the work
 
-The work is done in three pull requests to `predev`, each usable on its own.
+The work is organised into three steps in one pull request to `predev`.
 
 1. `additive_hp()` with intervals. This adds the internal functions that obtain aligned
    draws from each fit class, which the later steps reuse, and the three arguments. It is

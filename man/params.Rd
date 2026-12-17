@@ -45,6 +45,20 @@ have the same length for elementwise pairing.}
 \item{xform}{Increasing function that transforms finite hazard-concentration draws.
 The additive functions require \code{identity}.}
 
+\item{ci}{If \code{TRUE}, add lower and upper interval limits after each estimated
+quantity. Separate fits are assumed independent. If they share a control,
+positive dependence can make intervals for the joint effect too narrow.
+Use \code{\link[=set.seed]{set.seed()}} before the call to reproduce random pairing and bootstraps.}
+
+\item{level}{Central interval probability, strictly between 0 and 1.
+With \code{ci = TRUE}, use this instead of \code{prob_vals}.}
+
+\item{nboot}{Number of bootstrap replicates for intervals and maximum number
+of draws to pair, at least 10. Fewer than 100 may give unstable limits.
+Pairing uses the smallest available draw count, without replacement.
+More replicates take longer. If supplied, \code{n_boot} must agree with \code{nboot}
+when computing intervals.}
+
 \item{...}{Additional arguments passed through to the underlying method,
 ultimately to \code{\link[ssdtools:ssd_hc]{ssdtools::ssd_hc()}}, \code{\link[ssdtools:ssd_hp]{ssdtools::ssd_hp()}},
 \code{\link[toxval:ecx]{toxval::ecx()}} or \code{\link[toxval:effect_at]{toxval::effect_at()}} depending on the class of \code{x}.}

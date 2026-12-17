@@ -10,7 +10,10 @@ additive_hp(
   expand = TRUE,
   ...,
   fixed_prop = NA,
-  xform = identity
+  xform = identity,
+  ci = FALSE,
+  level = 0.95,
+  nboot = 1000
 )
 }
 \arguments{
@@ -38,6 +41,20 @@ ultimately to \code{\link[ssdtools:ssd_hc]{ssdtools::ssd_hc()}}, \code{\link[ssd
 
 \item{xform}{Increasing function that transforms finite hazard-concentration draws.
 The additive functions require \code{identity}.}
+
+\item{ci}{If \code{TRUE}, add lower and upper interval limits after each estimated
+quantity. Separate fits are assumed independent. If they share a control,
+positive dependence can make intervals for the joint effect too narrow.
+Use \code{\link[=set.seed]{set.seed()}} before the call to reproduce random pairing and bootstraps.}
+
+\item{level}{Central interval probability, strictly between 0 and 1.
+With \code{ci = TRUE}, use this instead of \code{prob_vals}.}
+
+\item{nboot}{Number of bootstrap replicates for intervals and maximum number
+of draws to pair, at least 10. Fewer than 100 may give unstable limits.
+Pairing uses the smallest available draw count, without replacement.
+More replicates take longer. If supplied, \code{n_boot} must agree with \code{nboot}
+when computing intervals.}
 }
 \description{
 Calculates the additive proportion affected by fixed stressors
@@ -60,4 +77,12 @@ and proportions with censored concentrations.
 Arguments in \code{...} go to \code{\link[=hp_fun]{hp_fun()}} for \code{fixed_conc} and \code{\link[=predict_fun]{predict_fun()}}
 for \code{fixed_prop}, so options such as \code{type}, \code{x_range} and \code{x_control} give
 both directions the same control and span.
+
+With \code{ci = TRUE}, the joint limits (\code{additive_proportions_lcl} and
+\code{additive_proportions_ucl}) are quantiles of Independent Action applied
+to randomly paired draws. Each pairing is reused across scenarios.
+Supplied proportions stay fixed and their estimated concentrations receive
+\verb{_lcl} and \verb{_ucl} limits. Supplied concentrations have no concentration
+interval. If all proportions are supplied, both joint limits equal the
+estimate. Generating draws adds a second prediction for each fit.
 }

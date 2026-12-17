@@ -14,11 +14,20 @@
 #' [predict_fun()] for every element of `x`.
 #' Use the fitted concentration units throughout the grid. The names
 #' `additive_proportions` and `censored` are reserved for result columns.
+#'
+#' With `ci = TRUE`, each stressor's concentration is followed by its
+#' `_lcl` and `_ucl` limits. Each fit is evaluated at the requested proportions
+#' before expanding the grid, so bootstrap work scales with the number of fits.
+#' The joint proportion depends only on the supplied proportions and has no
+#' interval. A limit can be `Inf` even when the estimate is finite. Only
+#' censored estimates set the `censored` flag.
 #' 
 #' @inheritParams params
 #' 
 #' @export
-additive_predict <- function(x, proportion = 1:99/100, ..., xform = identity){
+additive_predict <- function(x, proportion = 1:99/100, ..., xform = identity,
+                             ci = FALSE, level = 0.95, nboot = 1000){
+  check_ci(x, ci, level, nboot, ...)
   if (!identical(xform, identity)) {
     stop("additive_predict() requires concentrations in fitted units. Transform the result after prediction.",
          call. = FALSE)
@@ -32,6 +41,13 @@ additive_predict <- function(x, proportion = 1:99/100, ..., xform = identity){
   check_one_level(x, "additive_predict")
 
   pred_vals <- lapply(x, FUN = function(y){
+    if(ci && inherits(y, "fitdists")){
+      return(predict_fun(y, proportion, ci = TRUE, level = level, nboot = nboot, ...))
+    }
+    if(ci && is_toxval_fit(y)){
+      probs <- c(0.5, interval_probs(level))
+      return(muffle_mspaf_censoring(predict_fun(y, proportion, prob_vals = probs, ...)))
+    }
     muffle_mspaf_censoring(predict_fun(y, proportion = proportion, ...))
   })
 
@@ -43,5 +59,18 @@ additive_predict <- function(x, proportion = 1:99/100, ..., xform = identity){
   warn_censored(lapply(pred_vals, function(y) y$proportion[is.infinite(y$est)]),
                 at = "proportion(s)",
                 action = "They are returned as Inf; see the `censored` column.")
-  cbind(hc_vals, additive_proportions, censored)
+  out <- cbind(hc_vals, additive_proportions, censored)
+  if(!ci) return(out)
+  indices <- expand.grid(lapply(pred_vals, function(y) seq_along(y$est)))
+  limits <- Map(function(fit, pred, i){
+    # Keep the usual point estimate even if a different bootstrap count
+    # was requested for the interval.
+    if(inherits(fit, c("drc", "glm")) && nboot != 1000 && !"n_boot" %in% ...names()){
+      bounds <- concentration_limits(fit, pred$proportion, level, nboot, ...)
+    } else {
+      bounds <- as.matrix(pred[c("lcl", "ucl")])
+    }
+    bounds[i, , drop = FALSE]
+  }, x, pred_vals, indices)
+  insert_intervals(out, limits)
 }
