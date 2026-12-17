@@ -29,8 +29,9 @@
 #' A hazard concentration of a concentration-response fit that is above the
 #' highest concentration evaluated is `Inf` (see [hc_fun()]). Grid points with
 #' such a concentration are not used in the search for the target, and no axis
-#' point with such a concentration is returned. One warning names the stressors
-#' and target proportions whose point estimates were affected.
+#' point with such a concentration is returned. No returned concentration is
+#' therefore `Inf`, and one warning names the stressors and target proportions
+#' whose point estimates were affected. An interval limit can still be `Inf`.
 #'
 #' With `ci = TRUE`, leave exactly one stressor free. The free stressor and
 #' each stressor fixed by proportion receive concentration limits in columns
@@ -174,7 +175,15 @@ additive_hc <- function(x, proportion = c(0.01, 0.05, 0.1, 0.2),
         if(ci){
           keep <- which(abs(candidates$additive_proportions - p)/p < diff_error/100)
           slice_id <- rep(seq_along(slices), vapply(by_slice, nrow, integer(1)))[keep]
-          stopifnot(!anyDuplicated(slice_id))
+          if(anyDuplicated(slice_id)){
+            stop("additive_hc() found more than one crossing for one combination of ",
+                 "fixed values at target proportion ", signif(p, 4),
+                 ", so an interval cannot be attached to a single row. ",
+                 "The free stressor's predicted concentrations are not increasing ",
+                 "in the proportion. For a concentration-response fit, raise ",
+                 "toxval's resolution; otherwise call the function with ci = FALSE.",
+                 call. = FALSE)
+          }
           source_rows <- vapply(slices[slice_id], `[`, integer(1), 1L)
           indices <- grid[source_rows, slice_cols, drop = FALSE]
         }

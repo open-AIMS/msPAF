@@ -75,5 +75,11 @@ With \code{ci = TRUE}, each stressor's concentration is followed by its
 before expanding the grid, so bootstrap work scales with the number of fits.
 The joint proportion depends only on the supplied proportions and has no
 interval. A limit can be \code{Inf} even when the estimate is finite. Only
-censored estimates set the \code{censored} flag.
+censored estimates set the \code{censored} flag. \code{nboot} sets the number of
+bootstrap replicates for an SSD, a \code{drc} fit or a \code{glm} fit. The limits of a
+posterior fit (\code{bnecfit} or \code{brmsfit}) are quantiles of all its draws, so
+\code{nboot} does not change them. Where \code{nboot} is not toxval's own default, a
+\code{drc} or \code{glm} fit is bootstrapped twice: once at that default for the
+estimate, and once at \code{nboot} for the limits. Pass \code{n_boot = nboot} as well to
+bootstrap once, so that the estimate comes from the same replicates.
 }

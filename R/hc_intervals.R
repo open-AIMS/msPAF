@@ -128,11 +128,13 @@ hc_curve_concentrations <- function(proportion, grid, curve, first_censored){
   conc <- proportion
   positive <- which(proportion > 0)
   p <- proportion[positive]
-  right <- findInterval(p, grid, left.open = TRUE) + 1L
+  # hc_curve_grid() spans every proportion a pairing can give, so a proportion
+  # outside the grid is a floating-point edge and takes the nearest column.
+  right <- pmin(findInterval(p, grid, left.open = TRUE) + 1L, length(grid))
   left <- pmax(1L, right - 1L)
   low <- curve[cbind(positive, left)]
   high <- curve[cbind(positive, right)]
-  interpolated <- p != grid[right]
+  interpolated <- p > grid[left] & p < grid[right]
   between <- which(interpolated & is.finite(low) & is.finite(high))
   values <- high
   values[between] <- low[between] + (high[between] - low[between]) *

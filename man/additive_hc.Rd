@@ -99,8 +99,9 @@ on a log scale.
 A hazard concentration of a concentration-response fit that is above the
 highest concentration evaluated is \code{Inf} (see \code{\link[=hc_fun]{hc_fun()}}). Grid points with
 such a concentration are not used in the search for the target, and no axis
-point with such a concentration is returned. One warning names the stressors
-and target proportions whose point estimates were affected.
+point with such a concentration is returned. No returned concentration is
+therefore \code{Inf}, and one warning names the stressors and target proportions
+whose point estimates were affected. An interval limit can still be \code{Inf}.
 
 With \code{ci = TRUE}, leave exactly one stressor free. The free stressor and
 each stressor fixed by proportion receive concentration limits in columns

@@ -1,3 +1,24 @@
+test_that("hp_draws and hc_draws are generic with methods for every supported class", {
+  # Read the registrations, not utils::methods(): load_all() exports every
+  # object, so a method found by name may have no S3method() entry.
+  registered <- ls(get(".__S3MethodsTable__.", envir = asNamespace("msPAF")))
+  for (generic in c("hp_draws", "hc_draws")) {
+    for (cls in c("fitdists", "bnecfit", "drc", "glm", "brmsfit")) {
+      expect_true(paste0(generic, ".", cls) %in% registered)
+    }
+  }
+})
+
+test_that("brmsfit draws equal bnecfit draws on the same model", {
+  skip_if_no_bayesnec()
+  fit <- bnec_fits()$nec
+  p <- c(0.1, 0.5)
+  conc <- c(0.5, 1)
+
+  expect_equal(hc_draws(fit$fit, p, 100), hc_draws(fit, p, 100))
+  expect_equal(hp_draws(fit$fit, conc, 100), hp_draws(fit, conc, 100))
+})
+
 test_that("SSD proportion draws preserve concentration order and align across columns", {
   skip_if_no_ssddata()
   fit <- test_fits()$boron

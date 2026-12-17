@@ -20,7 +20,13 @@
 #' before expanding the grid, so bootstrap work scales with the number of fits.
 #' The joint proportion depends only on the supplied proportions and has no
 #' interval. A limit can be `Inf` even when the estimate is finite. Only
-#' censored estimates set the `censored` flag.
+#' censored estimates set the `censored` flag. `nboot` sets the number of
+#' bootstrap replicates for an SSD, a `drc` fit or a `glm` fit. The limits of a
+#' posterior fit (`bnecfit` or `brmsfit`) are quantiles of all its draws, so
+#' `nboot` does not change them. Where `nboot` is not toxval's own default, a
+#' `drc` or `glm` fit is bootstrapped twice: once at that default for the
+#' estimate, and once at `nboot` for the limits. Pass `n_boot = nboot` as well to
+#' bootstrap once, so that the estimate comes from the same replicates.
 #' 
 #' @inheritParams params
 #' 
@@ -63,9 +69,11 @@ additive_predict <- function(x, proportion = 1:99/100, ..., xform = identity,
   if(!ci) return(out)
   indices <- expand.grid(lapply(pred_vals, function(y) seq_along(y$est)))
   limits <- Map(function(fit, pred, i){
-    # Keep the usual point estimate even if a different bootstrap count
-    # was requested for the interval.
-    if(inherits(fit, c("drc", "glm")) && nboot != 1000 && !"n_boot" %in% ...names()){
+    # The prediction above left n_boot unset, so toxval used its own default.
+    # Reuse its limits only where nboot asks for that same count, and keep the
+    # point estimate whichever branch runs.
+    if(inherits(fit, c("drc", "glm")) && nboot != toxval_default_nboot &&
+       !"n_boot" %in% ...names()){
       bounds <- concentration_limits(fit, pred$proportion, level, nboot, ...)
     } else {
       bounds <- as.matrix(pred[c("lcl", "ucl")])

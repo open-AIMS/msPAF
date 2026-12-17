@@ -3,13 +3,13 @@
 ## New features
 
 * `additive_hp(ci = TRUE)` combines draws from independently fitted stressors
-  and reports interval limits for the joint effect. It also reports limits
-  on concentrations estimated from fixed proportions. `additive_contribution()`
+  and returns interval limits for the joint effect, and limits on
+  concentrations estimated from fixed proportions. `additive_contribution()`
   rejects interval options (#16).
 * `additive_predict(ci = TRUE)` adds concentration limits to the grid. The
   supplied proportions determine the joint effect exactly (#16).
 * With one free stressor, `additive_hc(ci = TRUE)` propagates uncertainty
-  through the remaining effect required to reach each target. It reports
+  through the remaining effect required to reach each target, and returns
   concentration limits for the free stressor and for stressors fixed by
   proportion. Point estimates and default output columns are unchanged (#16).
 
