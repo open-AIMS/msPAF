@@ -16,6 +16,15 @@ test_that("interval arguments are validated before prediction", {
   expect_error(additive_contribution(x, nboot = 100), "does not compute intervals")
 })
 
+test_that("toxval_default_nboot is the count toxval bootstraps by default", {
+  # additive_predict() reuses a prediction made without n_boot whenever nboot
+  # equals this constant, so a change in toxval's own default must fail here.
+  for(class in c("drc", "glm")){
+    method <- utils::getS3method("toxval_predict", class, envir = asNamespace("toxval"))
+    expect_equal(eval(formals(method)$n_boot), toxval_default_nboot, info = class)
+  }
+})
+
 test_that("joint SSD limits reproduce independent bootstrap pairing across a grid", {
   skip_if_no_ssddata()
   fits <- test_fits()

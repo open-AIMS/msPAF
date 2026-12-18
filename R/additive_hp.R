@@ -24,9 +24,11 @@
 #' to draws paired randomly between fits and matched within a joint fit.
 #' Each pairing is reused across scenarios.
 #' Supplied proportions stay fixed and their estimated concentrations receive
-#' `_lcl` and `_ucl` limits. Supplied concentrations have no concentration
-#' interval. If all proportions are supplied, both joint limits equal the
-#' estimate. Generating draws adds a second prediction for each fit.
+#' `_lcl` and `_ucl` limits. A limit can be `Inf` even when the estimate is
+#' finite, and an SSD limit at a proportion of 1 can be `Inf`. Supplied
+#' concentrations have no concentration interval. If all proportions are
+#' supplied, both joint limits equal the estimate. Generating draws adds a
+#' second prediction for each fit.
 #'
 #' @inheritParams params
 #'

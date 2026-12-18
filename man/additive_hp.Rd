@@ -98,7 +98,9 @@ With \code{ci = TRUE}, the joint limits (\code{additive_proportions_lcl} and
 to draws paired randomly between fits and matched within a joint fit.
 Each pairing is reused across scenarios.
 Supplied proportions stay fixed and their estimated concentrations receive
-\verb{_lcl} and \verb{_ucl} limits. Supplied concentrations have no concentration
-interval. If all proportions are supplied, both joint limits equal the
-estimate. Generating draws adds a second prediction for each fit.
+\verb{_lcl} and \verb{_ucl} limits. A limit can be \code{Inf} even when the estimate is
+finite, and an SSD limit at a proportion of 1 can be \code{Inf}. Supplied
+concentrations have no concentration interval. If all proportions are
+supplied, both joint limits equal the estimate. Generating draws adds a
+second prediction for each fit.
 }

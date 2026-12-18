@@ -1,4 +1,17 @@
 # Shared validation and summaries for the three additive interval calculations.
+
+# The number of bootstrap replicates toxval draws when n_boot is unset.
+# additive_predict() reuses a prediction made at this count, so test-intervals.R
+# checks it against toxval's own methods.
+toxval_default_nboot <- 1000
+
+#' Refuse interval arguments the additive functions cannot honour
+#'
+#' @param x The named list of fits.
+#' @param ci,level,nboot The interval arguments.
+#' @param ... The prediction arguments, checked for `prob_vals` and `n_boot`.
+#' @return `NULL`, invisibly, or an error. Warns below 100 replicates.
+#' @noRd
 check_ci <- function(x, ci, level, nboot, ...){
   if(!is.logical(ci) || length(ci) != 1L || is.na(ci)){
     stop("ci must be TRUE or FALSE.", call. = FALSE)
@@ -33,8 +46,24 @@ check_ci <- function(x, ci, level, nboot, ...){
   invisible(NULL)
 }
 
+#' Lower and upper quantile probabilities of a central interval
+#'
+#' @param level The interval probability.
+#' @return The two probabilities, lower first.
+#' @noRd
 interval_probs <- function(level) c((1 - level) / 2, (1 + level) / 2)
 
+#' Interval limits of a set of draws
+#'
+#' Drops missing draws, so the limits can come from fewer draws than were
+#' requested; the caller reports the share through `warn_missing()`. Switches to
+#' quantile `type = 1` where a draw is `Inf`, as `hc_toxval()` does, so that a
+#' limit among censored draws is `Inf` rather than an interpolation towards it.
+#'
+#' @param values The draws.
+#' @param level The interval probability.
+#' @return The lower and upper limits, or two `NA`s where no draw is defined.
+#' @noRd
 interval_limits <- function(values, level){
   values <- values[!is.na(values)]
   if(!length(values)) return(c(NA_real_, NA_real_))
@@ -42,6 +71,11 @@ interval_limits <- function(values, level){
            type = if(any(is.infinite(values))) 1 else 7)
 }
 
+#' Warn that some draws gave no value
+#'
+#' @param share The largest share of undefined draws across the scenarios.
+#' @return `NULL`, invisibly.
+#' @noRd
 warn_missing <- function(share){
   if(share > 0){
     warning("Up to ", signif(100 * share, 3), "% of draws were undefined. ",
@@ -50,8 +84,18 @@ warn_missing <- function(share){
   }
 }
 
-# Evaluate each marginal interval at the requested proportions. The point
-# calculation stays separate so nboot cannot change a bootstrap median.
+#' Marginal concentration limits of one fit at supplied proportions
+#'
+#' Evaluated separately from the point estimate, so that `nboot` cannot change a
+#' bootstrap median. A proportion of zero gives a concentration of zero.
+#'
+#' @param x A fitted SSD or concentration-response model.
+#' @param proportion Proportions on \[0, 1\].
+#' @param level The interval probability.
+#' @param nboot Number of bootstrap replicates to request.
+#' @param ... Arguments for the prediction method.
+#' @return A matrix of `lcl` and `ucl`, one row per proportion in input order.
+#' @noRd
 concentration_limits <- function(x, proportion, level, nboot, ...){
   out <- matrix(0, length(proportion), 2L, dimnames = list(NULL, c("lcl", "ucl")))
   use <- proportion != 0
@@ -68,8 +112,18 @@ concentration_limits <- function(x, proportion, level, nboot, ...){
   out
 }
 
+#' Put each quantity's limits in the columns after it
+#'
+#' Every name of `limits` must already be a column of `out`, or its limits would
+#' be added and then dropped by the final subset.
+#'
+#' @param out The result data frame.
+#' @param limits A named list of two-column matrices, one row per row of `out`.
+#' @return `out` with `_lcl` and `_ucl` columns after each named column.
+#' @noRd
 insert_intervals <- function(out, limits){
   columns <- names(out)
+  stopifnot(all(names(limits) %in% columns))
   order <- lapply(columns, function(k){
     if(!k %in% names(limits)) return(k)
     c(k, paste0(k, c("_lcl", "_ucl")))

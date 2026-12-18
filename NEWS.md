@@ -9,13 +9,13 @@
   independently (#40).
 
 * `additive_hp(ci = TRUE)` combines draws from independently fitted stressors
-  and reports interval limits for the joint effect. It also reports limits
-  on concentrations estimated from fixed proportions. `additive_contribution()`
+  and returns interval limits for the joint effect, and limits on
+  concentrations estimated from fixed proportions. `additive_contribution()`
   rejects interval options (#16).
 * `additive_predict(ci = TRUE)` adds concentration limits to the grid. The
   supplied proportions determine the joint effect exactly (#16).
 * With one free stressor, `additive_hc(ci = TRUE)` propagates uncertainty
-  through the remaining effect required to reach each target. It reports
+  through the remaining effect required to reach each target, and returns
   concentration limits for the free stressor and for stressors fixed by
   proportion. Point estimates and default output columns are unchanged (#16).
 
@@ -45,6 +45,14 @@
 * Input errors from `additive_hp()` now begin with the function name.
 
 ## Changes in behaviour
+
+* `additive_hc()` rejects a stressor named `additive_proportions`, `proportion` or
+  `diff_vals`, the names it uses for its own columns, as `additive_hp()` and
+  `additive_predict()` already rejected theirs. With a stressor named `proportion`
+  or `diff_vals`, the result previously held the target proportion or the search
+  difference in place of that stressor's concentrations, and with one named
+  `additive_proportions` the call aborted with an internal error about vector
+  sizes (#16).
 
 * `additive_hc()`'s argument `resolution`, the number of proportions searched for each
   free stressor, is renamed `n_prop`. `resolution` now passes through `...` to

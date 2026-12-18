@@ -144,3 +144,62 @@ test_that("free-stressor interpolation retains zero, missing and censored draws"
     c(0, NA, 1.5, 2, Inf, 3)
   )
 })
+
+test_that("a proportion outside the free-stressor grid takes the nearest column", {
+  grid <- c(0.05, 0.1, 0.2)
+  curve <- matrix(c(1, 2, 3), nrow = 3L, ncol = 3L, byrow = TRUE)
+  censored <- rep(NA_integer_, 3L)
+  # The grid spans every achievable proportion, so these cover arithmetic edges
+  # only: neither a 0/0 interpolation nor a column beyond the last.
+  expect_equal(hc_curve_concentrations(c(0.05, 0.01, 0.3), grid, curve, censored),
+    c(1, 1, 3)
+  )
+  single <- matrix(c(4, 5, 6), ncol = 1L)
+  expect_equal(hc_curve_concentrations(c(0.1, 0.1, 0.2), 0.1, single, censored),
+    c(4, 5, 6)
+  )
+})
+
+test_that("additive_hc intervals follow each combination of two fixed stressors", {
+  skip_if_no_ssddata()
+  fits <- test_fits3()
+  # Two values on one fixed stressor: hc_intervals() must read each returned
+  # row's own fixed draw column, not the first.
+  fixed <- list(cadmium = c(0.005, 0.02), chloride = 20)
+  point <- additive_hc(fits, 0.1, n_prop = 50, fixed_conc = fixed)
+  set.seed(16)
+  out <- additive_hc(fits, 0.1, n_prop = 50, fixed_conc = fixed, ci = TRUE, nboot = 100)
+
+  expect_identical(out[names(point)], point)
+  expect_named(out, c("boron", "boron_lcl", "boron_ucl", "cadmium", "chloride",
+    "additive_proportions", "proportion"))
+  expect_equal(out$cadmium, fixed$cadmium)
+  expect_true(all(out$boron_lcl <= out$boron & out$boron <= out$boron_ucl))
+  # More cadmium leaves less of the target for boron, at every limit.
+  expect_gt(out$boron_lcl[1], out$boron_lcl[2])
+  expect_gt(out$boron_ucl[1], out$boron_ucl[2])
+})
+
+test_that("additive_hc refuses two crossings in one combination of fixed values", {
+  testthat::local_mocked_bindings(
+    # A free stressor whose concentration falls as the proportion rises, which a
+    # coarse toxval resolution can give, puts two sign changes in one slice.
+    predict_fun = function(x, proportion, ...){
+      est <- if(identical(x, "fixed")) rep(1, length(proportion)) else
+        proportion * c(1, 40)[1 + seq_along(proportion) %% 2]
+      data.frame(proportion = proportion, est = est)
+    },
+    hp_fun = function(x, conc, ...) data.frame(est = rep(0.04, length(conc))),
+    hp_draws = function(x, conc, nboot, ...) matrix(0.04, nboot, length(conc)),
+    hc_draws = function(x, proportion, nboot, ...){
+      matrix(rep(proportion, each = nboot), nboot)
+    }
+  )
+  set.seed(16)
+  expect_error(
+    additive_hc(list(a = "fixed", b = "free"), 0.1, n_prop = 9,
+      fixed_conc = list(a = 1), ci = TRUE, nboot = 100
+    ),
+    "more than one crossing"
+  )
+})
