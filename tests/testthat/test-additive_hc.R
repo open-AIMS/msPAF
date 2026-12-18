@@ -459,6 +459,17 @@ test_that("additive_hc requires names for all stressors", {
   expect_error(additive_hc(fits, proportion = 0.05), "x must be a named list")
 })
 
+test_that("additive_hc rejects a stressor named after one of its result columns", {
+  fits <- list(a = NULL, b = NULL)
+  for(name in c("additive_proportions", "proportion", "diff_vals")){
+    names(fits)[2L] <- name
+    # Such a stressor used to return the target or the search difference in
+    # place of its concentrations, or abort inside dplyr.
+    expect_error(additive_hc(fits, 0.05), "reserved column names")
+    expect_error(additive_hc(fits, 0.05, ci = TRUE), "reserved column names")
+  }
+})
+
 test_that("additive_hc keeps nearby fixed concentrations in separate slices", {
   testthat::local_mocked_bindings(predict_fun = function(x, proportion) {
     data.frame(est = proportion, proportion = proportion)

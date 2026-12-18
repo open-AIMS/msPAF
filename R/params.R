@@ -31,6 +31,17 @@
 #' `"log"` (in proportion to `-log(1 - p)`). See [additive_contribution()].
 #' @param xform Increasing function that transforms finite hazard-concentration draws.
 #'   The additive functions require `identity`.
+#' @param ci If `TRUE`, add lower and upper interval limits after each estimated
+#'   quantity. Separate fits are assumed independent. If they share a control,
+#'   positive dependence can make intervals for the joint effect too narrow.
+#'   Use [set.seed()] before the call to reproduce random pairing and bootstraps.
+#' @param level Central interval probability, strictly between 0 and 1.
+#'   With `ci = TRUE`, use this instead of `prob_vals`.
+#' @param nboot Number of bootstrap replicates for intervals and maximum number
+#'   of draws to pair, at least 10. Fewer than 100 may give unstable limits.
+#'   Pairing uses the smallest available draw count, without replacement.
+#'   More replicates take longer. If supplied, `n_boot` must agree with `nboot`
+#'   when computing intervals.
 #' @param ... Additional arguments passed through to the underlying method,
 #' ultimately to [ssdtools::ssd_hc()], [ssdtools::ssd_hp()],
 #' [toxval::ecx()] or [toxval::effect_at()] depending on the class of `x`.

@@ -12,7 +12,10 @@ additive_hc(
   fixed_prop = NA,
   fixed_conc = NA,
   ...,
-  xform = identity
+  xform = identity,
+  ci = FALSE,
+  level = 0.95,
+  nboot = 1000
 )
 }
 \arguments{
@@ -49,6 +52,20 @@ ultimately to \code{\link[ssdtools:ssd_hc]{ssdtools::ssd_hc()}}, \code{\link[ssd
 
 \item{xform}{Increasing function that transforms finite hazard-concentration draws.
 The additive functions require \code{identity}.}
+
+\item{ci}{If \code{TRUE}, add lower and upper interval limits after each estimated
+quantity. Separate fits are assumed independent. If they share a control,
+positive dependence can make intervals for the joint effect too narrow.
+Use \code{\link[=set.seed]{set.seed()}} before the call to reproduce random pairing and bootstraps.}
+
+\item{level}{Central interval probability, strictly between 0 and 1.
+With \code{ci = TRUE}, use this instead of \code{prob_vals}.}
+
+\item{nboot}{Number of bootstrap replicates for intervals and maximum number
+of draws to pair, at least 10. Fewer than 100 may give unstable limits.
+Pairing uses the smallest available draw count, without replacement.
+More replicates take longer. If supplied, \code{n_boot} must agree with \code{nboot}
+when computing intervals.}
 }
 \description{
 Calculates the additive hazard concentration, given a proportion(s) effected.
@@ -84,7 +101,19 @@ highest concentration evaluated is \code{Inf} (see \code{\link[=hc_fun]{hc_fun()
 such a concentration are not used in the search for the target, and no axis
 point with such a concentration is returned. No returned concentration is
 therefore \code{Inf}, and one warning names the stressors and target proportions
-affected.
+whose point estimates were affected. An interval limit can still be \code{Inf}.
+
+With \code{ci = TRUE}, leave exactly one stressor free. The free stressor and
+each stressor fixed by proportion receive concentration limits in columns
+ending in \verb{_lcl} and \verb{_ucl}. When a stressor has both types of fixed values,
+its limits are \code{NA} on the rows with a supplied concentration. To find the
+free stressor's limits, the function pairs draws from the fitted curves
+at random and solves for the remaining
+effect in each draw. A draw gives zero concentration when the fixed stressors
+alone reach the target. Limits can be \code{Inf} when draws are censored. Use
+\code{\link[=set.seed]{set.seed()}} before the call to reproduce the pairing and any SSD bootstraps.
+Computing intervals can take several seconds or longer depending on \code{nboot},
+\code{n_prop}, and the fitted models.
 
 Arguments in \code{...} go to \code{\link[=predict_fun]{predict_fun()}} for free stressors and
 \code{fixed_prop} values, and to \code{\link[=hp_fun]{hp_fun()}} for \code{fixed_conc} values, so options

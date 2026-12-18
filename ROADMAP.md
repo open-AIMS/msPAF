@@ -194,14 +194,10 @@ at `resolution` (now `n_prop`) 20, 50 and 100, where 0, 74 and 180 were.
 
 ### Phase 6 — Features
 
-- **#16 (uncertainty)** — the largest item in the backlog, and next. The key design
-  constraint is in the issue: **propagate at the draw level, do not combine the
-  `lcl`/`ucl` bounds.** ssdtools exposes raw bootstrap draws via
-  `ssd_hc(..., samples = TRUE)`. For every concentration-response class, toxval gives the
-  realisations in one form: `ecx(draws = TRUE)` for the ECx draws, with a censored draw as
-  `Inf`, and toxval#153's function for the effect at a concentration, on the same
-  realisations. Start with `additive_hp()` — no grid, so it is cheapest. Planning
-  documents (one for collaborators, one for Claude) come before any code.
+- **#16 (uncertainty)** — implemented for joint effects at fixed concentrations,
+  marginal concentration intervals on prediction grids and hazard concentrations
+  with one free stressor. Separate fits are paired independently. #40 extends this
+  to grouped and joint fits. Intervals for curves with several free stressors await #14.
 - **#17 (contribution)** — done on `predev` 2026-12-14 (PR #33). `additive_contribution()`
   takes `method = "proportional"` (the spreadsheet method, default) or `"log"`; the
   decision is on #17. The default is the per cent relative contribution of Warne et al.
@@ -220,7 +216,7 @@ numbers independently will produce a confusing history.
 | #3 | `additive_hc(fixed_conc=)` — from error to output | — |
 | #4, #7 | `additive_hc()` row counts and ranges (done, PR #29) | #19 |
 | #19 | `additive_hc()` row counts and ranges | — |
-| #16 | adds `se`/`lcl`/`ucl` columns to all `additive_*` output | #1 |
+| #16 | adds `_lcl`/`_ucl` columns on request, preserving point estimates | #1 |
 | #13 | `additive_hp()` on `bnecfit` — from error to output | — |
 | #27 | `bnecfit` hazard concentrations; the lowest `additive_hc()` concentrations for an `ecx4param` stressor | #16 |
 | #18 | `hp_fun()` on `bnecfit`, and so `additive_hp()` and `additive_hc(fixed_conc=)` with a `bnecfit` stressor | #16 |
@@ -303,7 +299,7 @@ order from here, decided 2026-12-14:
 2. #18, both directions of the dispatch layer through toxval for every
    concentration-response class. This adds `drc` support and replaces msPAF's own
    `bayesnec` prediction code. Done (PR #35).
-3. #16, uncertainty propagation, starting with planning documents.
+3. #16, uncertainty propagation, implemented. Next is #40, preserving joint draws.
 4. #14, documenting the output for three or more stressors, once #16 has added its columns.
 
 toxval#40 (exact inversion in place of the evaluation grid) would remove the one remaining

@@ -46,6 +46,7 @@ adding methods here and nothing else.
 | `hp_fun(x, conc)` | `R/hp_fun.R` | conc -> proportion affected | `ssdtools::ssd_hp()` | `toxval::effect_at()`, through `hp_toxval()` |
 | `hc_fun(x, proportion)` | `R/hc_fun.R` | proportion -> hazard conc | `ssdtools::ssd_hc()` | `toxval::ecx()`, through `hc_toxval()` |
 | `predict_fun(x, proportion)` | `R/predict_fun.R` | as `hc_fun`, over a grid | `ssdtools::predict()` | delegates to `hc_fun()` |
+| `hp_draws()`, `hc_draws()` | `R/draws.R` | draws by concentration or proportion | `samples = TRUE` | `draws = TRUE` in posterior or bootstrap order |
 
 Both directions of every concentration-response class come from toxval (decided in #18), so
 all four classes share toxval's definition of effect and its per-realisation controls and
@@ -67,6 +68,11 @@ frame out.
 | `additive_hc(x, proportion, ...)` | `R/additive_hc.R` | Additive hazard concentrations at target proportions. For >1 stressor these are **co-dependence curves, not points** — the function searches a grid and interpolates the zero-crossing of `(additive_proportions - p)/p` by linear interpolation, then appends each curve's exact axis points. |
 | `additive_hp(x, fixed_conc, expand, ..., fixed_prop)` | `R/additive_hp.R` | Additive proportion affected with each stressor fixed by concentration or proportion. `expand = TRUE` crosses all fixed values. `FALSE` pairs them elementwise. |
 | `additive_contribution(x, fixed_conc, expand, ..., fixed_prop, method)` | `R/additive_contribution.R` | Relative (percentage) and absolute contributions to the additive proportion affected, with one row per scenario and stressor. `method` is `"proportional"` (default) or `"log"`. |
+
+With `ci = TRUE`, `additive_hp()` adds joint effect limits, `additive_predict()`
+adds concentration limits, and `additive_hc()` adds concentration limits with one
+free stressor. Estimated concentrations for fixed proportions also receive limits.
+The suffixes are `_lcl` and `_ucl`. Contributions have no intervals.
 
 `additive_hc()` is the most intricate function in the package. `fixed_prop` / `fixed_conc`
 pin one or more stressors while the rest are solved for; `n_prop` (the number of
@@ -134,7 +140,7 @@ and contains stale `bayesnec` leftovers — treat as a menu, not a script).
 
 ```r
 roxygen2::roxygenise()                                   # after any roxygen change
-devtools::test()                                         # 566 expectations, ~360 s
+devtools::test()                                         # allow several minutes for the fitted models
 devtools::install(build_vignettes = FALSE, quick = TRUE) # quick reinstall
 rmarkdown::render("README.Rmd")                          # after editing README.Rmd
 rcmdcheck::rcmdcheck(args = c("--no-manual", "--as-cran"), error_on = "never")
@@ -169,7 +175,7 @@ package behaviour written during reviews, one folder per topic with the script t
 produced its numbers. Add each new topic to the table in `notes/README.md`, with the
 package versions it was computed with.
 
-**Testing:** `tests/testthat/`, one file per source file, 566 expectations. Shared fixtures
+**Testing:** `tests/testthat/` includes separate draw and interval tests. Shared fixtures
 live in `helper-fits.R`:
 
 * `test_fits()` memoises the `ccme_boron` / `ccme_cadmium` fits; `test_fits3()` adds
@@ -241,7 +247,7 @@ against toxval 1.0.0 until `predev` is merged into it. These points remain open:
   (`v2.0.0`) wording. Replace the match with a class check if toxval adds one.
 * toxval documents that realisation `k` of `effect_at(draws = TRUE)` is realisation `k` of
   `ecx(draws = TRUE)` for the same model, prediction arguments and `seed`. Uncertainty
-  propagation (#16) depends on it; no msPAF test checks it yet.
+  propagation (#16) depends on it. `test-draws.R` checks the inverse predictions by draw.
 * A `bnecfit` whose curve levels off well above zero has not been run under toxval 2.0.0.
   Both binomial fixtures fall to a lower asymptote near 0.01.
 * `toxval::ecx()` finds an ECx by interpolating on a grid of `resolution` concentrations
@@ -286,6 +292,11 @@ Note `License: GPL-2` needs **no** `LICENSE` file — R ships the standard text.
 ---
 
 ## 6. Gotchas
+
+- `pair_draws()` permutes rows independently for each fitted object before
+  truncation. SSD samples are grouped by distribution, and separately fitted
+  bootstrap models can use identical random numbers under toxval's default seed
+  in msPAF. Preserve row order across all predictions for a given draw.
 
 - **Proportions vs percentages** is the recurring failure mode in this codebase (#1).
   toxval 2.0.0's `ecx()` takes `proportion` on **[0, 1]**, and `effect_at()` returns

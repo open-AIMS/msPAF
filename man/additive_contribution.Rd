@@ -70,6 +70,7 @@ Each stressor receives a weight \code{w[i]}, its relative contribution is
 \code{w[i] / sum(w) * 100}, and its absolute contribution is
 \code{relative_contribution[i] / 100 * msPAF}. Absolute contributions sum to the
 scenario's msPAF.
+This function does not compute intervals. It rejects \code{ci}, \code{level} and \code{nboot}.
 
 With \code{method = "proportional"}, the default, \code{w = p}: each stressor's
 proportion affected is divided by the sum of the stressors' proportions, not

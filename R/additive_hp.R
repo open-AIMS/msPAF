@@ -19,13 +19,62 @@
 #' for `fixed_prop`, so options such as `type`, `x_range` and `x_control` give
 #' both directions the same control and span.
 #'
+#' With `ci = TRUE`, the joint limits (`additive_proportions_lcl` and
+#' `additive_proportions_ucl`) are quantiles of Independent Action applied
+#' to randomly paired draws. Each pairing is reused across scenarios.
+#' Supplied proportions stay fixed and their estimated concentrations receive
+#' `_lcl` and `_ucl` limits. A limit can be `Inf` even when the estimate is
+#' finite, and an SSD limit at a proportion of 1 can be `Inf`. Supplied
+#' concentrations have no concentration interval. If all proportions are
+#' supplied, both joint limits equal the estimate. Generating draws adds a
+#' second prediction for each fit.
+#'
 #' @inheritParams params
 #'
 #' @export
-additive_hp <- function(x, fixed_conc = NA, expand = TRUE, ..., fixed_prop = NA, xform = identity){
+additive_hp <- function(x, fixed_conc = NA, expand = TRUE, ..., fixed_prop = NA,
+                        xform = identity, ci = FALSE, level = 0.95, nboot = 1000){
+  check_ci(x, ci, level, nboot, ...)
   values <- additive_hp_values(x, fixed_conc, expand, ..., fixed_prop = fixed_prop,
                                xform = xform, .function_name = "additive_hp")
-  cbind(values$concentrations, additive_proportions = values$additive_proportions)
+  out <- cbind(values$concentrations, additive_proportions = values$additive_proportions)
+  if(!ci) return(out)
+
+  by_conc <- names(fixed_conc)
+  by_prop <- names(fixed_prop)
+  combine <- if(expand) expand.grid else list2DF
+  indices <- combine(lapply(values$counts, seq_len))
+  draws <- lapply(setNames(nm = by_conc), function(k){
+    hp_draws(x[[k]], fixed_conc[[k]], nboot, ..., level = level)
+  })
+  limits <- lapply(setNames(nm = by_prop), function(k){
+    bounds <- concentration_limits(x[[k]], fixed_prop[[k]], level, nboot, ...)
+    bounds[indices[[k]], , drop = FALSE]
+  })
+  joint <- out$additive_proportions
+  if(!length(draws)){
+    limits$additive_proportions <- cbind(joint, joint)
+  } else {
+    draws <- pair_draws(draws, nboot)
+    # Work one scenario at a time to avoid a draws-by-grid allocation.
+    missing <- numeric(length(joint))
+    bounds <- matrix(NA_real_, length(joint), 2L)
+    for(i in seq_along(joint)){
+      log_unaffected <- 0
+      for(k in by_prop){
+        log_unaffected <- log_unaffected + log1p(-values$proportions[[k]][i])
+      }
+      for(k in by_conc){
+        log_unaffected <- log_unaffected + log1p(-draws[[k]][, indices[[k]][i]])
+      }
+      affected <- -expm1(log_unaffected)
+      missing[i] <- mean(is.na(affected))
+      bounds[i, ] <- interval_limits(affected, level)
+    }
+    warn_missing(max(missing))
+    limits$additive_proportions <- bounds
+  }
+  insert_intervals(out, limits)
 }
 
 #' Resolve fixed stressors and calculate their joint proportion affected
@@ -112,6 +161,6 @@ additive_hp_values <- function(x, fixed_conc, expand, ..., fixed_prop, xform, .f
   cr_prop <- names(fixed_prop)[vapply(x[names(fixed_prop)], is_toxval_fit, logical(1))]
   warn_censored(lapply(pred[cr_prop], function(y) y$proportion[is.infinite(y$est)]),
                 at = "proportion(s)", action = "They are returned as Inf.")
-  list(proportions = prop_vals, concentrations = hc_vals,
+  list(proportions = prop_vals, concentrations = hc_vals, counts = lengths(all_fixed[comp_x]),
        additive_proportions = additive_proportions)
 }

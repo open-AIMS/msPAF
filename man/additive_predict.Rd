@@ -5,7 +5,15 @@
 \title{Calculates the additive hazard concentrations of one or more input toxicants
 across a range of proportions effected.}
 \usage{
-additive_predict(x, proportion = 1:99/100, ..., xform = identity)
+additive_predict(
+  x,
+  proportion = 1:99/100,
+  ...,
+  xform = identity,
+  ci = FALSE,
+  level = 0.95,
+  nboot = 1000
+)
 }
 \arguments{
 \item{x}{A named list of ssd's of class "fitdists" as fitted by
@@ -29,6 +37,20 @@ ultimately to \code{\link[ssdtools:ssd_hc]{ssdtools::ssd_hc()}}, \code{\link[ssd
 
 \item{xform}{Increasing function that transforms finite hazard-concentration draws.
 The additive functions require \code{identity}.}
+
+\item{ci}{If \code{TRUE}, add lower and upper interval limits after each estimated
+quantity. Separate fits are assumed independent. If they share a control,
+positive dependence can make intervals for the joint effect too narrow.
+Use \code{\link[=set.seed]{set.seed()}} before the call to reproduce random pairing and bootstraps.}
+
+\item{level}{Central interval probability, strictly between 0 and 1.
+With \code{ci = TRUE}, use this instead of \code{prob_vals}.}
+
+\item{nboot}{Number of bootstrap replicates for intervals and maximum number
+of draws to pair, at least 10. Fewer than 100 may give unstable limits.
+Pairing uses the smallest available draw count, without replacement.
+More replicates take longer. If supplied, \code{n_boot} must agree with \code{nboot}
+when computing intervals.}
 }
 \description{
 Calculates the additive hazard concentrations of one or more input toxicants
@@ -47,4 +69,17 @@ stressors and proportions affected. Arguments in \code{...} are passed to
 \code{\link[=predict_fun]{predict_fun()}} for every element of \code{x}.
 Use the fitted concentration units throughout the grid. The names
 \code{additive_proportions} and \code{censored} are reserved for result columns.
+
+With \code{ci = TRUE}, each stressor's concentration is followed by its
+\verb{_lcl} and \verb{_ucl} limits. Each fit is evaluated at the requested proportions
+before expanding the grid, so bootstrap work scales with the number of fits.
+The joint proportion depends only on the supplied proportions and has no
+interval. A limit can be \code{Inf} even when the estimate is finite. Only
+censored estimates set the \code{censored} flag. \code{nboot} sets the number of
+bootstrap replicates for an SSD, a \code{drc} fit or a \code{glm} fit. The limits of a
+posterior fit (\code{bnecfit} or \code{brmsfit}) are quantiles of all its draws, so
+\code{nboot} does not change them. Where \code{nboot} is not toxval's own default, a
+\code{drc} or \code{glm} fit is bootstrapped twice: once at that default for the
+estimate, and once at \code{nboot} for the limits. Pass \code{n_boot = nboot} as well to
+bootstrap once, so that the estimate comes from the same replicates.
 }
