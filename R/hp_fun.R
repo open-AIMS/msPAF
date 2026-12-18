@@ -49,6 +49,7 @@
 #' for elevated ocean temperatures. *Environmental Science & Technology*,
 #' 54(2), 1102-1110. \doi{10.1021/acs.est.9b05961}
 #'
+#' @inheritParams params_fit
 #' @inheritParams params
 #' 
 #' @importFrom ssdtools ssd_hp

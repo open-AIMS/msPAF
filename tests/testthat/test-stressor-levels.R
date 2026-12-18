@@ -134,6 +134,12 @@ test_that("grouped levels retain the control and full posterior of each separate
   extended <- stressor_metric(toxval::effect_at, x$a, x = 2.1, resolution = 30,
                               extrapolate = TRUE)
   expect_true(is.finite(extended$estimate[extended$direction == "decreasing"]))
+  # Level a ends at 2 and level b at 2.2. Within a's own range, extrapolate
+  # must become FALSE rather than extending to b's maximum.
+  within <- stressor_metric(toxval::effect_at, x$a, x = 2, resolution = 30,
+                            extrapolate = TRUE)
+  expect_equal(within$estimate,
+               stressor_metric(toxval::effect_at, x$a, x = 2, resolution = 30)$estimate)
 })
 
 test_that("separate metric calls keep the joint posterior draw positions", {
@@ -185,6 +191,22 @@ test_that("the additive functions use fitted levels as stressor names", {
   expect_equal(contribution$additive_proportions, rep(out$additive_proportions, each = 2))
   expect_equal(additive_hc(fits, 0.2, fixed_prop = list(b = 0.05), n_prop = 10),
                additive_hc(separate, 0.2, fixed_prop = list(b = 0.05), n_prop = 10))
+  # Levels of a bnec_group() fit are fitted separately, so their draws must be
+  # permuted independently, as for the same levels supplied as separate fits.
+  set.seed(11)
+  expect_warning(grouped_ci <- additive_hp(fits, conc, expand = FALSE, ci = TRUE,
+                                           nboot = 100), "32 paired draws")
+  set.seed(11)
+  expect_equal(grouped_ci, suppressWarnings(
+    additive_hp(separate, conc, expand = FALSE, ci = TRUE, nboot = 100)))
+  set.seed(12)
+  grouped_hc <- suppressWarnings(
+    additive_hc(fits, 0.3, fixed_conc = list(b = 0.3), n_prop = 10,
+                ci = TRUE, nboot = 100))
+  set.seed(12)
+  expect_equal(grouped_hc, suppressWarnings(
+    additive_hc(separate, 0.3, fixed_conc = list(b = 0.3), n_prop = 10,
+                ci = TRUE, nboot = 100)))
   expect_error(additive_hp(fits, fixed_prop = list(metals = 0.1)), "not in x")
   expect_error(additive_predict(c(fits, list(a = fit$fits$a))), "Duplicate names")
 })

@@ -32,11 +32,13 @@ the list entry in fitted order. For levels named copper and zinc, use
 \code{fixed_conc = list(copper = 1, zinc = 2)}. The enclosing name \code{metals}
 is discarded. All resulting stressor names must be unique.
 
-Use this only when each level represents one toxicant. A further factor
-such as a climate scenario is outside the scope of this calculation.
-Levels are evaluated separately (\code{pool = "none"}), by default relative
-to each level's own control. A numeric extrapolation limit must cover
-all levels of the fit. Hurdle fits are unsupported.}
+Independent Action multiplies the unaffected fractions of exposures that
+occur together, so each level must be an exposure that co-occurs with the
+others. Levels that are alternative conditions, such as two climate
+scenarios, give a product over conditions that never co-occur, and msPAF
+cannot detect this. Levels are evaluated separately (\code{pool = "none"}), by
+default relative to each level's own control. A numeric extrapolation limit
+must cover all levels of the fit. Hurdle fits are unsupported.}
 
 \item{fixed_conc}{A named list of concentration vectors for fixed stressors.}
 

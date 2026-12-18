@@ -34,6 +34,8 @@ expand_stressor_levels <- function(x, .function_name){
     joint <- inherits(fit, "bayesnecjointfit")
     # toxval returns all levels in one call. Share the last result only
     # within this fit and this additive call, e.g. across a prediction grid.
+    # muffle_toxval_censoring() and muffle_toxval_range() then re-raise a kept
+    # toxval warning once for the whole fit, under the level that called it.
     cache <- new.env(parent = emptyenv())
     stats::setNames(lapply(levels, function(level){
       structure(list(fit = fit, level = level, joint_source = if (joint) i else 0L,
@@ -91,12 +93,14 @@ stressor_metric <- function(metric, object, ..., pool){
   # The metric below reports the same model warnings as this probe.
   ranges <- suppressWarnings(toxval_range(object, ..., .all_levels = TRUE))
   concentrations <- args[["x"]]
-  if (identical(args$extrapolate, TRUE) && is.numeric(concentrations) &&
+  # Match extrapolate exactly, so that a misspelled argument reaches toxval and
+  # is refused there rather than entering the translation below.
+  if (identical(args[["extrapolate"]], TRUE) && is.numeric(concentrations) &&
       length(concentrations) && all(is.finite(concentrations))) {
     # toxval's TRUE extends beyond the largest group maximum. Use the selected
     # stressor's maximum to decide whether to extend the shared search limit.
     upper <- max(concentrations)
-    args$extrapolate <- if (upper > ranges[[object$level]][2L]) {
+    args[["extrapolate"]] <- if (upper > ranges[[object$level]][2L]) {
       shared <- max(unlist(ranges))
       # toxval requires any extension to end above every original range.
       max(upper, shared + max(abs(shared), .Machine$double.xmin) * .Machine$double.eps)
@@ -146,8 +150,8 @@ toxval_range <- function(object, ..., .all_levels = FALSE){
     keys <- as.character(pred$keys$group)
     if (isTRUE(pred$meta$observed_levels) || !setequal(keys, fit$levels) ||
         anyDuplicated(keys)) {
-      stop("Grouped and joint fits must have one concentration-response curve per stressor level.",
-           call. = FALSE)
+      stop(class(fit)[1L], " level '", object$level, "': grouped and joint fits must ",
+           "have one concentration-response curve per stressor level.", call. = FALSE)
     }
     # The lower end of each level's range is its control: toxval rejects an
     # x_range that starts anywhere else. The single-fit branch above reads the

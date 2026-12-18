@@ -65,8 +65,9 @@ frame out.
 `expand_stressor_levels()` expands grouped and joint bayesnec fits before
 matching fixed values. `stressor_metric()` selects unpooled toxval rows by level.
 Pass `stressor_groups()` the expanded fits in the same order as the matrices
-going to `pair_draws()`. Levels of one joint fit share an index permutation.
-Separately fitted levels can have different draw counts and pair independently.
+going to `pair_draws()`, which permutes the levels of one joint fit by the same
+index. Separately fitted levels are permuted independently and may have
+different draw counts.
 
 | Function | File | Purpose |
 |---|---|---|

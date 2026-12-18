@@ -6,6 +6,7 @@
 #' or `brmsfit` it returns the result of [hc_fun()], which takes the ECx from
 #' [toxval::ecx()].
 #'
+#' @inheritParams params_fit
 #' @inheritParams params
 #' 
 #' @importFrom ssdtools predict

@@ -7,28 +7,10 @@
 hc_fun(x, proportion, ...)
 }
 \arguments{
-\item{x}{A named list of ssd's of class "fitdists" as fitted by
-\code{\link[ssdtools:ssd_fit_dists]{ssdtools::ssd_fit_dists()}}, concentration-response fits of class
+\item{x}{A single fitted model: an SSD of class "fitdists" as fitted by
+\code{\link[ssdtools:ssd_fit_dists]{ssdtools::ssd_fit_dists()}}, or a concentration-response fit of class
 "bnecfit" as fitted by \code{\link[bayesnec:bnec]{bayesnec::bnec()}}, "drc" as fitted by \code{drc::drm()},
-"glm" as fitted by \code{\link[stats:glm]{stats::glm()}}, or "brmsfit" as fitted by \code{brms::brm()}.
-The additive functions take SSDs only or concentration-response fits only,
-and refuse a list that mixes them: Independent Action combines proportions of
-one kind, the fraction of species affected for an SSD or the effect on one
-species' endpoint for a concentration-response fit. Concentration-response
-fits combined in one list should describe the same species and endpoint.
-
-The additive functions also accept \code{bayesnecgroupfit} and \code{bayesnecjointfit}
-objects from \code{bayesnec::bnec_group()} and \code{bayesnec::bnec_joint()}. Supply
-each object once, for example \code{x = list(metals = fit)}. Its levels replace
-the list entry in fitted order. For levels named copper and zinc, use
-\code{fixed_conc = list(copper = 1, zinc = 2)}. The enclosing name \code{metals}
-is discarded. All resulting stressor names must be unique.
-
-Use this only when each level represents one toxicant. A further factor
-such as a climate scenario is outside the scope of this calculation.
-Levels are evaluated separately (\code{pool = "none"}), by default relative
-to each level's own control. A numeric extrapolation limit must cover
-all levels of the fit. Hurdle fits are unsupported.}
+"glm" as fitted by \code{\link[stats:glm]{stats::glm()}}, or "brmsfit" as fitted by \code{brms::brm()}.}
 
 \item{proportion}{A numeric vector of proportion values to estimate hazard
 concentrations for. These are proportion of the community in the case of a
@@ -58,8 +40,9 @@ of those ECx values; the argument \code{prob_vals} sets other quantiles. With
 taken of the control response or the fitted response range, respectively.
 \code{"relative"} is passed to \code{toxval::ecx()} as its \code{"range"} type. \code{\link[=hp_fun]{hp_fun()}}
 uses the same realisations and spans, through \code{\link[toxval:effect_at]{toxval::effect_at()}}.
-This function requires a single curve. Use \code{\link[=additive_predict]{additive_predict()}} to treat
-each level of a grouped or joint bayesnec fit as a separate stressor.
+This function requires a single curve. Use \code{\link[=additive_hc]{additive_hc()}}, or
+\code{\link[=additive_predict]{additive_predict()}} for a grid, to treat each level of a grouped or joint
+bayesnec fit as a separate stressor.
 Hurdle fits are unsupported.
 
 For \code{drc} and \code{glm} fits toxval draws parametric bootstrap replicates.

@@ -17,11 +17,13 @@
 #' `fixed_conc = list(copper = 1, zinc = 2)`. The enclosing name `metals`
 #' is discarded. All resulting stressor names must be unique.
 #'
-#' Use this only when each level represents one toxicant. A further factor
-#' such as a climate scenario is outside the scope of this calculation.
-#' Levels are evaluated separately (`pool = "none"`), by default relative
-#' to each level's own control. A numeric extrapolation limit must cover
-#' all levels of the fit. Hurdle fits are unsupported.
+#' Independent Action multiplies the unaffected fractions of exposures that
+#' occur together, so each level must be an exposure that co-occurs with the
+#' others. Levels that are alternative conditions, such as two climate
+#' scenarios, give a product over conditions that never co-occur, and msPAF
+#' cannot detect this. Levels are evaluated separately (`pool = "none"`), by
+#' default relative to each level's own control. A numeric extrapolation limit
+#' must cover all levels of the fit. Hurdle fits are unsupported.
 #' @param conc A names list of numeric vectors of concentrations to calculate
 #' the hazard proportions for.
 #' @param proportion A numeric vector of proportion values to estimate hazard
@@ -63,6 +65,18 @@
 #' @name params
 #'
 #' @importFrom utils globalVariables
+NULL
+
+#' Parameter Descriptions for the Dispatch Layer
+#'
+#' The generics take one fit, so they document `x` here rather than
+#' inheriting the named list the additive functions take.
+#'
+#' @param x A single fitted model: an SSD of class "fitdists" as fitted by
+#' [ssdtools::ssd_fit_dists()], or a concentration-response fit of class
+#' "bnecfit" as fitted by [bayesnec::bnec()], "drc" as fitted by `drc::drm()`,
+#' "glm" as fitted by [stats::glm()], or "brmsfit" as fitted by `brms::brm()`.
+#' @name params_fit
 NULL
 
 # Columns referenced by non-standard evaluation inside dplyr/tidyr pipelines.
