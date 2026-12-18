@@ -1,6 +1,6 @@
-# Numbers quoted in uncertainty-human.md and uncertainty-claude.md (#16).
-# Run from the package root with the predev library: ssdtools 2.7.0, ssddata,
-# toxval predev 9f7ec3a, bayesnec 3.0.0.
+# Reproduces every number in explainer.md. Run from the package root with the
+# predev library: ssdtools 2.7.0, ssddata, toxval 2.0.0 (predev 9f7ec3a),
+# bayesnec 3.0.0.
 suppressMessages({
   library(ssdtools)
   devtools::load_all(quiet = TRUE)

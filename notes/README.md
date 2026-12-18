@@ -11,6 +11,7 @@ behaviour may change after them.
 | Topic | Folder | Date | Computed with | Possible use |
 |---|---|---|---|---|
 | Censored hazard concentrations from `bayesnec` fits (PR #30) | `censored-ecx/` | 2026-12-08 | PR #30 branch `7c6fc4a`; toxval 2.0.0 (`predev`, `2e4c057`); bayesnec 3.0.0 | FAQ on why a co-dependence curve ends early; vignette section on censoring |
+| Intervals for the joint proportion affected (PR #43) | `uncertainty-intervals/` | 2026-12-18 | PR #43 branch `af5c5a8`; ssdtools 2.7.0; toxval 2.0.0 (`predev`, `9f7ec3a`); bayesnec 3.0.0 | FAQ on why two published intervals cannot be combined; vignette section on the interval of a free stressor |
 
 ## censored-ecx
 
@@ -24,3 +25,15 @@ which `hc_fun()` returns `Inf` for each limit, the path of an `Inf` through
 Its last section lists changes proposed for PR #30.
 
 `demo.R` reproduces every number in the page.
+
+## uncertainty-intervals
+
+`explainer.md` covers two choices made while intervals were added to the additive
+functions. It gives the reason that combining each stressor's published interval limits
+through Independent Action is not a confidence interval for the joint proportion at any
+level, and the reason that `additive_hc()` propagates the uncertainty of a stressor fixed
+by concentration instead of holding it at its point estimate, including why the resulting
+lower limit for a free stressor can be zero.
+
+`demo.R` reproduces every number in the page. It replaces the planning documents for
+issue #16, which were removed once the work was done.
