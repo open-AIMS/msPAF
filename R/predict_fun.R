@@ -6,7 +6,11 @@
 #' or `brmsfit` it returns the result of [hc_fun()], which takes the ECx from
 #' [toxval::ecx()].
 #'
-#' @inheritParams params_fit
+#' This function requires a single curve. Use [additive_predict()] to treat
+#' each level of a grouped or joint bayesnec fit as a separate stressor.
+#' Hurdle fits are unsupported.
+#'
+#' @inheritParams params_dispatch
 #' @inheritParams params
 #' 
 #' @importFrom ssdtools predict

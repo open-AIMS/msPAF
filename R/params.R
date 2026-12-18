@@ -18,12 +18,14 @@
 #' is discarded. All resulting stressor names must be unique.
 #'
 #' Independent Action multiplies the unaffected fractions of exposures that
-#' occur together, so each level must be an exposure that co-occurs with the
-#' others. Levels that are alternative conditions, such as two climate
-#' scenarios, give a product over conditions that never co-occur, and msPAF
-#' cannot detect this. Levels are evaluated separately (`pool = "none"`), by
-#' default relative to each level's own control. A numeric extrapolation limit
-#' must cover all levels of the fit. Hurdle fits are unsupported.
+#' occur together, and every stressor in `x` carries that assumption, however
+#' it was supplied. A fitted grouping factor often does not meet it: plates,
+#' time points and climate scenarios are alternative conditions rather than
+#' co-occurring exposures, and a product over them has no meaning. Nothing in
+#' msPAF checks that the levels co-occur. Levels are evaluated separately
+#' (`pool = "none"`), by default relative to each level's own control. A
+#' numeric extrapolation limit must cover all levels of the fit. Hurdle fits
+#' are unsupported.
 #' @param conc A names list of numeric vectors of concentrations to calculate
 #' the hazard proportions for.
 #' @param proportion A numeric vector of proportion values to estimate hazard
@@ -67,16 +69,20 @@
 #' @importFrom utils globalVariables
 NULL
 
-#' Parameter Descriptions for the Dispatch Layer
+# A function taking this block must tag `@inheritParams params_dispatch` above
+# `@inheritParams params`: roxygen2 fills x from the first tag that supplies it,
+# and in the other order x becomes the additive functions' named list, silently.
+#' Parameter Descriptions for the msPAF Dispatch Layer
 #'
-#' The generics take one fit, so they document `x` here rather than
-#' inheriting the named list the additive functions take.
+#' Descriptions of the arguments of [hp_fun()], [hc_fun()] and
+#' [predict_fun()], which take one fitted model rather than the named list
+#' the additive functions take.
 #'
 #' @param x A single fitted model: an SSD of class "fitdists" as fitted by
 #' [ssdtools::ssd_fit_dists()], or a concentration-response fit of class
 #' "bnecfit" as fitted by [bayesnec::bnec()], "drc" as fitted by `drc::drm()`,
 #' "glm" as fitted by [stats::glm()], or "brmsfit" as fitted by `brms::brm()`.
-#' @name params_fit
+#' @name params_dispatch
 NULL
 
 # Columns referenced by non-standard evaluation inside dplyr/tidyr pipelines.

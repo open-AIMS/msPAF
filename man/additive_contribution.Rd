@@ -33,12 +33,14 @@ the list entry in fitted order. For levels named copper and zinc, use
 is discarded. All resulting stressor names must be unique.
 
 Independent Action multiplies the unaffected fractions of exposures that
-occur together, so each level must be an exposure that co-occurs with the
-others. Levels that are alternative conditions, such as two climate
-scenarios, give a product over conditions that never co-occur, and msPAF
-cannot detect this. Levels are evaluated separately (\code{pool = "none"}), by
-default relative to each level's own control. A numeric extrapolation limit
-must cover all levels of the fit. Hurdle fits are unsupported.}
+occur together, and every stressor in \code{x} carries that assumption, however
+it was supplied. A fitted grouping factor often does not meet it: plates,
+time points and climate scenarios are alternative conditions rather than
+co-occurring exposures, and a product over them has no meaning. Nothing in
+msPAF checks that the levels co-occur. Levels are evaluated separately
+(\code{pool = "none"}), by default relative to each level's own control. A
+numeric extrapolation limit must cover all levels of the fit. Hurdle fits
+are unsupported.}
 
 \item{fixed_conc}{A named list of concentration vectors for fixed stressors.}
 

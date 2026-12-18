@@ -134,10 +134,14 @@ test_that("grouped levels retain the control and full posterior of each separate
   extended <- stressor_metric(toxval::effect_at, x$a, x = 2.1, resolution = 30,
                               extrapolate = TRUE)
   expect_true(is.finite(extended$estimate[extended$direction == "decreasing"]))
-  # Level a ends at 2 and level b at 2.2. Within a's own range, extrapolate
-  # must become FALSE rather than extending to b's maximum.
+  expect_gt(x$a$cache$args[["extrapolate"]], 2.2)
+  # Level a ends at 2 and level b at 2.2. Within a's own range, extrapolate must
+  # become FALSE rather than extending to b's maximum. An absolute or relative
+  # effect does not depend on the upper limit, so read the translated value from
+  # the cache: the estimate alone cannot distinguish the two.
   within <- stressor_metric(toxval::effect_at, x$a, x = 2, resolution = 30,
                             extrapolate = TRUE)
+  expect_false(x$a$cache$args[["extrapolate"]])
   expect_equal(within$estimate,
                stressor_metric(toxval::effect_at, x$a, x = 2, resolution = 30)$estimate)
 })

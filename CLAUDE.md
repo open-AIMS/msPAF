@@ -86,7 +86,12 @@ pin one or more stressors while the rest are solved for; `n_prop` (the number of
 proportions searched per free stressor) trades precision for speed; `diff_error` (percent) is the tolerance for accepting a grid point as a valid HC.
 
 **Documentation:** all `@param` tags live centrally in `R/params.R` and are pulled in with
-`@inheritParams params`. Add new parameter docs there, not inline.
+`@inheritParams`. Add new parameter docs there, not inline. Two blocks are defined there:
+`params`, whose `x` is the additive functions' named list of fits, and `params_dispatch`,
+whose `x` is the single fit `hp_fun()`, `hc_fun()` and `predict_fun()` take. Those three
+tag `@inheritParams params_dispatch` **above** `@inheritParams params`, because roxygen2
+fills a parameter from the first tag that supplies it; reversing the two lines silently
+documents `x` as a named list again.
 
 ---
 

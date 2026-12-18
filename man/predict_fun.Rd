@@ -29,4 +29,8 @@ For an SSD of class \code{fitdists} this calls the \code{predict()} method of
 ssdtools. For a concentration-response fit of class \code{bnecfit}, \code{drc}, \code{glm}
 or \code{brmsfit} it returns the result of \code{\link[=hc_fun]{hc_fun()}}, which takes the ECx from
 \code{\link[toxval:ecx]{toxval::ecx()}}.
+
+This function requires a single curve. Use \code{\link[=additive_predict]{additive_predict()}} to treat
+each level of a grouped or joint bayesnec fit as a separate stressor.
+Hurdle fits are unsupported.
 }

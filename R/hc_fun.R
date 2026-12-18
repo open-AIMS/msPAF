@@ -39,7 +39,7 @@
 #' with censored draws ranked above finite concentrations. Results with
 #' left-censored draws are unsupported.
 #'
-#' @inheritParams params_fit
+#' @inheritParams params_dispatch
 #' @inheritParams params
 #'
 #' @importFrom ssdtools ssd_hc
