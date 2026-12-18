@@ -10,6 +10,7 @@
 #' each level of a grouped or joint bayesnec fit as a separate stressor.
 #' Hurdle fits are unsupported.
 #'
+# Keep params_dispatch above params: roxygen2 fills x from the first tag.
 #' @inheritParams params_dispatch
 #' @inheritParams params
 #' 

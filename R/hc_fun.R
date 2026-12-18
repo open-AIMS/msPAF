@@ -16,10 +16,6 @@
 #' taken of the control response or the fitted response range, respectively.
 #' `"relative"` is passed to `toxval::ecx()` as its `"range"` type. [hp_fun()]
 #' uses the same realisations and spans, through [toxval::effect_at()].
-#' This function requires a single curve. Use [additive_hc()], or
-#' [additive_predict()] for a grid, to treat each level of a grouped or joint
-#' bayesnec fit as a separate stressor.
-#' Hurdle fits are unsupported.
 #'
 #' For `drc` and `glm` fits toxval draws parametric bootstrap replicates.
 #' msPAF passes `seed = 1` unless another `seed` is given, so that repeated
@@ -39,6 +35,11 @@
 #' with censored draws ranked above finite concentrations. Results with
 #' left-censored draws are unsupported.
 #'
+#' This function requires a single curve. Use [additive_hc()], or
+#' [additive_predict()] for a grid, to treat each level of a grouped or joint
+#' bayesnec fit as a separate stressor. Hurdle fits are unsupported.
+#'
+# Keep params_dispatch above params: roxygen2 fills x from the first tag.
 #' @inheritParams params_dispatch
 #' @inheritParams params
 #'

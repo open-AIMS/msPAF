@@ -40,10 +40,6 @@ of those ECx values; the argument \code{prob_vals} sets other quantiles. With
 taken of the control response or the fitted response range, respectively.
 \code{"relative"} is passed to \code{toxval::ecx()} as its \code{"range"} type. \code{\link[=hp_fun]{hp_fun()}}
 uses the same realisations and spans, through \code{\link[toxval:effect_at]{toxval::effect_at()}}.
-This function requires a single curve. Use \code{\link[=additive_hc]{additive_hc()}}, or
-\code{\link[=additive_predict]{additive_predict()}} for a grid, to treat each level of a grouped or joint
-bayesnec fit as a separate stressor.
-Hurdle fits are unsupported.
 
 For \code{drc} and \code{glm} fits toxval draws parametric bootstrap replicates.
 msPAF passes \code{seed = 1} unless another \code{seed} is given, so that repeated
@@ -62,4 +58,8 @@ The optional \code{xform} function must map finite draws to finite values in
 increasing order. Summary quantiles are computed on the transformed scale,
 with censored draws ranked above finite concentrations. Results with
 left-censored draws are unsupported.
+
+This function requires a single curve. Use \code{\link[=additive_hc]{additive_hc()}}, or
+\code{\link[=additive_predict]{additive_predict()}} for a grid, to treat each level of a grouped or joint
+bayesnec fit as a separate stressor. Hurdle fits are unsupported.
 }

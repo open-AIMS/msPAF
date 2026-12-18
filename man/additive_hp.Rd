@@ -26,6 +26,9 @@ and refuse a list that mixes them: Independent Action combines proportions of
 one kind, the fraction of species affected for an SSD or the effect on one
 species' endpoint for a concentration-response fit. Concentration-response
 fits combined in one list should describe the same species and endpoint.
+Independent Action multiplies the unaffected fractions of exposures that
+occur together, and that assumption applies to every stressor in \code{x}.
+Nothing in msPAF checks that they co-occur.
 
 The additive functions also accept \code{bayesnecgroupfit} and \code{bayesnecjointfit}
 objects from \code{bayesnec::bnec_group()} and \code{bayesnec::bnec_joint()}. Supply
@@ -34,15 +37,12 @@ the list entry in fitted order. For levels named copper and zinc, use
 \code{fixed_conc = list(copper = 1, zinc = 2)}. The enclosing name \code{metals}
 is discarded. All resulting stressor names must be unique.
 
-Independent Action multiplies the unaffected fractions of exposures that
-occur together, and every stressor in \code{x} carries that assumption, however
-it was supplied. A fitted grouping factor often does not meet it: plates,
-time points and climate scenarios are alternative conditions rather than
-co-occurring exposures, and a product over them has no meaning. Nothing in
-msPAF checks that the levels co-occur. Levels are evaluated separately
-(\code{pool = "none"}), by default relative to each level's own control. A
-numeric extrapolation limit must cover all levels of the fit. Hurdle fits
-are unsupported.}
+A fitted grouping factor often fails the co-occurrence assumption above:
+plates, time points and climate scenarios are alternative conditions rather
+than exposures that occur together, and a product over them has no meaning.
+Levels are evaluated separately (\code{pool = "none"}), by default relative to
+each level's own control. A numeric extrapolation limit must cover all
+levels of the fit. Hurdle fits are unsupported.}
 
 \item{fixed_conc}{A named list of concentration vectors for fixed stressors.}
 
