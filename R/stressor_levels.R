@@ -5,6 +5,10 @@
 #' @return A named list of individual fits or references to one level of a fit.
 #' @noRd
 expand_stressor_levels <- function(x, .function_name){
+  if (inherits(x, c("bayesnecgroupfit", "bayesnecjointfit"))) {
+    stop(.function_name, "(): supply a ", class(x)[1L],
+         " inside a named list, for example x = list(name = fit).", call. = FALSE)
+  }
   if (!is.list(x)) return(x)
   grouped <- vapply(x, inherits, logical(1),
                     what = c("bayesnecgroupfit", "bayesnecjointfit"))
@@ -82,12 +86,13 @@ stressor_metric <- function(metric, object, ..., pool){
   }
 
   args <- list(...)
-  # The metric below reports the same model warnings as this range probe.
+  # Probe the ranges on every call, whatever the options: toxval_range() also
+  # refuses a fit whose curves are not one per level, and nothing else does.
+  # The metric below reports the same model warnings as this probe.
   ranges <- suppressWarnings(toxval_range(object, ..., .all_levels = TRUE))
   concentrations <- args[["x"]]
-  if (identical(args$extrapolate, TRUE) && !is.null(concentrations) &&
-      is.numeric(concentrations) && !is.complex(concentrations) && length(concentrations) &&
-      all(is.finite(concentrations))) {
+  if (identical(args$extrapolate, TRUE) && is.numeric(concentrations) &&
+      length(concentrations) && all(is.finite(concentrations))) {
     # toxval's TRUE extends beyond the largest group maximum. Use the selected
     # stressor's maximum to decide whether to extend the shared search limit.
     upper <- max(concentrations)
@@ -144,7 +149,12 @@ toxval_range <- function(object, ..., .all_levels = FALSE){
       stop("Grouped and joint fits must have one concentration-response curve per stressor level.",
            call. = FALSE)
     }
-    cache$ranges <- stats::setNames(pred$meta$x_range, keys)
+    # The lower end of each level's range is its control: toxval rejects an
+    # x_range that starts anywhere else. The single-fit branch above reads the
+    # control directly, and the two agree.
+    cache$ranges <- stats::setNames(lapply(pred$meta$x_range,
+                                           function(range) c(range[1L], max(range))),
+                                    keys)
     cache$range_args <- args
   }
   if (.all_levels) cache$ranges else cache$ranges[[object$level]]

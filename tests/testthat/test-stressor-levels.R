@@ -23,6 +23,11 @@ test_that("fitted levels expand in order and replace the enclosing fit name", {
 test_that("expanded stressor names must be usable and unique", {
   joint <- fake_stressor_group(c("copper", "zinc"), joint = TRUE)
   expect_error(additive_predict(list(joint)), "named list")
+  # A grouped fit is itself a list, so an unwrapped fit would otherwise reach
+  # the stressor-name checks as a list of its internal elements.
+  expect_error(additive_predict(joint), "inside a named list")
+  expect_error(additive_hp(list(metals = joint), fixed_conc = list(metals = 1)),
+               "Stressors in x: copper, zinc")
   expect_error(additive_hp(list(fit = fake_stressor_group(c("a", "a_ucl"))),
                            ci = TRUE), "reserved")
   expect_error(expand_stressor_levels(list(copper = 1, joint = joint), "additive_hc"),

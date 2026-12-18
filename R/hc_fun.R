@@ -184,8 +184,14 @@ chk_bnec_class <- function(x){
   unsupported <- c("bayesnecgroupfit", "bayesnechurdlefit", "bayesnecjointfit")
   cls <- intersect(class(x), unsupported)
   if (length(cls)) {
+    levels_fit <- cls[1] %in% c("bayesnecgroupfit", "bayesnecjointfit")
     stop("x is a ", cls[1], ". This method requires a single curve. Supply a ",
-         "bayesnecfit or bayesmanecfit.", call. = FALSE)
+         "bayesnecfit or bayesmanecfit",
+         if (levels_fit) {
+           paste0(", or give the fit to an additive function in a named list, ",
+                  "which takes each fitted level as a stressor")
+         },
+         ".", call. = FALSE)
   }
   invisible(x)
 }

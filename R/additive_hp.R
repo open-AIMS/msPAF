@@ -118,7 +118,10 @@ additive_hp_values <- function(x, fixed_conc, expand, ..., fixed_prop, xform, .f
 
   unknown <- setdiff(fixed_names, comp_x)
   if(length(unknown)){
-    fail("Fixed stressors not in x: ", paste(unknown, collapse = ", "))
+    # Levels of a grouped or joint fit replace the name of the list entry that
+    # held it, so name the stressors a user can fix.
+    fail("Fixed stressors not in x: ", paste(unknown, collapse = ", "),
+         ". Stressors in x: ", paste(comp_x, collapse = ", "))
   }
   overlap <- intersect(names(fixed_conc), names(fixed_prop))
   if(length(overlap)){
