@@ -7,7 +7,9 @@ request added the `bnecfit` tests and issues #20 and #21, again when #1, #2, #3,
 #10, #12 and #21 were fixed, #27 was filed and #13 was fixed, and on 2026-12-08 when #4
 and #7 were fixed on `dev` and #27 on `predev`, and on 2026-12-14 when #17 was done and
 the concentration-response layer was planned onto toxval (#18, toxval#153), and when
-toxval#153 was merged into toxval `predev` (`9f7ec3a`) and #18 was done (PR #35), and on 2026-12-15 when #9 was done (PR #36), #15 was done (PR #37) and the contribution column was renamed (PR #38). If the issue list has moved on substantially, trust the issues over this document.
+toxval#153 was merged into toxval `predev` (`9f7ec3a`) and #18 was done (PR #35), and on 2026-12-15 when #9 was done (PR #36), #15 was done (PR #37) and the contribution column was renamed (PR #38). It was updated
+again on 2026-12-18, when #16 was done (PR #43) and #40 was done (PR #44), and #45 was
+filed. If the issue list has moved on substantially, trust the issues over this document.
 
 ---
 
@@ -194,12 +196,17 @@ at `resolution` (now `n_prop`) 20, 50 and 100, where 0, 74 and 180 were.
 
 ### Phase 6 — Features
 
-- **#16 (uncertainty)** — implemented for joint effects at fixed concentrations,
-  marginal concentration intervals on prediction grids and hazard concentrations
-  with one free stressor. Separate fits are paired independently.
-  Intervals for curves with several free stressors await #14.
-- **#40 (grouped and joint fits)** — implemented for one toxicant per level.
-  Matching is preserved within each joint posterior. The worked examples are #42.
+- **#16 (uncertainty)** — done on `predev` 2026-12-18 (PR #43), for joint effects at
+  fixed concentrations, marginal concentration intervals on prediction grids and
+  hazard concentrations with one free stressor. Separate fits are paired
+  independently. Intervals for curves with several free stressors await #14. The
+  reasoning behind the two choices made there is in
+  `notes/uncertainty-intervals/explainer.md`.
+- **#40 (grouped and joint fits)** — done on `predev` 2026-12-18 (PR #44). Each level
+  of a grouped or joint fit is read as a stressor, and draws stay matched across the
+  levels of one joint posterior. Every level must be an exposure that co-occurs with
+  the others, which a fitted grouping factor such as plates or time points does not
+  satisfy; nothing checks this. Hurdle fits are #41 and the worked examples are #42.
 - **#17 (contribution)** — done on `predev` 2026-12-14 (PR #33). `additive_contribution()`
   takes `method = "proportional"` (the spreadsheet method, default) or `"log"`; the
   decision is on #17. The default is the per cent relative contribution of Warne et al.
@@ -301,7 +308,8 @@ order from here, decided 2026-12-14:
 2. #18, both directions of the dispatch layer through toxval for every
    concentration-response class. This adds `drc` support and replaces msPAF's own
    `bayesnec` prediction code. Done (PR #35).
-3. #16, uncertainty propagation, and #40, preserving joint draws, are implemented.
+3. #16, uncertainty propagation, and #40, preserving joint draws, are done (PR #43,
+   PR #44).
 4. #14, documenting the output for three or more stressors, once #16 has added its columns.
 
 toxval#40 (exact inversion in place of the evaluation grid) would remove the one remaining
@@ -328,8 +336,8 @@ toxval#40 (exact inversion in place of the evaluation grid) would remove the one
 | 13 | `hp_fun.bnecfit()` single conc; `additive_hp()` fails on `bnecfit` | bug | done (PR #28) | — | — |
 | 14 | >2 stressor output hard to use | docs | — | S–M | predev |
 | 15 | Harvest tests from `scratch/` | tracking | done (PR #37) | — | — |
-| 16 | Propagate uncertainty | feature | — | **L** | predev |
-| 40 | Expand grouped and joint fits by toxicant | feature | #16 | **M** | predev |
+| 16 | Propagate uncertainty | feature | done (PR #43) | — | — |
+| 40 | Read grouped and joint fit levels as stressors | feature | done (PR #44) | — | — |
 | 17 | Component contribution function | feature | done (PR #33) | — | — |
 | 18 | drc support; every concentration-response class through toxval | feature | done (PR #35) | — | — |
 | 19 | Extend curve to axes | feature | done (PR #31) | — | — |
