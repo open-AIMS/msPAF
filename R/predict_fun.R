@@ -1,4 +1,4 @@
-#' Extracts the hazard concentration given the proportion effect
+#' Hazard concentrations over a grid of proportions affected
 #'
 #' @details
 #' For an SSD of class `fitdists` this calls the `predict()` method of

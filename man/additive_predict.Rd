@@ -2,8 +2,7 @@
 % Please edit documentation in R/additive_predict.R
 \name{additive_predict}
 \alias{additive_predict}
-\title{Calculates the additive hazard concentrations of one or more input toxicants
-across a range of proportions effected.}
+\title{Additive hazard concentrations across a range of proportions affected}
 \usage{
 additive_predict(
   x,
@@ -72,14 +71,12 @@ More replicates take longer. If supplied, \code{n_boot} must agree with \code{nb
 when computing intervals.}
 }
 \description{
-Calculates the additive hazard concentrations of one or more input toxicants
-across a range of proportions effected.
+Additive hazard concentrations across a range of proportions affected
 }
 \details{
-This function calculates the additive hazard concentrations, for a give
-proportion of the community effected or individual species endpoint effect
-values across two or more input ssds or concentration-response curves,
-as input via a named list.
+These are the concentrations at which two or more stressors, supplied as a
+named list of SSDs or concentration-response fits, together affect each
+proportion of the community or of the endpoint in \code{proportion}.
 
 A hazard concentration of a concentration-response fit that is above the
 highest concentration evaluated is returned as \code{Inf} (see \code{\link[=hc_fun]{hc_fun()}}). Such

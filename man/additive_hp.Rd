@@ -2,7 +2,7 @@
 % Please edit documentation in R/additive_hp.R
 \name{additive_hp}
 \alias{additive_hp}
-\title{Calculates the additive proportion affected by fixed stressors}
+\title{Additive proportion affected by fixed stressors}
 \usage{
 additive_hp(
   x,
@@ -76,7 +76,7 @@ More replicates take longer. If supplied, \code{n_boot} must agree with \code{nb
 when computing intervals.}
 }
 \description{
-Calculates the additive proportion affected by fixed stressors
+Additive proportion affected by fixed stressors
 }
 \details{
 Supply each stressor in exactly one of \code{fixed_conc} and \code{fixed_prop}.

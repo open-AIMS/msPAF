@@ -2,7 +2,7 @@
 % Please edit documentation in R/predict_fun.R
 \name{predict_fun}
 \alias{predict_fun}
-\title{Extracts the hazard concentration given the proportion effect}
+\title{Hazard concentrations over a grid of proportions affected}
 \usage{
 predict_fun(x, proportion, ...)
 }
@@ -22,7 +22,7 @@ ultimately to \code{\link[ssdtools:ssd_hc]{ssdtools::ssd_hc()}}, \code{\link[ssd
 \code{\link[toxval:ecx]{toxval::ecx()}} or \code{\link[toxval:effect_at]{toxval::effect_at()}} depending on the class of \code{x}.}
 }
 \description{
-Extracts the hazard concentration given the proportion effect
+Hazard concentrations over a grid of proportions affected
 }
 \details{
 For an SSD of class \code{fitdists} this calls the \code{predict()} method of

@@ -1,10 +1,10 @@
-#' Apportion the joint proportion affected among stressors
+#' Contributions of each stressor to the joint proportion affected
 #'
 #' @details
 #' Supply each stressor in exactly one of `fixed_conc` and `fixed_prop`,
 #' using the same inputs as [additive_hp()]. For a scenario with stressor
 #' proportions `p`, Independent Action gives `msPAF = 1 - prod(1 - p)`.
-#' Each stressor receives a weight `w[i]`, its relative contribution is
+#' Each stressor has a weight `w[i]`, its relative contribution is
 #' `w[i] / sum(w) * 100`, and its absolute contribution is
 #' `relative_contribution[i] / 100 * msPAF`. Absolute contributions sum to the
 #' scenario's msPAF.

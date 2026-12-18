@@ -1,10 +1,9 @@
-#' Extracts the proportion effected given a defined toxicant concentration.
-#' 
+#' Proportion affected at a given concentration
+#'
 #' @details
-#' This function calculates the proportion effected given a concentration of
-#' a toxicant. In the case of an SSD, this returns the proportion of the 
-#' community effected. In the case of concentration-response fit, this returns
-#' the proportional effect on the endpoint, relative to control.
+#' For an SSD this is the fraction of the community affected at the supplied
+#' concentration. For a concentration-response fit it is the proportional
+#' effect on the endpoint at that concentration, relative to the control.
 #' The result has one row per input concentration, in input order, including
 #' duplicates.
 #'

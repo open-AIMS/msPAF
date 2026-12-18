@@ -1,10 +1,9 @@
-#' Calculates the additive hazard concentration, given a proportion(s) effected.
+#' Additive hazard concentrations at target proportions affected
 #'
 #' @details
-#' This function calculates the additive hazard concentrations, given a desired
-#' proportion of the community effected or individual species endpoint effect 
-#' values across two or more input ssds or concentration-response curves, 
-#' as input via a named list.
+#' These are the concentrations at which two or more stressors, supplied as a
+#' named list of SSDs or concentration-response fits, together affect the
+#' target proportion of the community or of the endpoint.
 #'
 #' A stressor named in neither `fixed_prop` nor `fixed_conc` is free:
 #' `additive_hc()` solves for its concentration, while each fixed stressor is

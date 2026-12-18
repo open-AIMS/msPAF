@@ -1,8 +1,10 @@
-#' Extracts the hazard concentration given the proportion effected.
+#' Hazard concentration at a given proportion affected
 #'
 #' @details
-#' This function calculates the hazard concentration, given a desired
-#' proportion of the community effected or individual species endpoint effect.
+#' For an SSD this is the concentration at which the given fraction of the
+#' community is affected. For a concentration-response fit it is the
+#' concentration at which the endpoint is affected by the given proportion,
+#' relative to the control.
 #'
 #' Methods are provided for SSDs of class `fitdists` (ssdtools) and for
 #' concentration-response fits of class `bnecfit` (bayesnec), `drc` (drc),

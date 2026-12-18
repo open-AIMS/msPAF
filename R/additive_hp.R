@@ -1,4 +1,4 @@
-#' Calculates the additive proportion affected by fixed stressors
+#' Additive proportion affected by fixed stressors
 #'
 #' @details
 #' Supply each stressor in exactly one of `fixed_conc` and `fixed_prop`.

@@ -56,7 +56,7 @@ interval_probs <- function(level) c((1 - level) / 2, (1 + level) / 2)
 #' Interval limits of a set of draws
 #'
 #' Drops missing draws, so the limits can come from fewer draws than were
-#' requested; the caller reports the share through `warn_missing()`. Switches to
+#' requested; the share is reported through `warn_missing()`. Switches to
 #' quantile `type = 1` where a draw is `Inf`, as `hc_toxval()` does, so that a
 #' limit among censored draws is `Inf` rather than an interpolation towards it.
 #'

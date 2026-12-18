@@ -196,6 +196,13 @@
   proportions are not lost to rounding. The crossing is computed directly from the two
   bracketing rows, and msPAF no longer imports modelbased (#4, #7).
 
+* The help pages no longer write "effected" where "affected" is meant, which appeared in
+  four titles and in the opening sentence of `hp_fun()`, `hc_fun()`, `additive_hc()` and
+  `additive_predict()`. Those opening sentences now say what the function returns for an
+  SSD and for a concentration-response fit; the previous text was garbled. Every title is
+  now a noun phrase without a closing full stop, which also clears two `R CMD check`
+  notes.
+
 # msPAF 1.0.0.0
 
 ## Housekeeping

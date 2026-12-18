@@ -2,7 +2,7 @@
 % Please edit documentation in R/additive_contribution.R
 \name{additive_contribution}
 \alias{additive_contribution}
-\title{Apportion the joint proportion affected among stressors}
+\title{Contributions of each stressor to the joint proportion affected}
 \usage{
 additive_contribution(
   x,
@@ -77,13 +77,13 @@ percentage from 0 to 100.}
 }
 }
 \description{
-Apportion the joint proportion affected among stressors
+Contributions of each stressor to the joint proportion affected
 }
 \details{
 Supply each stressor in exactly one of \code{fixed_conc} and \code{fixed_prop},
 using the same inputs as \code{\link[=additive_hp]{additive_hp()}}. For a scenario with stressor
 proportions \code{p}, Independent Action gives \code{msPAF = 1 - prod(1 - p)}.
-Each stressor receives a weight \code{w[i]}, its relative contribution is
+Each stressor has a weight \code{w[i]}, its relative contribution is
 \code{w[i] / sum(w) * 100}, and its absolute contribution is
 \code{relative_contribution[i] / 100 * msPAF}. Absolute contributions sum to the
 scenario's msPAF.

@@ -2,7 +2,7 @@
 % Please edit documentation in R/hp_fun.R
 \name{hp_fun}
 \alias{hp_fun}
-\title{Extracts the proportion effected given a defined toxicant concentration.}
+\title{Proportion affected at a given concentration}
 \usage{
 hp_fun(x, conc, ...)
 }
@@ -20,13 +20,12 @@ ultimately to \code{\link[ssdtools:ssd_hc]{ssdtools::ssd_hc()}}, \code{\link[ssd
 \code{\link[toxval:ecx]{toxval::ecx()}} or \code{\link[toxval:effect_at]{toxval::effect_at()}} depending on the class of \code{x}.}
 }
 \description{
-Extracts the proportion effected given a defined toxicant concentration.
+Proportion affected at a given concentration
 }
 \details{
-This function calculates the proportion effected given a concentration of
-a toxicant. In the case of an SSD, this returns the proportion of the
-community effected. In the case of concentration-response fit, this returns
-the proportional effect on the endpoint, relative to control.
+For an SSD this is the fraction of the community affected at the supplied
+concentration. For a concentration-response fit it is the proportional
+effect on the endpoint at that concentration, relative to the control.
 The result has one row per input concentration, in input order, including
 duplicates.
 
