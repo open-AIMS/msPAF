@@ -2,20 +2,15 @@
 % Please edit documentation in R/hp_fun.R
 \name{hp_fun}
 \alias{hp_fun}
-\title{Extracts the proportion effected given a defined toxicant concentration.}
+\title{Proportion affected at a given concentration}
 \usage{
 hp_fun(x, conc, ...)
 }
 \arguments{
-\item{x}{A named list of ssd's of class "fitdists" as fitted by
-\code{\link[ssdtools:ssd_fit_dists]{ssdtools::ssd_fit_dists()}}, concentration-response fits of class
+\item{x}{A single fitted model: an SSD of class "fitdists" as fitted by
+\code{\link[ssdtools:ssd_fit_dists]{ssdtools::ssd_fit_dists()}}, or a concentration-response fit of class
 "bnecfit" as fitted by \code{\link[bayesnec:bnec]{bayesnec::bnec()}}, "drc" as fitted by \code{drc::drm()},
-"glm" as fitted by \code{\link[stats:glm]{stats::glm()}}, or "brmsfit" as fitted by \code{brms::brm()}.
-The additive functions take SSDs only or concentration-response fits only,
-and refuse a list that mixes them: Independent Action combines proportions of
-one kind, the fraction of species affected for an SSD or the effect on one
-species' endpoint for a concentration-response fit. Concentration-response
-fits combined in one list should describe the same species and endpoint.}
+"glm" as fitted by \code{\link[stats:glm]{stats::glm()}}, or "brmsfit" as fitted by \code{brms::brm()}.}
 
 \item{conc}{A names list of numeric vectors of concentrations to calculate
 the hazard proportions for.}
@@ -25,13 +20,12 @@ ultimately to \code{\link[ssdtools:ssd_hc]{ssdtools::ssd_hc()}}, \code{\link[ssd
 \code{\link[toxval:ecx]{toxval::ecx()}} or \code{\link[toxval:effect_at]{toxval::effect_at()}} depending on the class of \code{x}.}
 }
 \description{
-Extracts the proportion effected given a defined toxicant concentration.
+Proportion affected at a given concentration
 }
 \details{
-This function calculates the proportion effected given a concentration of
-a toxicant. In the case of an SSD, this returns the proportion of the
-community effected. In the case of concentration-response fit, this returns
-the proportional effect on the endpoint, relative to control.
+For an SSD this is the fraction of the community affected at the supplied
+concentration. For a concentration-response fit it is the proportional
+effect on the endpoint at that concentration, relative to the control.
 The result has one row per input concentration, in input order, including
 duplicates.
 
@@ -66,9 +60,9 @@ concentration has an effect of 0. A concentration above the highest
 concentration evaluated returns \code{NA}, with a warning, unless \code{extrapolate}
 extends the range.
 
-The classes \code{bayesnecgroupfit}, \code{bayesnechurdlefit} and \code{bayesnecjointfit}
-contain more than one curve and are not supported, nor is a fit with more
-than one group or response.
+This function requires a single curve. Use \code{\link[=additive_hp]{additive_hp()}} to treat each
+level of a grouped or joint bayesnec fit as a separate stressor.
+Hurdle fits are unsupported.
 }
 \references{
 Negri, A.P., Smith, R.A., King, O., Frangos, J., Warne, M.St.J. and

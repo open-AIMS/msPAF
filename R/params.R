@@ -9,6 +9,23 @@
 #' one kind, the fraction of species affected for an SSD or the effect on one
 #' species' endpoint for a concentration-response fit. Concentration-response
 #' fits combined in one list should describe the same species and endpoint.
+#' Independent Action multiplies the unaffected fractions of exposures that
+#' occur together, and that assumption applies to every stressor in `x`.
+#' Nothing in msPAF checks that they co-occur.
+#'
+#' The additive functions also accept `bayesnecgroupfit` and `bayesnecjointfit`
+#' objects from `bayesnec::bnec_group()` and `bayesnec::bnec_joint()`. Supply
+#' each object once, for example `x = list(metals = fit)`. Its levels replace
+#' the list entry in fitted order. For levels named copper and zinc, use
+#' `fixed_conc = list(copper = 1, zinc = 2)`. The enclosing name `metals`
+#' is discarded. All resulting stressor names must be unique.
+#'
+#' A fitted grouping factor often fails the co-occurrence assumption above:
+#' plates, time points and climate scenarios are alternative conditions rather
+#' than exposures that occur together, and a product over them has no meaning.
+#' Levels are evaluated separately (`pool = "none"`), by default relative to
+#' each level's own control. A numeric extrapolation limit must cover all
+#' levels of the fit. Hurdle fits are unsupported.
 #' @param conc A names list of numeric vectors of concentrations to calculate
 #' the hazard proportions for.
 #' @param proportion A numeric vector of proportion values to estimate hazard
@@ -32,7 +49,9 @@
 #' @param xform Increasing function that transforms finite hazard-concentration draws.
 #'   The additive functions require `identity`.
 #' @param ci If `TRUE`, add lower and upper interval limits after each estimated
-#'   quantity. Separate fits are assumed independent. If they share a control,
+#'   quantity. Draws stay matched across levels of a joint posterior.
+#'   Separate fits, including levels fitted separately by `bnec_group()`,
+#'   are assumed independent. If they share a control,
 #'   positive dependence can make intervals for the joint effect too narrow.
 #'   Use [set.seed()] before the call to reproduce random pairing and bootstraps.
 #' @param level Central interval probability, strictly between 0 and 1.
@@ -48,6 +67,22 @@
 #' @name params
 #'
 #' @importFrom utils globalVariables
+NULL
+
+# A function taking this block must tag `@inheritParams params_dispatch` above
+# `@inheritParams params`: roxygen2 fills x from the first tag that supplies it,
+# and in the other order x becomes the additive functions' named list, silently.
+#' Parameter Descriptions for the msPAF Dispatch Layer
+#'
+#' Descriptions of the arguments of [hp_fun()], [hc_fun()] and
+#' [predict_fun()], which take one fitted model rather than the named list
+#' the additive functions take.
+#'
+#' @param x A single fitted model: an SSD of class "fitdists" as fitted by
+#' [ssdtools::ssd_fit_dists()], or a concentration-response fit of class
+#' "bnecfit" as fitted by [bayesnec::bnec()], "drc" as fitted by `drc::drm()`,
+#' "glm" as fitted by [stats::glm()], or "brmsfit" as fitted by `brms::brm()`.
+#' @name params_dispatch
 NULL
 
 # Columns referenced by non-standard evaluation inside dplyr/tidyr pipelines.

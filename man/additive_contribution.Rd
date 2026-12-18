@@ -2,7 +2,7 @@
 % Please edit documentation in R/additive_contribution.R
 \name{additive_contribution}
 \alias{additive_contribution}
-\title{Apportion the joint proportion affected among stressors}
+\title{Contributions of each stressor to the joint proportion affected}
 \usage{
 additive_contribution(
   x,
@@ -23,7 +23,24 @@ The additive functions take SSDs only or concentration-response fits only,
 and refuse a list that mixes them: Independent Action combines proportions of
 one kind, the fraction of species affected for an SSD or the effect on one
 species' endpoint for a concentration-response fit. Concentration-response
-fits combined in one list should describe the same species and endpoint.}
+fits combined in one list should describe the same species and endpoint.
+Independent Action multiplies the unaffected fractions of exposures that
+occur together, and that assumption applies to every stressor in \code{x}.
+Nothing in msPAF checks that they co-occur.
+
+The additive functions also accept \code{bayesnecgroupfit} and \code{bayesnecjointfit}
+objects from \code{bayesnec::bnec_group()} and \code{bayesnec::bnec_joint()}. Supply
+each object once, for example \code{x = list(metals = fit)}. Its levels replace
+the list entry in fitted order. For levels named copper and zinc, use
+\code{fixed_conc = list(copper = 1, zinc = 2)}. The enclosing name \code{metals}
+is discarded. All resulting stressor names must be unique.
+
+A fitted grouping factor often fails the co-occurrence assumption above:
+plates, time points and climate scenarios are alternative conditions rather
+than exposures that occur together, and a product over them has no meaning.
+Levels are evaluated separately (\code{pool = "none"}), by default relative to
+each level's own control. A numeric extrapolation limit must cover all
+levels of the fit. Hurdle fits are unsupported.}
 
 \item{fixed_conc}{A named list of concentration vectors for fixed stressors.}
 
@@ -60,13 +77,13 @@ percentage from 0 to 100.}
 }
 }
 \description{
-Apportion the joint proportion affected among stressors
+Contributions of each stressor to the joint proportion affected
 }
 \details{
 Supply each stressor in exactly one of \code{fixed_conc} and \code{fixed_prop},
 using the same inputs as \code{\link[=additive_hp]{additive_hp()}}. For a scenario with stressor
 proportions \code{p}, Independent Action gives \code{msPAF = 1 - prod(1 - p)}.
-Each stressor receives a weight \code{w[i]}, its relative contribution is
+Each stressor has a weight \code{w[i]}, its relative contribution is
 \code{w[i] / sum(w) * 100}, and its absolute contribution is
 \code{relative_contribution[i] / 100 * msPAF}. Absolute contributions sum to the
 scenario's msPAF.

@@ -2,6 +2,12 @@
 
 ## New features
 
+* Each level of a `bnec_group()` or `bnec_joint()` fit can now represent
+  one stressor in the additive functions. Supply the fit once and use the
+  level names in `fixed_conc` and `fixed_prop`. Draws stay matched across the
+  levels of one joint fit. Separately fitted levels are paired
+  independently (#40).
+
 * `additive_hp(ci = TRUE)` combines draws from independently fitted stressors
   and returns interval limits for the joint effect, and limits on
   concentrations estimated from fixed proportions. `additive_contribution()`
@@ -189,6 +195,13 @@
   target, and Independent Action is evaluated with `log1p()` and `expm1()` so that small
   proportions are not lost to rounding. The crossing is computed directly from the two
   bracketing rows, and msPAF no longer imports modelbased (#4, #7).
+
+* The help pages no longer write "effected" where "affected" is meant, which appeared in
+  four titles and in the opening sentence of `hp_fun()`, `hc_fun()`, `additive_hc()` and
+  `additive_predict()`. Those opening sentences now say what the function returns for an
+  SSD and for a concentration-response fit; the previous text was garbled. Every title is
+  now a noun phrase without a closing full stop, which also clears two `R CMD check`
+  notes.
 
 # msPAF 1.0.0.0
 

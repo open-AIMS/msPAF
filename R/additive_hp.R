@@ -1,4 +1,4 @@
-#' Calculates the additive proportion affected by fixed stressors
+#' Additive proportion affected by fixed stressors
 #'
 #' @details
 #' Supply each stressor in exactly one of `fixed_conc` and `fixed_prop`.
@@ -21,7 +21,8 @@
 #'
 #' With `ci = TRUE`, the joint limits (`additive_proportions_lcl` and
 #' `additive_proportions_ucl`) are quantiles of Independent Action applied
-#' to randomly paired draws. Each pairing is reused across scenarios.
+#' to draws paired randomly between fits and matched within a joint fit.
+#' Each pairing is reused across scenarios.
 #' Supplied proportions stay fixed and their estimated concentrations receive
 #' `_lcl` and `_ucl` limits. A limit can be `Inf` even when the estimate is
 #' finite, and an SSD limit at a proportion of 1 can be `Inf`. Supplied
@@ -34,6 +35,7 @@
 #' @export
 additive_hp <- function(x, fixed_conc = NA, expand = TRUE, ..., fixed_prop = NA,
                         xform = identity, ci = FALSE, level = 0.95, nboot = 1000){
+  x <- expand_stressor_levels(x, "additive_hp")
   check_ci(x, ci, level, nboot, ...)
   values <- additive_hp_values(x, fixed_conc, expand, ..., fixed_prop = fixed_prop,
                                xform = xform, .function_name = "additive_hp")
@@ -55,7 +57,7 @@ additive_hp <- function(x, fixed_conc = NA, expand = TRUE, ..., fixed_prop = NA,
   if(!length(draws)){
     limits$additive_proportions <- cbind(joint, joint)
   } else {
-    draws <- pair_draws(draws, nboot)
+    draws <- pair_draws(draws, nboot, stressor_groups(x[names(draws)]))
     # Work one scenario at a time to avoid a draws-by-grid allocation.
     missing <- numeric(length(joint))
     bounds <- matrix(NA_real_, length(joint), 2L)
@@ -116,7 +118,10 @@ additive_hp_values <- function(x, fixed_conc, expand, ..., fixed_prop, xform, .f
 
   unknown <- setdiff(fixed_names, comp_x)
   if(length(unknown)){
-    fail("Fixed stressors not in x: ", paste(unknown, collapse = ", "))
+    # Levels of a grouped or joint fit replace the name of the list entry that
+    # held it, so name the stressors a user can fix.
+    fail("Fixed stressors not in x: ", paste(unknown, collapse = ", "),
+         ". Stressors in x: ", paste(comp_x, collapse = ", "))
   }
   overlap <- intersect(names(fixed_conc), names(fixed_prop))
   if(length(overlap)){

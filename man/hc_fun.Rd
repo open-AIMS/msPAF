@@ -2,20 +2,15 @@
 % Please edit documentation in R/hc_fun.R
 \name{hc_fun}
 \alias{hc_fun}
-\title{Extracts the hazard concentration given the proportion effected.}
+\title{Hazard concentration at a given proportion affected}
 \usage{
 hc_fun(x, proportion, ...)
 }
 \arguments{
-\item{x}{A named list of ssd's of class "fitdists" as fitted by
-\code{\link[ssdtools:ssd_fit_dists]{ssdtools::ssd_fit_dists()}}, concentration-response fits of class
+\item{x}{A single fitted model: an SSD of class "fitdists" as fitted by
+\code{\link[ssdtools:ssd_fit_dists]{ssdtools::ssd_fit_dists()}}, or a concentration-response fit of class
 "bnecfit" as fitted by \code{\link[bayesnec:bnec]{bayesnec::bnec()}}, "drc" as fitted by \code{drc::drm()},
-"glm" as fitted by \code{\link[stats:glm]{stats::glm()}}, or "brmsfit" as fitted by \code{brms::brm()}.
-The additive functions take SSDs only or concentration-response fits only,
-and refuse a list that mixes them: Independent Action combines proportions of
-one kind, the fraction of species affected for an SSD or the effect on one
-species' endpoint for a concentration-response fit. Concentration-response
-fits combined in one list should describe the same species and endpoint.}
+"glm" as fitted by \code{\link[stats:glm]{stats::glm()}}, or "brmsfit" as fitted by \code{brms::brm()}.}
 
 \item{proportion}{A numeric vector of proportion values to estimate hazard
 concentrations for. These are proportion of the community in the case of a
@@ -27,11 +22,13 @@ ultimately to \code{\link[ssdtools:ssd_hc]{ssdtools::ssd_hc()}}, \code{\link[ssd
 \code{\link[toxval:ecx]{toxval::ecx()}} or \code{\link[toxval:effect_at]{toxval::effect_at()}} depending on the class of \code{x}.}
 }
 \description{
-Extracts the hazard concentration given the proportion effected.
+Hazard concentration at a given proportion affected
 }
 \details{
-This function calculates the hazard concentration, given a desired
-proportion of the community effected or individual species endpoint effect.
+For an SSD this is the concentration at which the given fraction of the
+community is affected. For a concentration-response fit it is the
+concentration at which the endpoint is affected by the given proportion,
+relative to the control.
 
 Methods are provided for SSDs of class \code{fitdists} (ssdtools) and for
 concentration-response fits of class \code{bnecfit} (bayesnec), \code{drc} (drc),
@@ -45,8 +42,6 @@ of those ECx values; the argument \code{prob_vals} sets other quantiles. With
 taken of the control response or the fitted response range, respectively.
 \code{"relative"} is passed to \code{toxval::ecx()} as its \code{"range"} type. \code{\link[=hp_fun]{hp_fun()}}
 uses the same realisations and spans, through \code{\link[toxval:effect_at]{toxval::effect_at()}}.
-The classes \code{bayesnecgroupfit}, \code{bayesnechurdlefit} and \code{bayesnecjointfit}
-are not supported, nor is a fit with more than one group or response.
 
 For \code{drc} and \code{glm} fits toxval draws parametric bootstrap replicates.
 msPAF passes \code{seed = 1} unless another \code{seed} is given, so that repeated
@@ -65,4 +60,8 @@ The optional \code{xform} function must map finite draws to finite values in
 increasing order. Summary quantiles are computed on the transformed scale,
 with censored draws ranked above finite concentrations. Results with
 left-censored draws are unsupported.
+
+This function requires a single curve. Use \code{\link[=additive_hc]{additive_hc()}}, or
+\code{\link[=additive_predict]{additive_predict()}} for a grid, to treat each level of a grouped or joint
+bayesnec fit as a separate stressor. Hurdle fits are unsupported.
 }

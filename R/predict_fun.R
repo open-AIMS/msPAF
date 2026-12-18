@@ -1,4 +1,4 @@
-#' Extracts the hazard concentration given the proportion effect
+#' Hazard concentrations over a grid of proportions affected
 #'
 #' @details
 #' For an SSD of class `fitdists` this calls the `predict()` method of
@@ -6,6 +6,12 @@
 #' or `brmsfit` it returns the result of [hc_fun()], which takes the ECx from
 #' [toxval::ecx()].
 #'
+#' This function requires a single curve. Use [additive_predict()] to treat
+#' each level of a grouped or joint bayesnec fit as a separate stressor.
+#' Hurdle fits are unsupported.
+#'
+# Keep params_dispatch above params: roxygen2 fills x from the first tag.
+#' @inheritParams params_dispatch
 #' @inheritParams params
 #' 
 #' @importFrom ssdtools predict

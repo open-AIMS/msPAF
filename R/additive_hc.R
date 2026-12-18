@@ -1,10 +1,9 @@
-#' Calculates the additive hazard concentration, given a proportion(s) effected.
+#' Additive hazard concentrations at target proportions affected
 #'
 #' @details
-#' This function calculates the additive hazard concentrations, given a desired
-#' proportion of the community effected or individual species endpoint effect 
-#' values across two or more input ssds or concentration-response curves, 
-#' as input via a named list.
+#' These are the concentrations at which two or more stressors, supplied as a
+#' named list of SSDs or concentration-response fits, together affect the
+#' target proportion of the community or of the endpoint.
 #'
 #' A stressor named in neither `fixed_prop` nor `fixed_conc` is free:
 #' `additive_hc()` solves for its concentration, while each fixed stressor is
@@ -37,9 +36,9 @@
 #' each stressor fixed by proportion receive concentration limits in columns
 #' ending in `_lcl` and `_ucl`. When a stressor has both types of fixed values,
 #' its limits are `NA` on the rows with a supplied concentration. To find the
-#' free stressor's limits, the function pairs draws from the fitted curves
-#' at random and solves for the remaining
-#' effect in each draw. A draw gives zero concentration when the fixed stressors
+#' free stressor's limits, the function pairs draws randomly between fits,
+#' keeps draws matched within a joint fit and solves for the remaining effect
+#' in each draw. A draw gives zero concentration when the fixed stressors
 #' alone reach the target. Limits can be `Inf` when draws are censored. Use
 #' [set.seed()] before the call to reproduce the pairing and any SSD bootstraps.
 #' Computing intervals can take several seconds or longer depending on `nboot`,
@@ -73,6 +72,7 @@ additive_hc <- function(x, proportion = c(0.01, 0.05, 0.1, 0.2),
     stop("additive_hc() requires concentrations in fitted units. Transform the result after prediction.",
          call. = FALSE)
   }
+  x <- expand_stressor_levels(x, "additive_hc")
   check_toxval_resolution(x, list(...)$resolution)
   names_all <- names(x)
   if(is.null(names_all) || anyNA(names_all) || any(names_all == "")){

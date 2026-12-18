@@ -11,11 +11,18 @@ stressor being held at its point estimate.
 
 Each fitting package gives a set of plausible values for a stressor, a bootstrap sample
 for a species sensitivity distribution (SSD) and a posterior draw for a `bayesnec` fit.
-Either is called a draw here. The draws of each stressor are permuted independently,
-paired one to one across stressors, and the Independent Action equation
+Either is called a draw here. The draws of each separately fitted object are permuted
+independently, paired one to one across stressors, and the Independent Action equation
 `1 - prod(1 - p)` is applied to every pair. The interval limits are the 2.5% and 97.5%
 quantiles of the resulting joint proportions. The point estimate is unchanged: it remains
 Independent Action applied to each stressor's point estimate, as `ssdtools` also does.
+
+Where several stressors are levels of one joint `bayesnec` fit (#40), their draws share
+one permutation, so each pair keeps the levels of the same posterior draw together. This
+preserves any dependence present in the supplied posterior, including that expected from
+the shared curve parameters planned in open-AIMS/bayesnec#675. Dependence lost upstream,
+for example through model averaging each level separately, cannot be recovered in msPAF
+(open-AIMS/bayesnec#617).
 
 ## Combining each stressor's limits
 

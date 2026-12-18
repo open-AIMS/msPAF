@@ -1,10 +1,10 @@
-#' Apportion the joint proportion affected among stressors
+#' Contributions of each stressor to the joint proportion affected
 #'
 #' @details
 #' Supply each stressor in exactly one of `fixed_conc` and `fixed_prop`,
 #' using the same inputs as [additive_hp()]. For a scenario with stressor
 #' proportions `p`, Independent Action gives `msPAF = 1 - prod(1 - p)`.
-#' Each stressor receives a weight `w[i]`, its relative contribution is
+#' Each stressor has a weight `w[i]`, its relative contribution is
 #' `w[i] / sum(w) * 100`, and its absolute contribution is
 #' `relative_contribution[i] / 100 * msPAF`. Absolute contributions sum to the
 #' scenario's msPAF.
@@ -69,6 +69,7 @@ additive_contribution <- function(x, fixed_conc = NA, expand = TRUE, ..., fixed_
   if(any(c("ci", "level", "nboot") %in% ...names())){
     stop("additive_contribution() does not compute intervals.", call. = FALSE)
   }
+  x <- expand_stressor_levels(x, "additive_contribution")
   values <- additive_hp_values(x, fixed_conc, expand, ..., fixed_prop = fixed_prop,
                                xform = xform, .function_name = "additive_contribution")
   proportions <- as.matrix(values$proportions)

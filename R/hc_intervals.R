@@ -31,7 +31,7 @@ hc_intervals <- function(x, free, target, n_prop, level, nboot, ...,
   grid <- hc_curve_grid(target, fixed_log, log_draws, conc_indices, n_prop)
   draws <- log_draws
   draws[[free]] <- hc_draws(x[[free]], grid, nboot, ..., level = level)
-  paired <- pair_draws(draws, nboot)
+  paired <- pair_draws(draws, nboot, stressor_groups(x[names(draws)]))
   curve <- paired[[free]]
   censored <- is.infinite(curve)
   first_censored <- max.col(censored, ties.method = "first")

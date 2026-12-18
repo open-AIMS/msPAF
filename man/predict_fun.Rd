@@ -2,20 +2,15 @@
 % Please edit documentation in R/predict_fun.R
 \name{predict_fun}
 \alias{predict_fun}
-\title{Extracts the hazard concentration given the proportion effect}
+\title{Hazard concentrations over a grid of proportions affected}
 \usage{
 predict_fun(x, proportion, ...)
 }
 \arguments{
-\item{x}{A named list of ssd's of class "fitdists" as fitted by
-\code{\link[ssdtools:ssd_fit_dists]{ssdtools::ssd_fit_dists()}}, concentration-response fits of class
+\item{x}{A single fitted model: an SSD of class "fitdists" as fitted by
+\code{\link[ssdtools:ssd_fit_dists]{ssdtools::ssd_fit_dists()}}, or a concentration-response fit of class
 "bnecfit" as fitted by \code{\link[bayesnec:bnec]{bayesnec::bnec()}}, "drc" as fitted by \code{drc::drm()},
-"glm" as fitted by \code{\link[stats:glm]{stats::glm()}}, or "brmsfit" as fitted by \code{brms::brm()}.
-The additive functions take SSDs only or concentration-response fits only,
-and refuse a list that mixes them: Independent Action combines proportions of
-one kind, the fraction of species affected for an SSD or the effect on one
-species' endpoint for a concentration-response fit. Concentration-response
-fits combined in one list should describe the same species and endpoint.}
+"glm" as fitted by \code{\link[stats:glm]{stats::glm()}}, or "brmsfit" as fitted by \code{brms::brm()}.}
 
 \item{proportion}{A numeric vector of proportion values to estimate hazard
 concentrations for. These are proportion of the community in the case of a
@@ -27,11 +22,15 @@ ultimately to \code{\link[ssdtools:ssd_hc]{ssdtools::ssd_hc()}}, \code{\link[ssd
 \code{\link[toxval:ecx]{toxval::ecx()}} or \code{\link[toxval:effect_at]{toxval::effect_at()}} depending on the class of \code{x}.}
 }
 \description{
-Extracts the hazard concentration given the proportion effect
+Hazard concentrations over a grid of proportions affected
 }
 \details{
 For an SSD of class \code{fitdists} this calls the \code{predict()} method of
 ssdtools. For a concentration-response fit of class \code{bnecfit}, \code{drc}, \code{glm}
 or \code{brmsfit} it returns the result of \code{\link[=hc_fun]{hc_fun()}}, which takes the ECx from
 \code{\link[toxval:ecx]{toxval::ecx()}}.
+
+This function requires a single curve. Use \code{\link[=additive_predict]{additive_predict()}} to treat
+each level of a grouped or joint bayesnec fit as a separate stressor.
+Hurdle fits are unsupported.
 }
