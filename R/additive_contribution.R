@@ -8,7 +8,6 @@
 #' `w[i] / sum(w) * 100`, and its absolute contribution is
 #' `relative_contribution[i] / 100 * msPAF`. Absolute contributions sum to the
 #' scenario's msPAF.
-#' This function does not compute intervals. It rejects `ci`, `level` and `nboot`.
 #'
 #' With `method = "proportional"`, the default, `w = p`: each stressor's
 #' proportion affected is divided by the sum of the stressors' proportions, not
@@ -27,6 +26,12 @@
 #' `NA` and absolute contributions are zero.
 #' Hormesis requires no separate handling because [hp_fun()] bounds predicted
 #' proportions to \[0, 1\] and supplied proportions must be in the same range.
+#'
+#' This function does not compute intervals, and it rejects `ci`, `level` and
+#' `nboot`. The relative contributions computed from one posterior or bootstrap
+#' draw sum to 100%, but limits taken separately for each stressor across draws
+#' do not: the lower limits sum to less than 100% and the upper limits to more.
+#' Use [additive_hp()] with `ci = TRUE` for limits on the msPAF itself.
 #'
 #' @references
 #' Warne, M.St.J., Neelamraju, C., Strauss, J., Smith, R.A., Turner, R.D.R.
