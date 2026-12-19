@@ -87,7 +87,6 @@ Each stressor has a weight \code{w[i]}, its relative contribution is
 \code{w[i] / sum(w) * 100}, and its absolute contribution is
 \code{relative_contribution[i] / 100 * msPAF}. Absolute contributions sum to the
 scenario's msPAF.
-This function does not compute intervals. It rejects \code{ci}, \code{level} and \code{nboot}.
 
 With \code{method = "proportional"}, the default, \code{w = p}: each stressor's
 proportion affected is divided by the sum of the stressors' proportions, not
@@ -106,6 +105,12 @@ If every proportion in a scenario is zero, relative contributions are
 \code{NA} and absolute contributions are zero.
 Hormesis requires no separate handling because \code{\link[=hp_fun]{hp_fun()}} bounds predicted
 proportions to [0, 1] and supplied proportions must be in the same range.
+
+This function does not compute intervals, and it rejects \code{ci}, \code{level} and
+\code{nboot}. The relative contributions computed from one posterior or bootstrap
+draw sum to 100\%, but limits taken separately for each stressor across draws
+do not: the lower limits sum to less than 100\% and the upper limits to more.
+Use \code{\link[=additive_hp]{additive_hp()}} with \code{ci = TRUE} for limits on the msPAF itself.
 }
 \examples{
 if (requireNamespace("ssddata", quietly = TRUE)) {
