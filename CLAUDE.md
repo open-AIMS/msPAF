@@ -113,8 +113,9 @@ so `pak` and `remotes` install the branches the package is developed against. Wi
 `@predev`, they install toxval's default branch, `main`, which lacks functions `predev`
 needs, such as `effect_at()` (toxval#153). bayesnec is listed because toxval has it
 only in Suggests, so its own `Remotes` entry for bayesnec is not followed. When `predev` is
-merged into `dev` or `main`, point `Remotes` at the branches or tags that hold the required
-versions. The check lists `Remotes` as an unknown field inside the same WARNING as the
+merged into `dev` or `main`, point `Remotes` at the tags `open-AIMS/toxval@v2.1.0` and
+`open-AIMS/bayesnec@v3.0.0`, never at branches; the version scheme and the order of steps
+are on #50. The check lists `Remotes` as an unknown field inside the same WARNING as the
 toxval dependency.
 
 `toxval` and `bayesnec` are open-AIMS packages, not on CRAN — install from GitHub. This
