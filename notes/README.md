@@ -28,12 +28,13 @@ Its last section lists changes proposed for PR #30.
 
 ## uncertainty-intervals
 
-`explainer.md` covers two choices made while intervals were added to the additive
+`explainer.md` covers three choices made while intervals were added to the additive
 functions. It gives the reason that combining each stressor's published interval limits
 through Independent Action is not a confidence interval for the joint proportion at any
-level, and the reason that `additive_hc()` propagates the uncertainty of a stressor fixed
+level, the reason that `additive_hc()` propagates the uncertainty of a stressor fixed
 by concentration instead of holding it at its point estimate, including why the resulting
-lower limit for a free stressor can be zero.
+lower limit for a free stressor can be zero, and the reason that it computes intervals
+only when every stressor but one is fixed, with the conditional interval to use instead.
 
 `demo.R` reproduces every number in the page. It replaces the planning documents for
 issue #16, which were removed once the work was done.
