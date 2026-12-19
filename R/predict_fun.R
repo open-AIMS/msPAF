@@ -7,8 +7,8 @@
 #' [toxval::ecx()].
 #'
 #' This function requires a single curve. Use [additive_predict()] to treat
-#' each level of a grouped or joint bayesnec fit as a separate stressor.
-#' Hurdle fits are unsupported.
+#' each level of a grouped or joint bayesnec fit as a separate stressor. A
+#' `bnec_hurdle()` fit gives its combined endpoint, and `which` is refused.
 #'
 # Keep params_dispatch above params: roxygen2 fills x from the first tag.
 #' @inheritParams params_dispatch

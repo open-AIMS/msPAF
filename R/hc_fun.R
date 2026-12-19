@@ -39,7 +39,8 @@
 #'
 #' This function requires a single curve. Use [additive_hc()], or
 #' [additive_predict()] for a grid, to treat each level of a grouped or joint
-#' bayesnec fit as a separate stressor. Hurdle fits are unsupported.
+#' bayesnec fit as a separate stressor. A `bnec_hurdle()` fit gives its
+#' combined endpoint, and `which` is refused.
 #'
 # Keep params_dispatch above params: roxygen2 fills x from the first tag.
 #' @inheritParams params_dispatch
@@ -123,8 +124,10 @@ hc_toxval <- function(x, proportion, type = "absolute",
 
   # toxval::ecx() takes proportion on [0, 1], not a percentage.
   vals <- muffle_toxval_censoring(
-    stressor_metric(ecx, x, proportion = proportion, type = ecx_type,
-                    prob_vals = prob_vals, draws = TRUE, xform = identity, ...)
+    do.call(stressor_metric,
+            c(list(ecx, x, proportion = proportion, type = ecx_type,
+                   prob_vals = prob_vals, draws = TRUE, xform = identity),
+              list(...), hurdle_which(x, ...)))
   )
   vals <- vals[vals$direction == "decreasing", , drop = FALSE]
   curve_cols <- intersect(c("group", "response"), names(vals))
@@ -180,25 +183,47 @@ hc_toxval <- function(x, proportion, type = "absolute",
   out
 }
 
-#' Refuse a bnecfit that does not contain one concentration-response curve
+#' Refuse a bnecfit that contains the curves of several stressors
+#'
+#' A `bayesnechurdlefit` passes: it describes one stressor in two parts, and
+#' toxval derives one combined curve from them.
 #'
 #' @param x A `bnecfit`.
 #' @return `x`, invisibly, or an error naming the class.
 #' @noRd
 chk_bnec_class <- function(x){
-  unsupported <- c("bayesnecgroupfit", "bayesnechurdlefit", "bayesnecjointfit")
+  unsupported <- c("bayesnecgroupfit", "bayesnecjointfit")
   cls <- intersect(class(x), unsupported)
   if (length(cls)) {
-    levels_fit <- cls[1] %in% c("bayesnecgroupfit", "bayesnecjointfit")
     stop("x is a ", cls[1], ". This method requires a single curve. Supply a ",
-         "bayesnecfit or bayesmanecfit",
-         if (levels_fit) {
-           paste0(", or give the fit to an additive function in a named list, ",
-                  "which takes each fitted level as a stressor")
-         },
-         ".", call. = FALSE)
+         "bayesnecfit or bayesmanecfit, or give the fit to an additive function ",
+         "in a named list, which takes each fitted level as a stressor.",
+         call. = FALSE)
   }
   invisible(x)
+}
+
+#' The toxval endpoint argument for a hurdle fit
+#'
+#' msPAF reads the combined endpoint of a `bnec_hurdle()` fit, so a `which`
+#' from the caller would make the forward and inverse calculations measure
+#' different endpoints. Pass `which` rather than relying on toxval's default,
+#' so that both take the combined curve whatever that default becomes.
+#'
+#' @param x A fit.
+#' @param ... Arguments the caller is passing to toxval.
+#' @return A list with `which` for a hurdle fit, otherwise empty.
+#' @noRd
+hurdle_which <- function(x, ...){
+  if (!inherits(x, "bayesnechurdlefit")) {
+    return(list())
+  }
+  if ("which" %in% ...names()) {
+    stop("which selects one part of a hurdle fit, and msPAF reads the combined ",
+         "endpoint. For one part, supply it as a stressor of its own: ",
+         "fit$survival or fit$growth.", call. = FALSE)
+  }
+  list(which = "combined")
 }
 
 #' Whether a fit is a concentration-response class handled through toxval

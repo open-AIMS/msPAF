@@ -29,7 +29,16 @@ plates, time points and climate scenarios are alternative conditions rather
 than exposures that occur together, and a product over them has no meaning.
 Levels are evaluated separately (\code{pool = "none"}), by default relative to
 each level's own control. A numeric extrapolation limit must cover all
-levels of the fit. Hurdle fits are unsupported.}
+levels of the fit.
+
+A \code{bayesnechurdlefit} from \code{bayesnec::bnec_hurdle()} is one stressor, not
+several, and is read as its combined endpoint: the expected response per
+unit exposed, measured against the control as bayesnec calculates it. The
+\code{which} argument of toxval is refused, because the forward and inverse
+calculations must measure the same endpoint. To use one part of a hurdle
+fit, supply that part as a stressor of its own, as in
+\code{x = list(copper = fit$survival, zinc = other_fit)}; each part is an
+ordinary \code{bayesnecfit} or \code{bayesmanecfit}.}
 
 \item{conc}{A names list of numeric vectors of concentrations to calculate
 the hazard proportions for.}

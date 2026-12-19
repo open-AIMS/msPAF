@@ -61,8 +61,8 @@ concentration evaluated returns \code{NA}, with a warning, unless \code{extrapol
 extends the range.
 
 This function requires a single curve. Use \code{\link[=additive_hp]{additive_hp()}} to treat each
-level of a grouped or joint bayesnec fit as a separate stressor.
-Hurdle fits are unsupported.
+level of a grouped or joint bayesnec fit as a separate stressor. A
+\code{bnec_hurdle()} fit gives its combined endpoint, and \code{which} is refused.
 }
 \references{
 Negri, A.P., Smith, R.A., King, O., Frangos, J., Warne, M.St.J. and

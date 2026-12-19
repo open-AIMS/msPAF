@@ -25,7 +25,16 @@
 #' than exposures that occur together, and a product over them has no meaning.
 #' Levels are evaluated separately (`pool = "none"`), by default relative to
 #' each level's own control. A numeric extrapolation limit must cover all
-#' levels of the fit. Hurdle fits are unsupported.
+#' levels of the fit.
+#'
+#' A `bayesnechurdlefit` from `bayesnec::bnec_hurdle()` is one stressor, not
+#' several, and is read as its combined endpoint: the expected response per
+#' unit exposed, measured against the control as bayesnec calculates it. The
+#' `which` argument of toxval is refused, because the forward and inverse
+#' calculations must measure the same endpoint. To use one part of a hurdle
+#' fit, supply that part as a stressor of its own, as in
+#' `x = list(copper = fit$survival, zinc = other_fit)`; each part is an
+#' ordinary `bayesnecfit` or `bayesmanecfit`.
 #' @param conc A names list of numeric vectors of concentrations to calculate
 #' the hazard proportions for.
 #' @param proportion A numeric vector of proportion values to estimate hazard

@@ -2,6 +2,12 @@
 
 ## New features
 
+* A `bnec_hurdle()` fit is now accepted as one stressor, read as its combined
+  endpoint: the expected response per unit exposed, measured against the
+  control as bayesnec calculates it. msPAF offers no argument selecting a part,
+  and refuses toxval's `which`; to use one part, supply `fit$growth` or
+  `fit$survival` as a stressor of its own (#41).
+
 * Each level of a `bnec_group()` or `bnec_joint()` fit can now represent
   one stressor in the additive functions. Supply the fit once and use the
   level names in `fixed_conc` and `fixed_prop`. Draws stay matched across the

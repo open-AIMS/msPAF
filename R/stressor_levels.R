@@ -134,8 +134,10 @@ stressor_metric <- function(metric, object, ..., pool){
 #' @noRd
 toxval_range <- function(object, ..., .all_levels = FALSE){
   dots <- list(...)
+  # which must be kept, or the probe reads a different curve of a hurdle fit
+  # from the one the metric reads.
   keep <- c("x_var", "group_var", "x_range", "x_control", "n_boot", "seed",
-            "asymptote", "dpar")
+            "asymptote", "dpar", "which")
   grouped <- inherits(object, "bnec_stressor")
   fit <- if (grouped) object$fit else object
   args <- dots[intersect(names(dots), keep)]

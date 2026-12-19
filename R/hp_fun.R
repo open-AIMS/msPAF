@@ -39,8 +39,8 @@
 #' extends the range.
 #'
 #' This function requires a single curve. Use [additive_hp()] to treat each
-#' level of a grouped or joint bayesnec fit as a separate stressor.
-#' Hurdle fits are unsupported.
+#' level of a grouped or joint bayesnec fit as a separate stressor. A
+#' `bnec_hurdle()` fit gives its combined endpoint, and `which` is refused.
 #'
 #' @references
 #' Negri, A.P., Smith, R.A., King, O., Frangos, J., Warne, M.St.J. and
@@ -116,7 +116,11 @@ hp_toxval <- function(x, conc, type = "absolute", ...){
 
   # toxval::effect_at() returns effects as proportions of the span, not
   # percentages, so no conversion is needed.
-  vals <- muffle_toxval_range(stressor_metric(effect_at, x, x = conc, type = effect_type, ...))
+  vals <- muffle_toxval_range(
+    do.call(stressor_metric,
+            c(list(effect_at, x, x = conc, type = effect_type),
+              list(...), hurdle_which(x, ...)))
+  )
   vals <- vals[vals$direction == "decreasing", , drop = FALSE]
   curve_cols <- intersect(c("group", "response"), names(vals))
   if (length(curve_cols) && nrow(unique(as.data.frame(vals)[curve_cols])) > 1L) {
@@ -131,7 +135,7 @@ hp_toxval <- function(x, conc, type = "absolute", ...){
   # names neither, so read the range from a two-point prediction.
   undefined <- is.na(out$est)
   if (any(undefined)) {
-    grid <- toxval_range(x, ...)
+    grid <- do.call(toxval_range, c(list(x), list(...), hurdle_which(x, ...)))
     below <- undefined & conc < grid[1]
     out[below, bounds] <- 0
     above <- undefined & conc > grid[2]
