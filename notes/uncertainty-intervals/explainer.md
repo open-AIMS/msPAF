@@ -1,11 +1,13 @@
 # Intervals for the joint proportion affected
 
-Two questions came up while intervals were added to the additive functions, and the
+Three questions came up while intervals were added to the additive functions, and the
 answers are not visible from the code. The first is why an interval for the joint
 proportion affected is computed from each stressor's draws rather than from each
 stressor's interval. The second is why the uncertainty of a stressor fixed by
 concentration is propagated into the interval for a free stressor, rather than that
-stressor being held at its point estimate.
+stressor being held at its point estimate. The third is why `additive_hc()` computes
+intervals only when every stressor but one is fixed, when draws could be paired across
+the fits of two free stressors as readily as across one.
 
 ## The method in use
 
@@ -63,11 +65,51 @@ statement that the target may already be exceeded by the fixed stressors alone. 
 cadmium at its point estimate conceals that, because a single value of cadmium's
 proportion can only ever require one value of boron.
 
+## Intervals for a co-dependence curve
+
+`additive_hc(ci = TRUE)` stops unless every stressor but one is fixed. The restriction
+does not come from the pairing, which is the same calculation however many stressors are
+free. It comes from there being no single quantity for the limits to describe once two
+stressors are free.
+
+With one free stressor, each returned row is one concentration, conditional on fixed
+values that are the same in every draw. Pairing therefore gives one concentration per
+draw, and the limits are quantiles of those concentrations.
+
+With two or more free stressors, the result at each target proportion is a co-dependence
+curve rather than a point, so each paired draw gives a whole curve. Quantiles of a set of
+curves are defined only once a direction of variation is chosen, and two obstacles follow
+from that. The rows of a returned curve are the grid crossings found for the point
+estimate, together with the axis points appended to each curve, and the curve of each draw
+crosses at different concentrations; the row in one draw that corresponds to a given
+returned row is therefore undefined, and nothing attaches a limit to that row. Reducing
+the curves to one number is also a choice the user must state rather than one the function
+can make. Taking quantiles of one stressor's concentration at a stated concentration of
+the other is the calculation already performed when that stressor is fixed, while a band
+around the curve in two dimensions requires both a parameterisation, such as rays from the
+origin, and a ruling on whether the stated coverage applies at each point of the
+curve or to the curve as a whole.
+
+The conditional interval is available. Passing a sequence of concentrations for one
+stressor through `fixed_conc` returns points of the same co-dependence curve with limits
+on the free stressor at each of them, so the band is read one axis at a time:
+
+```r
+additive_hc(list(boron = fit_b, cadmium = fit_c), proportion = 0.1,
+            fixed_conc = list(cadmium = seq(0.01, 0.12, length.out = 20)),
+            ci = TRUE)
+```
+
+A band around a curve with two or more free stressors therefore waits on #14, which
+decides the shape of the output for more than two stressors, and on a ruling on the
+parameterisation and the coverage described above.
+
 ## Possible use
 
 A frequently asked question on why a joint interval cannot be obtained from two published
-intervals, and a vignette section on reading the interval of a free stressor when the
-fixed stressors are themselves uncertain.
+intervals, a second on why intervals stop at one free stressor and how to obtain the
+conditional interval instead, and a vignette section on reading the interval of a free
+stressor when the fixed stressors are themselves uncertain.
 
 ## Provenance
 
