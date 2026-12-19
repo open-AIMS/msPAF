@@ -246,8 +246,17 @@ section). The Target column of the quick-reference table gives the branch for ea
 
 On `predev`, `Remotes` in DESCRIPTION points at `open-AIMS/toxval@predev` and
 `open-AIMS/bayesnec@predev`, so that an installation from GitHub gets the toxval functions
-`predev` needs before they reach toxval's `main`. Before `predev` is merged into `dev` or
-`main`, point `Remotes` at the branches or tags that then hold the required versions.
+`predev` needs before they reach toxval's `main`.
+
+The version scheme for the release was agreed on #50. toxval `predev` is set to
+2.0.0.9000 (toxval#171), because toxval `main` and `predev` both declare 2.0.0 and a
+version requirement cannot tell them apart. msPAF `predev` is then set to 1.0.0.9000 and
+requires `toxval (>= 2.0.0.9000)` and `bayesnec (>= 3.0.0)`. Before `predev` is merged
+into `dev`, toxval is released as `v2.1.0` and bayesnec as `v3.0.0`, and `Remotes` names
+those tags rather than branches, so that the msPAF release installs the same code every
+time. msPAF is released as 2.0.0, because #19 changes the rows `additive_hc()` returns.
+After the release, `Remotes` on `predev` returns to the `predev` branches. #50 gives the
+order of the steps.
 
 ---
 
@@ -338,6 +347,7 @@ toxval#40 (exact inversion in place of the evaluation grid) would remove the one
 | 15 | Harvest tests from `scratch/` | tracking | done (PR #37) | — | — |
 | 16 | Propagate uncertainty | feature | done (PR #43) | — | — |
 | 40 | Read grouped and joint fit levels as stressors | feature | done (PR #44) | — | — |
+| 50 | Version scheme for the toxval and bayesnec dependencies | decision | toxval#171 | S | predev |
 | 17 | Component contribution function | feature | done (PR #33) | — | — |
 | 18 | drc support; every concentration-response class through toxval | feature | done (PR #35) | — | — |
 | 19 | Extend curve to axes | feature | done (PR #31) | — | — |
