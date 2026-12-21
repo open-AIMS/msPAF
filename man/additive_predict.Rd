@@ -8,6 +8,7 @@ additive_predict(
   x,
   proportion = 1:99/100,
   ...,
+  model = c("ia", "ca"),
   xform = identity,
   ci = FALSE,
   level = 0.95,
@@ -20,12 +21,13 @@ additive_predict(
 "bnecfit" as fitted by \code{\link[bayesnec:bnec]{bayesnec::bnec()}}, "drc" as fitted by \code{drc::drm()},
 "glm" as fitted by \code{\link[stats:glm]{stats::glm()}}, or "brmsfit" as fitted by \code{brms::brm()}.
 The additive functions take SSDs only or concentration-response fits only,
-and refuse a list that mixes them: Independent Action combines proportions of
+and refuse a list that mixes them: both mixture models combine quantities of
 one kind, the fraction of species affected for an SSD or the effect on one
 species' endpoint for a concentration-response fit. Concentration-response
 fits combined in one list should describe the same species and endpoint.
-Independent Action multiplies the unaffected fractions of exposures that
-occur together, and that assumption applies to every stressor in \code{x}.
+Both models combine exposures that occur together, Independent Action by
+multiplying their unaffected fractions and concentration addition by summing
+their toxic units, and that assumption applies to every stressor in \code{x}.
 Nothing in msPAF checks that they co-occur.
 
 The additive functions also accept \code{bayesnecgroupfit} and \code{bayesnecjointfit}
@@ -67,6 +69,39 @@ concentration-response fitted model.}
 ultimately to \code{\link[ssdtools:ssd_hc]{ssdtools::ssd_hc()}}, \code{\link[ssdtools:ssd_hp]{ssdtools::ssd_hp()}},
 \code{\link[toxval:ecx]{toxval::ecx()}} or \code{\link[toxval:effect_at]{toxval::effect_at()}} depending on the class of \code{x}.}
 
+\item{model}{The mixture model: \code{"ia"} for Independent Action (response
+addition), the default, or \code{"ca"} for concentration addition. Independent
+Action multiplies the unaffected fractions, \code{1 - prod(1 - p)}, and applies
+where the stressors act by different modes of action. Concentration addition
+takes the joint concentrations at a proportion affected \code{p} to be those
+satisfying \code{sum(C_i / HC_p,i) = 1}, each \verb{HC_p,i} being that stressor's own
+hazard concentration at \code{p}, and applies where the stressors share a mode of
+action. The result gains no column, because the model is a property of the
+call. No existing call changes its result.
+
+The two models differ in a second respect as well. Solving
+\code{sum(C_i / HC_p,i) = 1} reads the \code{p}-th percentile of every stressor's
+distribution, which is one species only where species tolerance is completely
+positively correlated across the stressors, and the product Independent
+Action takes instead assumes the species rankings are independent (de Zwart
+and Posthuma 2005). Both conditions are properties of the stressors rather
+than of the fits, and msPAF checks neither. For a concentration-response fit
+there is one species, so no such assumption arises and \code{"ca"} is Loewe
+additivity as ordinarily defined.
+
+A toxic unit presumes that zero concentration means no effect and that
+potency scales from zero, so \code{"ca"} requires every element of \code{x} to be
+fitted on a concentration scale with that origin. Temperature in degrees has
+none, and nothing in a fitted object reveals its units, so this is a
+requirement on the caller rather than a check. \code{"ca"} also assumes the
+inversion-consistent hazard concentration, which ssdtools obtains by solving
+\code{G(u) = p} on the model-averaged cumulative distribution function and msPAF
+takes from its \code{multi_est = TRUE} default. A \code{multi_est = FALSE} in \code{...} is
+passed to \code{\link[ssdtools:ssd_hc]{ssdtools::ssd_hc()}} for every stressor and estimates each hazard
+concentration as a weighted mean of the component distributions' own values,
+which is not in general a quantile of the model-averaged distribution, so the
+proportion affected at \code{HC_p} is then not \code{p}.}
+
 \item{xform}{Increasing function that transforms finite hazard-concentration draws.
 The additive functions require \code{identity}.}
 
@@ -94,19 +129,31 @@ These are the concentrations at which two or more stressors, supplied as a
 named list of SSDs or concentration-response fits, together affect each
 proportion of the community or of the endpoint in \code{proportion}.
 
+Under \code{model = "ca"} the grid of concentrations is the same, and the joint
+proportion affected is the \code{p} at which the concentrations of a row are one
+toxic unit in total. It is interpolated on a grid of 200 proportions, spaced
+evenly on the normal quantile scale between the smallest value in
+\code{proportion} and 1, because solving each row exactly would take one hazard
+concentration per stressor per iteration and the default \code{proportion} crosses
+to 9,801 rows for two stressors. Use \code{\link[=additive_hp]{additive_hp()}}, which solves each
+scenario with \code{\link[stats:uniroot]{stats::uniroot()}}, where the exact value is wanted.
+
 A hazard concentration of a concentration-response fit that is above the
 highest concentration evaluated is returned as \code{Inf} (see \code{\link[=hc_fun]{hc_fun()}}). Such
 rows are kept, the \code{censored} column marks them, and one warning names the
-stressors and proportions affected. Arguments in \code{...} are passed to
-\code{\link[=predict_fun]{predict_fun()}} for every element of \code{x}.
+stressors and proportions affected. Under \code{model = "ca"} such a row has no
+toxic-unit sum, so its joint proportion affected is \code{NA}. Arguments in \code{...}
+are passed to \code{\link[=predict_fun]{predict_fun()}} for every element of \code{x}.
 Use the fitted concentration units throughout the grid. The names
 \code{additive_proportions} and \code{censored} are reserved for result columns.
 
 With \code{ci = TRUE}, each stressor's concentration is followed by its
 \verb{_lcl} and \verb{_ucl} limits. Each fit is evaluated at the requested proportions
 before expanding the grid, so bootstrap work scales with the number of fits.
-The joint proportion depends only on the supplied proportions and has no
-interval. A limit can be \code{Inf} even when the estimate is finite. Only
+The joint proportion has no interval under either model. Under
+\code{model = "ia"} it depends only on the supplied proportions; under
+\code{model = "ca"} it is the root at the median hazard concentrations.
+A limit can be \code{Inf} even when the estimate is finite. Only
 censored estimates set the \code{censored} flag. \code{nboot} sets the number of
 bootstrap replicates for an SSD, a \code{drc} fit or a \code{glm} fit. The limits of a
 posterior fit (\code{bnecfit} or \code{brmsfit}) are quantiles of all its draws, so

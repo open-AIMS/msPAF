@@ -9,12 +9,13 @@
 "bnecfit" as fitted by \code{\link[bayesnec:bnec]{bayesnec::bnec()}}, "drc" as fitted by \code{drc::drm()},
 "glm" as fitted by \code{\link[stats:glm]{stats::glm()}}, or "brmsfit" as fitted by \code{brms::brm()}.
 The additive functions take SSDs only or concentration-response fits only,
-and refuse a list that mixes them: Independent Action combines proportions of
+and refuse a list that mixes them: both mixture models combine quantities of
 one kind, the fraction of species affected for an SSD or the effect on one
 species' endpoint for a concentration-response fit. Concentration-response
 fits combined in one list should describe the same species and endpoint.
-Independent Action multiplies the unaffected fractions of exposures that
-occur together, and that assumption applies to every stressor in \code{x}.
+Both models combine exposures that occur together, Independent Action by
+multiplying their unaffected fractions and concentration addition by summing
+their toxic units, and that assumption applies to every stressor in \code{x}.
 Nothing in msPAF checks that they co-occur.
 
 The additive functions also accept \code{bayesnecgroupfit} and \code{bayesnecjointfit}
@@ -55,13 +56,18 @@ concentrations for. These are proportion of the community in the case of a
 fitted ssd, or effect proportions relative to the control in the case of a
 concentration-response fitted model.}
 
-\item{n_prop}{The number of proportions at which each free stressor is
-evaluated in the search for the target. With \code{k} free stressors the search
-has \code{n_prop^k} points, so larger values give more precise curves and take
-longer.}
+\item{n_prop}{Under \code{model = "ia"}, the number of proportions at which each
+free stressor is evaluated in the search for the target. With \code{k} free
+stressors the search has \code{n_prop^k} points, so larger values give more
+precise curves and take longer. Under \code{model = "ca"} the target is met on a
+plane that is solved exactly, and \code{n_prop} instead sets how many points are
+returned along it for each free stressor after the first. It is ignored,
+with a warning, where one stressor is free.}
 
 \item{diff_error}{Percentage error in estimated additive_proportion affected
-considered acceptable as a valid HC estimate.}
+considered acceptable as a valid HC estimate. It has no meaning under
+\code{model = "ca"}, which solves for each target exactly, and is ignored there
+with a warning.}
 
 \item{fixed_conc}{A named list of concentration vectors for fixed stressors.}
 
@@ -71,9 +77,44 @@ considered acceptable as a valid HC estimate.}
 \code{fixed_prop}. If \code{FALSE}, pair the values elementwise. All vectors must
 have the same length for elementwise pairing.}
 
-\item{method}{How the joint proportion affected is divided among stressors:
-\code{"proportional"} (in proportion to each stressor's proportion affected) or
-\code{"log"} (in proportion to \code{-log(1 - p)}). See \code{\link[=additive_contribution]{additive_contribution()}}.}
+\item{model}{The mixture model: \code{"ia"} for Independent Action (response
+addition), the default, or \code{"ca"} for concentration addition. Independent
+Action multiplies the unaffected fractions, \code{1 - prod(1 - p)}, and applies
+where the stressors act by different modes of action. Concentration addition
+takes the joint concentrations at a proportion affected \code{p} to be those
+satisfying \code{sum(C_i / HC_p,i) = 1}, each \verb{HC_p,i} being that stressor's own
+hazard concentration at \code{p}, and applies where the stressors share a mode of
+action. The result gains no column, because the model is a property of the
+call. No existing call changes its result.
+
+The two models differ in a second respect as well. Solving
+\code{sum(C_i / HC_p,i) = 1} reads the \code{p}-th percentile of every stressor's
+distribution, which is one species only where species tolerance is completely
+positively correlated across the stressors, and the product Independent
+Action takes instead assumes the species rankings are independent (de Zwart
+and Posthuma 2005). Both conditions are properties of the stressors rather
+than of the fits, and msPAF checks neither. For a concentration-response fit
+there is one species, so no such assumption arises and \code{"ca"} is Loewe
+additivity as ordinarily defined.
+
+A toxic unit presumes that zero concentration means no effect and that
+potency scales from zero, so \code{"ca"} requires every element of \code{x} to be
+fitted on a concentration scale with that origin. Temperature in degrees has
+none, and nothing in a fitted object reveals its units, so this is a
+requirement on the caller rather than a check. \code{"ca"} also assumes the
+inversion-consistent hazard concentration, which ssdtools obtains by solving
+\code{G(u) = p} on the model-averaged cumulative distribution function and msPAF
+takes from its \code{multi_est = TRUE} default. A \code{multi_est = FALSE} in \code{...} is
+passed to \code{\link[ssdtools:ssd_hc]{ssdtools::ssd_hc()}} for every stressor and estimates each hazard
+concentration as a weighted mean of the component distributions' own values,
+which is not in general a quantile of the model-averaged distribution, so the
+proportion affected at \code{HC_p} is then not \code{p}.}
+
+\item{method}{How the joint proportion affected is divided among stressors
+under \code{model = "ia"}: \code{"proportional"} (in proportion to each stressor's
+proportion affected) or \code{"log"} (in proportion to \code{-log(1 - p)}). It is
+refused under \code{model = "ca"}, where each stressor's share is its toxic unit.
+See \code{\link[=additive_contribution]{additive_contribution()}}.}
 
 \item{xform}{Increasing function that transforms finite hazard-concentration draws.
 The additive functions require \code{identity}.}

@@ -10,14 +10,31 @@
 #' Independent Action. A proportion of 0 is reported at concentration 0.
 #' An SSD concentration at proportion 1 can be `Inf`.
 #'
+#' Under `model = "ca"` the joint proportion affected is the `p` at which the
+#' scenario's concentrations are one toxic unit in total, found by solving
+#' `sum(C_i / HC_p,i) = 1` with [stats::uniroot()]. The sum decreases strictly
+#' in `p`, so the root is unique. Each stressor's own proportion affected is not
+#' used, and none is predicted for a stressor fixed by concentration. The root
+#' is searched between 1e-10 and 1 - 1e-10; a scenario whose toxic-unit sum does
+#' not cross 1 within those bounds is returned at the bound it fell outside,
+#' with a warning. A scenario with no toxic units at all is returned at 0.
+#'
 #' For a concentration-response fit, a hazard concentration above the highest
 #' concentration evaluated is returned as `Inf` (see [hc_fun()]). The row and
 #' its supplied proportion are retained, and one warning lists the stressors
-#' and proportions with censored concentrations.
+#' and proportions with censored concentrations. Under `model = "ca"` such a
+#' row has no toxic-unit sum, so its joint proportion affected is `NA`. A
+#' hazard concentration of `Inf` at the proportion being solved for is a
+#' stressor with no effect, which contributes a toxic unit of zero.
 #'
 #' Arguments in `...` go to [hp_fun()] for `fixed_conc` and [predict_fun()]
 #' for `fixed_prop`, so options such as `type`, `x_range` and `x_control` give
 #' both directions the same control and span.
+#'
+#' `ci = TRUE` is available under `model = "ia"` only, and is refused under
+#' `model = "ca"`: the joint proportion affected would have to be solved for in
+#' each draw. Use [additive_hc()] with `ci = TRUE` for limits on a free
+#' stressor's concentration at a target proportion under either model.
 #'
 #' With `ci = TRUE`, the joint limits (`additive_proportions_lcl` and
 #' `additive_proportions_ucl`) are quantiles of Independent Action applied
@@ -34,11 +51,21 @@
 #'
 #' @export
 additive_hp <- function(x, fixed_conc = NA, expand = TRUE, ..., fixed_prop = NA,
-                        xform = identity, ci = FALSE, level = 0.95, nboot = 1000){
+                        model = c("ia", "ca"), xform = identity, ci = FALSE,
+                        level = 0.95, nboot = 1000){
+  model <- match.arg(model)
   x <- expand_stressor_levels(x, "additive_hp")
   check_ci(x, ci, level, nboot, ...)
+  if (ci && model == "ca") {
+    stop("additive_hp() computes joint limits under Independent Action only. ",
+         "Under concentration addition the joint proportion affected solves ",
+         "sum(C_i / HC_p,i) = 1 in each draw, which msPAF does not yet do. ",
+         "Use additive_hc(model = \"ca\", ci = TRUE) for limits on a free ",
+         "stressor's concentration at a target proportion.", call. = FALSE)
+  }
   values <- additive_hp_values(x, fixed_conc, expand, ..., fixed_prop = fixed_prop,
-                               xform = xform, .function_name = "additive_hp")
+                               model = model, xform = xform,
+                               .function_name = "additive_hp")
   out <- cbind(values$concentrations, additive_proportions = values$additive_proportions)
   if(!ci) return(out)
 
@@ -83,8 +110,12 @@ additive_hp <- function(x, fixed_conc = NA, expand = TRUE, ..., fixed_prop = NA,
 #'
 #' Takes the additive function inputs and the public function name for errors.
 #' Returns scenario-aligned proportions, concentrations and joint proportions.
+#' Set `.report_proportions` where the caller returns each stressor's own
+#' proportion affected: concentration addition does not use it, so without this
+#' no proportion is predicted for a stressor fixed by concentration.
 #' @noRd
-additive_hp_values <- function(x, fixed_conc, expand, ..., fixed_prop, xform, .function_name){
+additive_hp_values <- function(x, fixed_conc, expand, ..., fixed_prop, model = "ia",
+                               xform, .report_proportions = FALSE, .function_name){
   if(!identical(xform, identity)){
     stop(.function_name, "() requires concentrations in fitted units. Transform the result after prediction.",
          call. = FALSE)
@@ -157,11 +188,14 @@ additive_hp_values <- function(x, fixed_conc, expand, ..., fixed_prop, xform, .f
     }
   }
 
-  pred <- fixed_values(x, fixed_conc, fixed_prop, ..., use_supplied_proportions = TRUE)[comp_x]
+  need_proportions <- model == "ia" || .report_proportions
+  pred <- fixed_values(x, fixed_conc, fixed_prop, ..., use_supplied_proportions = TRUE,
+                       need_proportions = need_proportions)[comp_x]
   combine <- if(expand) expand.grid else list2DF
   prop_vals <- combine(lapply(pred, function(y) y$proportion))
   hc_vals <- combine(lapply(pred, function(y) y$est))
-  additive_proportions <- joint_proportion(prop_vals)
+  additive_proportions <- joint_proportion(prop_vals, model = model, hc_vals = hc_vals,
+                                           x = x[comp_x], ...)
 
   cr_prop <- names(fixed_prop)[vapply(x[names(fixed_prop)], is_toxval_fit, logical(1))]
   warn_censored(lapply(pred[cr_prop], function(y) y$proportion[is.infinite(y$est)]),

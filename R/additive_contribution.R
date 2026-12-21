@@ -22,8 +22,16 @@
 #' closely when the proportions are small. At larger proportions the log
 #' method gives a greater share to the stressor with the larger proportion.
 #'
+#' Under `model = "ca"` the weight of stressor `i` is its toxic unit
+#' `C_i / HC_p,i` at the scenario's joint proportion affected `p`, and `msPAF`
+#' is that `p`. The weights sum to 1 by construction, because `p` is the
+#' proportion at which they do, so each relative contribution is the stressor's
+#' toxic unit as a percentage. `method` divides the joint proportion under
+#' Independent Action only and is refused here.
+#'
 #' If every proportion in a scenario is zero, relative contributions are
-#' `NA` and absolute contributions are zero.
+#' `NA` and absolute contributions are zero, and so they are under
+#' `model = "ca"` where every toxic unit is zero.
 #' Hormesis requires no separate handling because [hp_fun()] bounds predicted
 #' proportions to \[0, 1\] and supplied proportions must be in the same range.
 #'
@@ -47,7 +55,8 @@
 #'     \item{`stressor`}{Character stressor name from `x`.}
 #'     \item{`conc`}{Stressor concentration as in [additive_hp()], including
 #'       `Inf` for a censored concentration-response concentration.}
-#'     \item{`proportion`}{Stressor proportion affected used in Independent Action.}
+#'     \item{`proportion`}{Stressor proportion affected. Under `model = "ia"`
+#'       this is the weight; under `model = "ca"` it is reported but not used.}
 #'     \item{`additive_proportions`}{Scenario msPAF, repeated for each stressor.}
 #'     \item{`relative_contribution`}{Stressor share of the summed weights, as a
 #'       percentage from 0 to 100.}
@@ -65,23 +74,36 @@
 #'   additive_contribution(fits, fixed_prop = list(boron = 0.2, cadmium = 0.6))
 #'   additive_contribution(fits, fixed_prop = list(boron = 0.2, cadmium = 0.6),
 #'                         method = "log")
+#'   additive_contribution(fits, fixed_conc = list(boron = 1, cadmium = 0.1),
+#'                         model = "ca")
 #' }
 #'
 #' @export
 additive_contribution <- function(x, fixed_conc = NA, expand = TRUE, ..., fixed_prop = NA,
+                                  model = c("ia", "ca"),
                                   method = c("proportional", "log"), xform = identity){
+  model <- match.arg(model)
+  if(model == "ca" && !missing(method)){
+    stop("method divides the joint proportion affected under Independent Action. ",
+         "Under concentration addition each stressor's contribution is its toxic ",
+         "unit as a share of the sum, and there is no choice to make.",
+         call. = FALSE)
+  }
   method <- match.arg(method)
   if(any(c("ci", "level", "nboot") %in% ...names())){
     stop("additive_contribution() does not compute intervals.", call. = FALSE)
   }
   x <- expand_stressor_levels(x, "additive_contribution")
   values <- additive_hp_values(x, fixed_conc, expand, ..., fixed_prop = fixed_prop,
-                               xform = xform, .function_name = "additive_contribution")
+                               model = model, xform = xform, .report_proportions = TRUE,
+                               .function_name = "additive_contribution")
   proportions <- as.matrix(values$proportions)
   scenario <- rep(seq_len(nrow(proportions)), each = ncol(proportions))
   proportion <- as.vector(t(proportions))
   weights <- proportions
-  if(method == "log"){
+  if(model == "ca"){
+    weights <- ca_weights(values$concentrations, values$additive_proportions, x, ...)
+  } else if(method == "log"){
     weights <- -log1p(-proportions)
     # Stressors at proportion 1 have infinite log weight, so they share the msPAF.
     saturated <- rowSums(proportions == 1) > 0

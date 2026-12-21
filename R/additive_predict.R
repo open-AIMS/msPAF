@@ -5,19 +5,33 @@
 #' named list of SSDs or concentration-response fits, together affect each
 #' proportion of the community or of the endpoint in `proportion`.
 #'
+#' Under `model = "ca"` the grid of concentrations is the same, and the joint
+#' proportion affected is the `p` at which the concentrations of a row are one
+#' toxic unit in total. It is interpolated on a grid of 200 proportions, spaced
+#' evenly on the normal quantile scale between the smallest value in
+#' `proportion` and 1, because solving each row exactly would take one hazard
+#' concentration per stressor per iteration and the default `proportion` crosses
+#' to 9,801 rows for two stressors. On the pairs of SSDs in `notes/`, the
+#' interpolated value is within 3e-5 of the exact root in relative terms. Use
+#' [additive_hp()], which solves each scenario with [stats::uniroot()], where
+#' the exact value is wanted.
+#'
 #' A hazard concentration of a concentration-response fit that is above the
 #' highest concentration evaluated is returned as `Inf` (see [hc_fun()]). Such
 #' rows are kept, the `censored` column marks them, and one warning names the
-#' stressors and proportions affected. Arguments in `...` are passed to
-#' [predict_fun()] for every element of `x`.
+#' stressors and proportions affected. Under `model = "ca"` such a row has no
+#' toxic-unit sum, so its joint proportion affected is `NA`. Arguments in `...`
+#' are passed to [predict_fun()] for every element of `x`.
 #' Use the fitted concentration units throughout the grid. The names
 #' `additive_proportions` and `censored` are reserved for result columns.
 #'
 #' With `ci = TRUE`, each stressor's concentration is followed by its
 #' `_lcl` and `_ucl` limits. Each fit is evaluated at the requested proportions
 #' before expanding the grid, so bootstrap work scales with the number of fits.
-#' The joint proportion depends only on the supplied proportions and has no
-#' interval. A limit can be `Inf` even when the estimate is finite. Only
+#' The joint proportion has no interval under either model. Under
+#' `model = "ia"` it depends only on the supplied proportions; under
+#' `model = "ca"` it is the root at the median hazard concentrations.
+#' A limit can be `Inf` even when the estimate is finite. Only
 #' censored estimates set the `censored` flag. `nboot` sets the number of
 #' bootstrap replicates for an SSD, a `drc` fit or a `glm` fit. The limits of a
 #' posterior fit (`bnecfit` or `brmsfit`) are quantiles of all its draws, so
@@ -29,8 +43,10 @@
 #' @inheritParams params
 #' 
 #' @export
-additive_predict <- function(x, proportion = 1:99/100, ..., xform = identity,
-                             ci = FALSE, level = 0.95, nboot = 1000){
+additive_predict <- function(x, proportion = 1:99/100, ..., model = c("ia", "ca"),
+                             xform = identity, ci = FALSE, level = 0.95,
+                             nboot = 1000){
+  model <- match.arg(model)
   x <- expand_stressor_levels(x, "additive_predict")
   check_ci(x, ci, level, nboot, ...)
   if (!identical(xform, identity)) {
@@ -58,7 +74,8 @@ additive_predict <- function(x, proportion = 1:99/100, ..., xform = identity,
 
   prop_vals <- expand.grid(lapply(pred_vals, FUN = function(y){y$proportion}))
   hc_vals <- expand.grid(lapply(pred_vals, FUN = function(y){y$est}))
-  additive_proportions <- joint_proportion(prop_vals)
+  additive_proportions <- joint_proportion(prop_vals, model = model, hc_vals = hc_vals,
+                                           x = x, ..., grid = ca_grid(proportion))
   censored <- Reduce(`|`, lapply(hc_vals, is.infinite))
 
   warn_censored(lapply(pred_vals, function(y) y$proportion[is.infinite(y$est)]),

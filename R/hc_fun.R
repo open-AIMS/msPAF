@@ -237,7 +237,7 @@ is_toxval_fit <- function(x){
 
 #' Refuse a list that mixes SSDs with concentration-response fits
 #'
-#' Independent Action multiplies proportions of one kind, so the additive
+#' Both mixture models combine quantities of one kind, so the additive
 #' functions take SSDs only or concentration-response fits only.
 #'
 #' @param x A named list of fits.
@@ -250,8 +250,8 @@ check_one_level <- function(x, .function_name){
   if (any(ssd) && any(cr)) {
     stop(.function_name, "(): x mixes species sensitivity distributions (",
          paste(names(x)[ssd], collapse = ", "), ") with concentration-response fits (",
-         paste(names(x)[cr], collapse = ", "), "). Independent Action combines ",
-         "proportions of one kind: the fraction of species affected for an SSD, or the ",
+         paste(names(x)[cr], collapse = ", "), "). The mixture models combine ",
+         "quantities of one kind: the fraction of species affected for an SSD, or the ",
          "effect on one species' endpoint for a concentration-response fit.",
          call. = FALSE)
   }
