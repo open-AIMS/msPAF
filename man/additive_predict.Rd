@@ -40,7 +40,23 @@ plates, time points and climate scenarios are alternative conditions rather
 than exposures that occur together, and a product over them has no meaning.
 Levels are evaluated separately (\code{pool = "none"}), by default relative to
 each level's own control. A numeric extrapolation limit must cover all
-levels of the fit. Hurdle fits are unsupported.}
+levels of the fit.
+
+A \code{bayesnechurdlefit} from \code{bayesnec::bnec_hurdle()} is one stressor, not
+several, and is read as its combined endpoint: the expected response per
+unit exposed, measured against the control as bayesnec calculates it. The
+\code{which} argument of toxval is refused, because the forward and inverse
+calculations must measure the same endpoint. To use one part of a hurdle
+fit, supply that part as a stressor of its own, as in
+\code{x = list(copper = fit$survival, zinc = other_fit)}; each part is an
+ordinary \code{bayesnecfit} or \code{bayesmanecfit}.
+
+Both effect types are defined on a hurdle fit's combined curve. \code{bayesnec}
+refuses its own \code{type = "relative"} there, because the combined curve has no
+single fitted asymptote, but msPAF's \code{type = "relative"} is passed to toxval
+as its \code{"range"} type, the span from the combined control to the lowest
+combined response over the concentrations evaluated, which needs no
+asymptote.}
 
 \item{proportion}{A numeric vector of proportion values to estimate hazard
 concentrations for. These are proportion of the community in the case of a

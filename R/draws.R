@@ -160,6 +160,7 @@ toxval_draw_args <- function(x, nboot, ...){
   args <- list(...)
   if (inherits(x, "bnecfit")) {
     chk_bnec_class(x)
+    args <- c(args, hurdle_which(x, ...))
   }
   if (inherits(x, c("drc", "glm"))) {
     if ("n_boot" %in% names(args) && !isTRUE(args[["n_boot"]] == nboot)) {

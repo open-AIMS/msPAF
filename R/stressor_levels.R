@@ -5,7 +5,9 @@
 #' @return A named list of individual fits or references to one level of a fit.
 #' @noRd
 expand_stressor_levels <- function(x, .function_name){
-  if (inherits(x, c("bayesnecgroupfit", "bayesnecjointfit"))) {
+  # A bayesnec fit of any of these classes is itself a list, so the checks below
+  # would read its components as stressors and report a confusing error.
+  if (inherits(x, c("bayesnecgroupfit", "bayesnecjointfit", "bayesnechurdlefit"))) {
     stop(.function_name, "(): supply a ", class(x)[1L],
          " inside a named list, for example x = list(name = fit).", call. = FALSE)
   }
@@ -134,8 +136,10 @@ stressor_metric <- function(metric, object, ..., pool){
 #' @noRd
 toxval_range <- function(object, ..., .all_levels = FALSE){
   dots <- list(...)
+  # which must be kept, or the probe reads a different curve of a hurdle fit
+  # from the one the metric reads.
   keep <- c("x_var", "group_var", "x_range", "x_control", "n_boot", "seed",
-            "asymptote", "dpar")
+            "asymptote", "dpar", "which")
   grouped <- inherits(object, "bnec_stressor")
   fit <- if (grouped) object$fit else object
   args <- dots[intersect(names(dots), keep)]

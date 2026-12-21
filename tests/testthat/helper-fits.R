@@ -109,6 +109,34 @@ species_b_fits <- function() {
   .mspaf_test_cache$binomial
 }
 
+# A stored bayesnechurdlefit, so the hurdle tests need no Stan. Its two parts
+# are ordinary bayesnecfit objects, which msPAF takes as stressors of their own.
+hurdle_fit <- function() {
+  if (is.null(.mspaf_test_cache$hurdle)) {
+    .mspaf_test_cache$hurdle <- stored_fit("bayesnec_hurdle_log")
+  }
+  .mspaf_test_cache$hurdle
+}
+
+# bnec_joint() refits the two parts of a hurdle fit in one posterior and
+# returns a bayesnecfit, which msPAF accepts as any other single fit.
+joint_hurdle_fit <- function() {
+  if (is.null(.mspaf_test_cache$joint_hurdle)) {
+    .mspaf_test_cache$joint_hurdle <- stored_fit("bayesnec_joint_hurdle_gamma")
+  }
+  .mspaf_test_cache$joint_hurdle
+}
+
+# The stored .rda fixtures were saved by bayesnec 3.0.0, which is also the first
+# version whose classes msPAF reads, so skip rather than error on an older one.
+stored_fit <- function(name) {
+  skip_if_not_installed("bayesnec", minimum_version = "3.0.0")
+  skip_if_no_bayesnec()
+  env <- new.env(parent = emptyenv())
+  load(test_path("fixtures", paste0(name, ".rda")), envir = env)
+  env[[name]]
+}
+
 # A minimal object that dispatches to the bnecfit methods without needing Stan.
 # Only usable for tests that fail before any model is touched.
 fake_bnecfit <- function() structure(list(), class = "bnecfit")

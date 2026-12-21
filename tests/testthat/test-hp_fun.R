@@ -91,8 +91,8 @@ test_that("hp_fun.bnecfit rejects an unknown type", {
   )
 })
 
-test_that("hp_fun.bnecfit refuses bayesnec classes that contain more than one curve", {
-  for (cls in c("bayesnecgroupfit", "bayesnechurdlefit", "bayesnecjointfit")) {
+test_that("hp_fun.bnecfit refuses bayesnec classes that hold several stressors", {
+  for (cls in c("bayesnecgroupfit", "bayesnecjointfit")) {
     fit <- structure(list(), class = c(cls, "bnecfit"))
     expect_error(hp_fun(fit, conc = c(1, 2)), cls)
   }
@@ -376,4 +376,76 @@ test_that("CHARACTERISATION: hp_fun does not invert a small nec4param ECx on tox
 
   fine <- hc_fun(fit, 0.005, resolution = 5000)$est
   expect_lt(abs(hp_fun(fit, fine)$est - 0.005), 5e-4)
+})
+
+test_that("a hurdle fit is read as its combined endpoint", {
+  skip_if_no_bayesnec()
+  fit <- hurdle_fit()
+  conc <- c(0.5, 1)
+  combined <- suppressWarnings(hp_fun(fit, conc, resolution = 50))
+  growth <- suppressWarnings(hp_fun(fit$growth, conc, resolution = 50))
+  survival <- suppressWarnings(hp_fun(fit$survival, conc, resolution = 50))
+
+  expect_equal(combined$est,
+               suppressWarnings(toxval::effect_at(fit, x = conc, type = "absolute",
+                                                  resolution = 50,
+                                                  which = "combined"))$estimate[c(1, 3)])
+  # bayesnec takes the combined control as the product of the two part controls,
+  # so the combined effect is 1 - (1 - growth)(1 - survival) at each draw.
+  expect_true(all(combined$est >= pmax(growth$est, survival$est)))
+})
+
+test_that("which is refused on a hurdle fit, whichever part it names", {
+  skip_if_no_bayesnec()
+  fit <- hurdle_fit()
+  expect_error(hp_fun(fit, conc = 1, which = "growth"), "reads the combined endpoint")
+  expect_error(hc_fun(fit, proportion = 0.1, which = "survival"), "fit\\$survival")
+  expect_error(hp_draws(fit, conc = 1, nboot = 5, which = "combined"),
+               "reads the combined endpoint")
+  # The parts are ordinary fits, so naming one as a stressor needs no argument.
+  expect_s3_class(fit$growth, "bayesnecfit")
+  expect_s3_class(fit$survival, "bayesnecfit")
+})
+
+test_that("hp_fun inverts hc_fun on a hurdle fit", {
+  skip_if_no_bayesnec()
+  fit <- hurdle_fit()
+  p <- c(0.1, 0.25, 0.5)
+  conc <- suppressWarnings(hc_fun(fit, p, resolution = 500))$est
+  out <- suppressWarnings(hp_fun(fit, conc, resolution = 500))
+  expect_true(all(abs(out$est - p) <= 0.01))
+})
+
+test_that("type = 'relative' spans the combined curve of a hurdle fit", {
+  skip_if_no_bayesnec()
+  fit <- hurdle_fit()
+  conc <- c(0.5, 1)
+  # bayesnec's own ecx() refuses type = "relative" on a combined curve, which has
+  # no single fitted asymptote. msPAF asks toxval for "range" instead, the span to
+  # the lowest combined response evaluated, which the combined curve does define.
+  out <- suppressWarnings(hp_fun(fit, conc, type = "relative", resolution = 50))
+  expect_equal(out$est,
+               suppressWarnings(toxval::effect_at(fit, x = conc, type = "range",
+                                                  resolution = 50,
+                                                  which = "combined"))$estimate[c(1, 3)])
+
+  p <- c(0.1, 0.25)
+  back <- suppressWarnings(hc_fun(fit, p, type = "relative", resolution = 500))$est
+  expect_true(all(abs(suppressWarnings(
+    hp_fun(fit, back, type = "relative", resolution = 500))$est - p) <= 0.01))
+})
+
+test_that("a joint refit of a hurdle pair is one bayesnecfit and needs no which", {
+  skip_if_no_bayesnec()
+  fit <- joint_hurdle_fit()
+  # bnec_joint() returns the two parts in one posterior as a bayesnecfit, whose
+  # default prediction is the same combined endpoint. dpar would select a part.
+  expect_s3_class(fit, "bayesnecfit")
+  expect_false(inherits(fit, "bayesnechurdlefit"))
+  out <- suppressWarnings(hp_fun(fit, conc = 1, resolution = 50))
+  expect_equal(out$est,
+               suppressWarnings(toxval::effect_at(fit, x = 1, type = "absolute",
+                                                  resolution = 50))$estimate[1])
+  expect_gt(out$est, suppressWarnings(hp_fun(fit, conc = 1, resolution = 50,
+                                             dpar = "hu"))$est)
 })

@@ -142,3 +142,70 @@ test_that("an infinite upper limit alone does not flag a censored estimate", {
   expect_false(out$censored)
   expect_equal(interval_limits(c(1, 2, 3, Inf), 0.5), c(1, 3))
 })
+
+test_that("a hurdle stressor carries its combined endpoint into the intervals", {
+  skip_if_no_bayesnec()
+  # The pair tests the mechanism: a hurdle fit alongside an ordinary one, both
+  # synthetic. nboot is below toxval's default, hence the muffled warning.
+  fits <- list(hurdle = hurdle_fit(), single = bnec_fits()$nec)
+  set.seed(16)
+  hp <- suppressWarnings(additive_hp(fits, fixed_conc = list(hurdle = 0.5, single = 1),
+                                     ci = TRUE, nboot = 40, resolution = 50))
+  expect_true(all(c("additive_proportions_lcl", "additive_proportions_ucl") %in% names(hp)))
+  expect_true(hp$additive_proportions_lcl <= hp$additive_proportions &&
+                hp$additive_proportions >= 0 &&
+                hp$additive_proportions <= hp$additive_proportions_ucl)
+
+  set.seed(16)
+  hc <- suppressWarnings(additive_hc(fits, proportion = 0.3,
+                                     fixed_conc = list(single = 1),
+                                     ci = TRUE, nboot = 40, n_prop = 10,
+                                     resolution = 50))
+  expect_true(all(c("hurdle_lcl", "hurdle_ucl") %in% names(hc)))
+  expect_true(all(hc$hurdle_lcl <= hc$hurdle & hc$hurdle <= hc$hurdle_ucl))
+})
+
+test_that("a hurdle stressor fixed by proportion receives concentration limits", {
+  skip_if_no_bayesnec()
+  # Fixing by proportion sends the hurdle fit through concentration_limits(),
+  # which must not pass on the combined endpoint that toxval_draw_args() names:
+  # predict_fun() names it itself and refuses a which in its dots.
+  fits <- list(hurdle = hurdle_fit(), single = bnec_fits()$nec)
+  set.seed(16)
+  hp <- suppressWarnings(additive_hp(fits, fixed_prop = list(hurdle = 0.2),
+                                     fixed_conc = list(single = 1.5),
+                                     ci = TRUE, nboot = 40, resolution = 50))
+  expect_true(all(c("hurdle_lcl", "hurdle_ucl") %in% names(hp)))
+  expect_true(hp$hurdle_lcl <= hp$hurdle && hp$hurdle <= hp$hurdle_ucl)
+  expect_gte(hp$additive_proportions, 0.2)
+  expect_true(hp$additive_proportions_lcl <= hp$additive_proportions &&
+                hp$additive_proportions <= hp$additive_proportions_ucl)
+
+  set.seed(16)
+  hc <- suppressWarnings(additive_hc(fits, proportion = 0.4,
+                                     fixed_prop = list(hurdle = 0.2),
+                                     ci = TRUE, nboot = 40, n_prop = 10,
+                                     resolution = 50))
+  expect_true(all(c("hurdle_lcl", "hurdle_ucl", "single_lcl", "single_ucl") %in%
+                    names(hc)))
+  expect_true(all(hc$hurdle_lcl <= hc$hurdle & hc$hurdle <= hc$hurdle_ucl))
+  expect_true(all(hc$single_lcl <= hc$single & hc$single <= hc$single_ucl))
+  # The combined endpoint still reaches toxval: dropping it would leave toxval's
+  # own default, which can read one part of the hurdle fit instead.
+  expect_equal(unique(hc$hurdle),
+               suppressWarnings(hc_fun(fits$hurdle, 0.2, resolution = 50))$est)
+})
+
+test_that("which is refused by an additive function asking for intervals", {
+  skip_if_no_bayesnec()
+  fits <- list(hurdle = hurdle_fit(), single = bnec_fits()$nec)
+  # The point estimates are computed first, so this stops before any draw.
+  expect_error(additive_hp(fits, fixed_conc = list(hurdle = 0.5, single = 1),
+                           ci = TRUE, which = "growth"),
+               "reads the combined endpoint")
+  # One stressor only, because ... reaches every stressor and toxval refuses an
+  # unknown argument on an ordinary bayesnecfit with a message of its own.
+  expect_error(additive_hp(fits["hurdle"], fixed_prop = list(hurdle = 0.2),
+                           ci = TRUE, which = "survival"),
+               "reads the combined endpoint")
+})

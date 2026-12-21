@@ -63,5 +63,6 @@ left-censored draws are unsupported.
 
 This function requires a single curve. Use \code{\link[=additive_hc]{additive_hc()}}, or
 \code{\link[=additive_predict]{additive_predict()}} for a grid, to treat each level of a grouped or joint
-bayesnec fit as a separate stressor. Hurdle fits are unsupported.
+bayesnec fit as a separate stressor. A \code{bnec_hurdle()} fit gives its
+combined endpoint, and \code{which} is refused.
 }

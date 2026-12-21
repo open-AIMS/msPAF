@@ -131,8 +131,8 @@ test_that("hc_fun.bnecfit with type = 'relative' inverts hp_fun with the same ty
   )
 })
 
-test_that("hc_fun.bnecfit refuses bayesnec classes that contain more than one curve", {
-  for (cls in c("bayesnecgroupfit", "bayesnechurdlefit", "bayesnecjointfit")) {
+test_that("hc_fun.bnecfit refuses bayesnec classes that hold several stressors", {
+  for (cls in c("bayesnecgroupfit", "bayesnecjointfit")) {
     fit <- structure(list(), class = c(cls, "bnecfit"))
     expect_error(hc_fun(fit, proportion = 0.1), cls)
   }

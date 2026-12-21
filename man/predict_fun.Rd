@@ -31,6 +31,6 @@ or \code{brmsfit} it returns the result of \code{\link[=hc_fun]{hc_fun()}}, whic
 \code{\link[toxval:ecx]{toxval::ecx()}}.
 
 This function requires a single curve. Use \code{\link[=additive_predict]{additive_predict()}} to treat
-each level of a grouped or joint bayesnec fit as a separate stressor.
-Hurdle fits are unsupported.
+each level of a grouped or joint bayesnec fit as a separate stressor. A
+\code{bnec_hurdle()} fit gives its combined endpoint, and \code{which} is refused.
 }
