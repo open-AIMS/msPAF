@@ -105,6 +105,10 @@ concentration_limits <- function(x, proportion, level, nboot, ...){
     pred <- predict_fun(x, p, ci = TRUE, level = level, nboot = nboot, ...)
   } else {
     args <- toxval_draw_args(x, nboot, ...)
+    # toxval_draw_args() names the combined endpoint of a hurdle fit, because
+    # the draw methods pass their dots straight to toxval. predict_fun() names
+    # it itself and refuses a which in its dots, so take that one out again.
+    args[["which"]] <- NULL
     args$prob_vals <- c(0.5, interval_probs(level))
     pred <- muffle_mspaf_censoring(do.call(predict_fun, c(list(x, p), args)))
   }
