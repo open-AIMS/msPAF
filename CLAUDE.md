@@ -101,8 +101,11 @@ Installed and working as of 2026-12-07 (Windows R 4.5.1): ssdtools 2.7.0, ssddat
 bayesnec 2.1.3.1, brms 2.23.0, toxval 1.0.0. The stored test values were
 unchanged by the move from ssdtools 2.4.0 and ssddata 1.0.0.
 
-`predev` requires toxval 2.0.0 and is developed against the `predev` branches of toxval
-(2.0.0, `9f7ec3a`, which adds `effect_at()`) and bayesnec (3.0.0, `9941db3`), with chk
+`predev` requires toxval 2.0.0.9000 and bayesnec 3.0.0, and is developed against the
+`predev` branches of both. toxval `main` and the tag `v2.0.0` are also 2.0.0 and lack
+`effect_at()`, so the `.9000` suffix, set on toxval `predev` at `ba7cda8`, is what the
+version requirement tests (#50). The tests were last run against toxval `9f7ec3a` (2.0.0,
+which adds `effect_at()`) and bayesnec `9941db3`, with chk
 0.11.0; all 460 tests passed on these, with drc 3.0.1, on 2026-12-14. These are installed
 in a separate library, `mspaf-predev-lib` beside the user library under
 `%LOCALAPPDATA%/R/`, which must come first on the library path: set `R_LIBS` to it in the

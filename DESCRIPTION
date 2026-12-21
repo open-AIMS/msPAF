@@ -1,6 +1,6 @@
 Package: msPAF
 Title: Multi-Stressor Potentially Affected Fraction from Species Sensitivity Distributions
-Version: 1.0.0.0
+Version: 1.0.0.9000
 Authors@R: c(person("Rebecca", "Fisher", email = "r.fisher@aims.gov.au", role = c("aut", "cre")), person("Andrew","Negri",role="aut"))
 Description: This repository contains code to replicate the methods for adjusting water quality guideline values for additive stressors, as derscribed in Negri, et al. 2019. Adjusting tropical marine water quality guideline values for elevated ocean temperatures. Environmental Science &amp; Technology, 54(2), pp.1102-1110.
 Depends:
@@ -13,10 +13,10 @@ Imports:
     ssdtools,
     stats,
     tibble,
-    toxval (>= 2.0.0),
+    toxval (>= 2.0.0.9000),
     utils
 Suggests:
-    bayesnec,
+    bayesnec (>= 3.0.0),
     brms,
     drc,
     ggplot2,
