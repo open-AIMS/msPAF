@@ -161,7 +161,7 @@ additive_hp_values <- function(x, fixed_conc, expand, ..., fixed_prop, xform, .f
   combine <- if(expand) expand.grid else list2DF
   prop_vals <- combine(lapply(pred, function(y) y$proportion))
   hc_vals <- combine(lapply(pred, function(y) y$est))
-  additive_proportions <- 1 - apply(1 - prop_vals, MARGIN = 1, prod)
+  additive_proportions <- joint_proportion(prop_vals)
 
   cr_prop <- names(fixed_prop)[vapply(x[names(fixed_prop)], is_toxval_fit, logical(1))]
   warn_censored(lapply(pred[cr_prop], function(y) y$proportion[is.infinite(y$est)]),

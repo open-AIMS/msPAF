@@ -187,8 +187,7 @@ additive_hc <- function(x, proportion = c(0.01, 0.05, 0.1, 0.2),
     grid <- expand.grid(lapply(pred_vals, function(y) seq_along(y$proportion)))
     prop_vals <- Map(function(y, i) y$proportion[i], pred_vals, grid)
     hc_vals <- Map(function(y, i) y$est[i], pred_vals, grid)
-    # Evaluate 1 - prod(1 - p) without cancellation at small proportions.
-    additive_proportions <- -expm1(rowSums(log1p(-do.call(cbind, unname(prop_vals)))))
+    additive_proportions <- joint_proportion(prop_vals)
     hc_dat <- as_tibble(hc_vals, .name_repair = "minimal")
     hc_dat$additive_proportions <- additive_proportions
     hc_dat$diff_vals <- (additive_proportions - p)/p

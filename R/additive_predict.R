@@ -58,7 +58,7 @@ additive_predict <- function(x, proportion = 1:99/100, ..., xform = identity,
 
   prop_vals <- expand.grid(lapply(pred_vals, FUN = function(y){y$proportion}))
   hc_vals <- expand.grid(lapply(pred_vals, FUN = function(y){y$est}))
-  additive_proportions <- 1 - apply(1-prop_vals, MARGIN = 1, prod)
+  additive_proportions <- joint_proportion(prop_vals)
   censored <- Reduce(`|`, lapply(hc_vals, is.infinite))
 
   warn_censored(lapply(pred_vals, function(y) y$proportion[is.infinite(y$est)]),
