@@ -19,14 +19,18 @@ stressors . The term `PAF` refers to the
 `Potentially Affected Fraction`, derived from models predicting joint
 toxicity based on 2 or more Species Sensitivity Distributions (SSD).
 SSDs are cumulative probability distributions fitted to toxicity data
-across multiple species, as described by Posthuma et al. (2001). Thus
-`msPAF` estimates the proportion of a community (represented by the SSD)
-potentially affected by the combined stressors.
+across multiple species, used to estimate either the concentration
+hazardous to no more than x% of species or the proportion of species
+affected at a given concentration (Fox et al. 2021 Environmental
+Toxicology and Chemistry 40(2), 293-308). Thus `msPAF` estimates the
+proportion of a community (represented by the SSD) potentially affected
+by the combined stressors.
 
-The current versions of msPAF accepts SSDs generated fitted via the
-`ssdtools` package, which uses Maximum Likelihood to fit distributions
-such as the gamma, log-logistic, log-normal and Weibull to censored
-and/or weighted data, and returns a model averaged SSD.
+The current version of msPAF accepts SSDs fitted with the `ssdtools`
+package (Thorley et al. 2025 Journal of Open Source Software 10(105),
+7492), which uses Maximum Likelihood to fit distributions such as the
+gamma, log-logistic, log-normal and Weibull to censored and/or weighted
+data, and returns a model averaged SSD.
 
 We have extended the `msPAF` methodology estimate the Potentially
 Affected Fraction for individual species, calculated as the percentage
@@ -181,8 +185,9 @@ For only two contaminants, these co-dependence curves can easily be
 visualized. Each curve ends on both axes, where one contaminant is
 absent and the other is at its own hazard concentration. The rows of
 each curve are ordered from one axis to the other, so `geom_path()`
-draws it directly. If you use `scale_x_log10()` or `scale_y_log10()`, keep
-only rows with positive concentrations in the column plotted on that axis.
+draws it directly. If you use `scale_x_log10()` or `scale_y_log10()`,
+keep only rows with positive concentrations in the column plotted on
+that axis.
 
 ``` r
 hc_vals_out |>
