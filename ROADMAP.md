@@ -266,10 +266,10 @@ On `predev`, `Remotes` in DESCRIPTION points at `open-AIMS/toxval@predev` and
 `open-AIMS/bayesnec@predev`, so that an installation from GitHub gets the toxval functions
 `predev` needs before they reach toxval's `main`.
 
-The version scheme for the release was agreed on #50. toxval `predev` is set to
-2.0.0.9000 (toxval#171), because toxval `main` and `predev` both declare 2.0.0 and a
-version requirement cannot tell them apart. msPAF `predev` is then set to 1.0.0.9000 and
-requires `toxval (>= 2.0.0.9000)` and `bayesnec (>= 3.0.0)`. Before `predev` is merged
+The version scheme for the release was agreed on #50. toxval `predev` was set to
+2.0.0.9000 on 2026-12-21 (toxval#171), because toxval `main` and `predev` both declared
+2.0.0 and a version requirement could not tell them apart. msPAF `predev` was then set to
+1.0.0.9000, requiring `toxval (>= 2.0.0.9000)` and `bayesnec (>= 3.0.0)`. Before `predev` is merged
 into `dev`, toxval is released as `v2.1.0` and bayesnec as `v3.0.0`, and `Remotes` names
 those tags rather than branches, so that the msPAF release installs the same code every
 time. msPAF is released as 2.0.0, because #19 changes the rows `additive_hc()` returns.
@@ -341,11 +341,11 @@ Every known defect on `dev` is fixed. On `predev`, #27, #19, #11, #17, #18, #9, 
 4. #14, documenting the output for three or more stressors, once #16 has added its columns.
    Done (PR #52), with the interval question ruled on the issue. #41, hurdle fits, is also
    done (PR #53).
-5. #48, Concentration Addition as a second mixture model. It waits on a ruling between
-   equal-effect and pooled toxic units, which the issue states with a recommendation, and
-   on `dezwart2005` being read: the reference library has no local copy.
-6. #50, the dependency version scheme. Step 2 is toxval#171, which is open, so step 3 on
-   msPAF cannot start.
+5. #48, Concentration Addition as a second mixture model. Equal-effect toxic units were
+   ruled on 2026-12-21 and `dezwart2005` is now in the reference library, so the issue is
+   ready to implement.
+6. #50, the dependency version scheme. Steps 1 to 3 are done; steps 4 to 7 wait on the
+   toxval and bayesnec releases.
 7. #42, the vignettes and the pkgdown site. Getting started and the copper and zinc grouped
    fit can be written now; the mixture models and herbicide vignettes wait on #48, and the
    co-dependence curves vignette is unblocked by PR #52.
@@ -377,9 +377,9 @@ toxval#40 (exact inversion in place of the evaluation grid) would remove the one
 | 16 | Propagate uncertainty | feature | done (PR #43) | — | — |
 | 40 | Read grouped and joint fit levels as stressors | feature | done (PR #44) | — | — |
 | 41 | Accept a `bnec_hurdle()` fit as one stressor | feature | done (PR #53) | — | — |
-| 48 | Concentration Addition as a second mixture model | feature | ruling on the toxic-unit definition | L | predev |
+| 48 | Concentration Addition as a second mixture model | feature | none, ruled 2026-12-21 | L | predev |
 | 42 | Vignettes and a pkgdown site | docs | #48 for two of the five | L | predev |
-| 50 | Version scheme for the toxval and bayesnec dependencies | decision | toxval#171 | S | predev |
+| 50 | Version scheme for the toxval and bayesnec dependencies | decision | the toxval and bayesnec releases, for steps 4 to 7 | S | predev |
 | 17 | Component contribution function | feature | done (PR #33) | — | — |
 | 18 | drc support; every concentration-response class through toxval | feature | done (PR #35) | — | — |
 | 19 | Extend curve to axes | feature | done (PR #31) | — | — |
