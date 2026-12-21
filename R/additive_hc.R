@@ -60,6 +60,11 @@
 #' in each draw. A draw gives zero concentration when the fixed stressors
 #' alone reach the target. Limits can be `Inf` when draws are censored. Use
 #' [set.seed()] before the call to reproduce the pairing and any SSD bootstraps.
+#' The limits apply at each returned row and are conditional on the fixed values
+#' supplied in the call. To obtain limits along a co-dependence curve, pass a
+#' sequence of concentrations for one stressor through `fixed_conc` and leave
+#' the other stressor free: each row is then one point of the curve, with limits
+#' on the free stressor at the stated concentration of the fixed one.
 #' Computing intervals can take several seconds or longer depending on `nboot`,
 #' `n_prop`, and the fitted models.
 #'

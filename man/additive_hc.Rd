@@ -149,6 +149,11 @@ keeps draws matched within a joint fit and solves for the remaining effect
 in each draw. A draw gives zero concentration when the fixed stressors
 alone reach the target. Limits can be \code{Inf} when draws are censored. Use
 \code{\link[=set.seed]{set.seed()}} before the call to reproduce the pairing and any SSD bootstraps.
+The limits apply at each returned row and are conditional on the fixed values
+supplied in the call. To obtain limits along a co-dependence curve, pass a
+sequence of concentrations for one stressor through \code{fixed_conc} and leave
+the other stressor free: each row is then one point of the curve, with limits
+on the free stressor at the stated concentration of the fixed one.
 Computing intervals can take several seconds or longer depending on \code{nboot},
 \code{n_prop}, and the fitted models.
 
