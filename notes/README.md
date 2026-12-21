@@ -44,10 +44,12 @@ issue #16, which were removed once the work was done.
 
 `explainer.md` covers what `additive_hc()` returns where three or more stressors are free.
 It gives the dimension of the set on which the target is met, the order in which the rows
-are returned and the count of direction reversals that shows it is not a path, the number
-of rows returned at each of four targets, and the accuracy of the returned concentrations
-checked against Independent Action recomputed from `ssdtools::ssd_hp()`. Its last section
-records why the row counts on issue #14 are no longer reproduced, the crossings having
-become interpolated under #7.
+are returned and the count of direction reversals that shows it is not a path, the kinds of
+row a grid slice can return, the number of rows returned at each of four targets, and the
+accuracy of the returned concentrations checked against Independent Action recomputed from
+`ssdtools::ssd_hp()`. Its last section records why the row counts on issue #14 are no longer
+reproduced: as many crossings are found as before, but #7 placed each interpolated point at
+its crossing, where the `diff_error` filter no longer drops it.
 
-`demo.R` reproduces every number in the page.
+`demo.R` reproduces every number in the page except those of that last section, which
+`superseded_counts.R` reproduces by running the code the counts came from.
