@@ -24,6 +24,7 @@
 
 /ignore
 /scratch
+/prompts
 
 # produced vignettes
 vignettes/*.html
