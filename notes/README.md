@@ -12,7 +12,7 @@ behaviour may change after them.
 |---|---|---|---|---|
 | Censored hazard concentrations from `bayesnec` fits (PR #30) | `censored-ecx/` | 2026-12-08 | PR #30 branch `7c6fc4a`; toxval 2.0.0 (`predev`, `2e4c057`); bayesnec 3.0.0 | FAQ on why a co-dependence curve ends early; vignette section on censoring |
 | Intervals for the joint proportion affected (PR #43) | `uncertainty-intervals/` | 2026-12-18 | PR #43 branch `af5c5a8`; ssdtools 2.7.0; toxval 2.0.0 (`predev`, `9f7ec3a`); bayesnec 3.0.0 | FAQ on why two published intervals cannot be combined; vignette section on the interval of a free stressor |
-| The co-dependence surface returned for three or more free stressors (issue #14) | `free-stressor-output/` | 2026-12-21 | `predev` `bbbb00e`; ssdtools 2.7.0; ssddata 2.0.0.9000; R 4.5.1 | FAQ on why a third free stressor cannot be plotted as a curve; vignette section on what to fix before plotting |
+| The co-dependence surface returned for three or more free stressors (PR #52) | `free-stressor-output/` | 2026-12-21 | `predev` `bbbb00e`; ssdtools 2.7.0; ssddata 2.0.0.9000; R 4.5.1 | FAQ on why a third free stressor cannot be plotted as a curve; vignette section on what to fix before plotting |
 
 ## censored-ecx
 
