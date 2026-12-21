@@ -9,9 +9,9 @@
 #' `additive_hc()` solves for its concentration, while each fixed stressor is
 #' held at the values supplied for it.
 #'
-#' With two or more free stressors, each curve includes its axis points: for
-#' each free stressor, the point at which every other free stressor is at
-#' concentration 0 and the fixed stressors are at their fixed values.
+#' With two or more free stressors, the result at each target includes axis
+#' points: for each free stressor, the point at which every other free stressor
+#' is at concentration 0 and the fixed stressors are at their fixed values.
 #' The remaining free stressor is at its own hazard concentration for the effect
 #' the fixed stressors leave to reach the target, computed directly with
 #' [predict_fun()] rather than by the grid search. The axis points assume zero
@@ -24,6 +24,25 @@
 #' transforms it to `-Inf`, warns, and draws the axis point on the edge of the
 #' panel. Keep only rows with positive concentrations in each column plotted
 #' on a log scale.
+#'
+#' With three or more free stressors the target is met on a surface rather than
+#' a curve. Three free stressors give a two-dimensional surface in the three
+#' concentrations, and `k` free stressors a surface of `k - 1` dimensions. The
+#' returned rows are the crossings found by solving for each free stressor in
+#' turn, together with one axis point per free stressor, and they are sorted by
+#' the first free stressor and then by the rest. That order is not a path across
+#' the surface: within each group of fixed values the first free stressor
+#' increases down the rows while the others reverse direction repeatedly, so
+#' `ggplot2::geom_path()` draws a line that doubles back on itself and
+#' misrepresents the result. Draw the points with `ggplot2::geom_point()`, or
+#' fix all but two stressors through `fixed_conc` to obtain a curve that can be
+#' drawn as a path.
+#'
+#' The proportions at which each free stressor is evaluated are drawn afresh for
+#' each target, from near zero to a little above the target, so each target
+#' searches its own concentrations. Each returned row comes from a grid interval
+#' in which the joint effect crosses the target, so the number of rows can
+#' differ between targets as well as with `n_prop`.
 #'
 #' A hazard concentration of a concentration-response fit that is above the
 #' highest concentration evaluated is `Inf` (see [hc_fun()]). Grid points with

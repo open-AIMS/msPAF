@@ -12,6 +12,7 @@ behaviour may change after them.
 |---|---|---|---|---|
 | Censored hazard concentrations from `bayesnec` fits (PR #30) | `censored-ecx/` | 2026-12-08 | PR #30 branch `7c6fc4a`; toxval 2.0.0 (`predev`, `2e4c057`); bayesnec 3.0.0 | FAQ on why a co-dependence curve ends early; vignette section on censoring |
 | Intervals for the joint proportion affected (PR #43) | `uncertainty-intervals/` | 2026-12-18 | PR #43 branch `af5c5a8`; ssdtools 2.7.0; toxval 2.0.0 (`predev`, `9f7ec3a`); bayesnec 3.0.0 | FAQ on why two published intervals cannot be combined; vignette section on the interval of a free stressor |
+| The co-dependence surface returned for three or more free stressors (issue #14) | `free-stressor-output/` | 2026-12-21 | `predev` `bbbb00e`; ssdtools 2.7.0; ssddata 2.0.0.9000; R 4.5.1 | FAQ on why a third free stressor cannot be plotted as a curve; vignette section on what to fix before plotting |
 
 ## censored-ecx
 
@@ -38,3 +39,15 @@ only when every stressor but one is fixed, with the conditional interval to use 
 
 `demo.R` reproduces every number in the page. It replaces the planning documents for
 issue #16, which were removed once the work was done.
+
+## free-stressor-output
+
+`explainer.md` covers what `additive_hc()` returns where three or more stressors are free.
+It gives the dimension of the set on which the target is met, the order in which the rows
+are returned and the count of direction reversals that shows it is not a path, the number
+of rows returned at each of four targets, and the accuracy of the returned concentrations
+checked against Independent Action recomputed from `ssdtools::ssd_hp()`. Its last section
+records why the row counts on issue #14 are no longer reproduced, the crossings having
+become interpolated under #7.
+
+`demo.R` reproduces every number in the page.
