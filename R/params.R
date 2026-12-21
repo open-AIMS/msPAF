@@ -35,6 +35,13 @@
 #' fit, supply that part as a stressor of its own, as in
 #' `x = list(copper = fit$survival, zinc = other_fit)`; each part is an
 #' ordinary `bayesnecfit` or `bayesmanecfit`.
+#'
+#' Both effect types are defined on a hurdle fit's combined curve. `bayesnec`
+#' refuses its own `type = "relative"` there, because the combined curve has no
+#' single fitted asymptote, but msPAF's `type = "relative"` is passed to toxval
+#' as its `"range"` type, the span from the combined control to the lowest
+#' combined response over the concentrations evaluated, which needs no
+#' asymptote.
 #' @param conc A names list of numeric vectors of concentrations to calculate
 #' the hazard proportions for.
 #' @param proportion A numeric vector of proportion values to estimate hazard

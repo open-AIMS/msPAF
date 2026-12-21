@@ -325,7 +325,18 @@ Note `License: GPL-2` needs **no** `LICENSE` file — R ships the standard text.
   interpolate between the rows on either side of a censored row.
 - `hc_fun()` and `hp_fun()` pass msPAF's `type = "relative"` to toxval as `"range"`, the
   span from the control to the lowest response over the concentrations evaluated. toxval's
-  own `"relative"` is the span to the fitted asymptote.
+  own `"relative"` is the span to the fitted asymptote. Because `"range"` needs no
+  asymptote, both effect types also work on a hurdle fit's combined curve, where bayesnec
+  refuses its own `type = "relative"`.
+- A `bayesnechurdlefit` from `bnec_hurdle()` is one stressor in two parts, not several
+  stressors, and msPAF reads only its combined endpoint. `hurdle_which()` in `R/hc_fun.R`
+  adds `which = "combined"` to every toxval call on such a fit, including the range probe in
+  `toxval_range()` and the draw path through `toxval_draw_args()`, and refuses a `which`
+  from the caller, because the forward and inverse calculations must measure the same
+  endpoint. Keep `which` in the `keep` vector of `toxval_range()` or the probe reads a
+  different curve from the metric. To use one part, supply `fit$growth` or `fit$survival`,
+  each an ordinary `bayesnecfit` or `bayesmanecfit` (#41). `chk_bnec_class()` still refuses
+  `bayesnecgroupfit` and `bayesnecjointfit`, which hold the curves of several stressors.
 - `additive_hc()`'s own grid argument is `n_prop`, so `resolution` in its `...` is passed to
   `toxval::ecx()` and `toxval::effect_at()` as in the other functions. It refuses
   `resolution` when no fit uses toxval, and warns when it is below toxval's default,

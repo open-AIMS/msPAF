@@ -53,7 +53,14 @@ unit exposed, measured against the control as bayesnec calculates it. The
 calculations must measure the same endpoint. To use one part of a hurdle
 fit, supply that part as a stressor of its own, as in
 \code{x = list(copper = fit$survival, zinc = other_fit)}; each part is an
-ordinary \code{bayesnecfit} or \code{bayesmanecfit}.}
+ordinary \code{bayesnecfit} or \code{bayesmanecfit}.
+
+Both effect types are defined on a hurdle fit's combined curve. \code{bayesnec}
+refuses its own \code{type = "relative"} there, because the combined curve has no
+single fitted asymptote, but msPAF's \code{type = "relative"} is passed to toxval
+as its \code{"range"} type, the span from the combined control to the lowest
+combined response over the concentrations evaluated, which needs no
+asymptote.}
 
 \item{proportion}{A numeric vector of proportion values to estimate hazard
 concentrations for. These are proportion of the community in the case of a

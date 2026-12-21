@@ -416,6 +416,25 @@ test_that("hp_fun inverts hc_fun on a hurdle fit", {
   expect_true(all(abs(out$est - p) <= 0.01))
 })
 
+test_that("type = 'relative' spans the combined curve of a hurdle fit", {
+  skip_if_no_bayesnec()
+  fit <- hurdle_fit()
+  conc <- c(0.5, 1)
+  # bayesnec's own ecx() refuses type = "relative" on a combined curve, which has
+  # no single fitted asymptote. msPAF asks toxval for "range" instead, the span to
+  # the lowest combined response evaluated, which the combined curve does define.
+  out <- suppressWarnings(hp_fun(fit, conc, type = "relative", resolution = 50))
+  expect_equal(out$est,
+               suppressWarnings(toxval::effect_at(fit, x = conc, type = "range",
+                                                  resolution = 50,
+                                                  which = "combined"))$estimate[c(1, 3)])
+
+  p <- c(0.1, 0.25)
+  back <- suppressWarnings(hc_fun(fit, p, type = "relative", resolution = 500))$est
+  expect_true(all(abs(suppressWarnings(
+    hp_fun(fit, back, type = "relative", resolution = 500))$est - p) <= 0.01))
+})
+
 test_that("a joint refit of a hurdle pair is one bayesnecfit and needs no which", {
   skip_if_no_bayesnec()
   fit <- joint_hurdle_fit()
