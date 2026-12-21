@@ -9,9 +9,9 @@
 #' `additive_hc()` solves for its concentration, while each fixed stressor is
 #' held at the values supplied for it.
 #'
-#' With two or more free stressors, each curve includes its axis points: for
-#' each free stressor, the point at which every other free stressor is at
-#' concentration 0 and the fixed stressors are at their fixed values.
+#' With two or more free stressors, the result at each target includes axis
+#' points: for each free stressor, the point at which every other free stressor
+#' is at concentration 0 and the fixed stressors are at their fixed values.
 #' The remaining free stressor is at its own hazard concentration for the effect
 #' the fixed stressors leave to reach the target, computed directly with
 #' [predict_fun()] rather than by the grid search. The axis points assume zero
@@ -24,6 +24,35 @@
 #' transforms it to `-Inf`, warns, and draws the axis point on the edge of the
 #' panel. Keep only rows with positive concentrations in each column plotted
 #' on a log scale.
+#'
+#' With three or more free stressors the target is met on a surface rather than
+#' a curve. Three free stressors give a two-dimensional surface in the three
+#' concentrations, and `k` free stressors a surface of `k - 1` dimensions. The
+#' returned rows are the points found by solving for each free stressor in
+#' turn, together with one axis point per free stressor, and they are sorted by
+#' the first free stressor and then by the rest. That order is not a path across
+#' the surface: within each group of fixed values the first free stressor
+#' increases down the rows while the others reverse direction repeatedly, so
+#' `ggplot2::geom_path()` draws a line that doubles back on itself and
+#' misrepresents the result. Draw the points with `ggplot2::geom_point()`, or
+#' fix all but two stressors through `fixed_conc` to obtain curves that can be
+#' drawn as paths. Each combination of the fixed concentrations gives its own
+#' curve, so a vector of concentrations for a fixed stressor returns several
+#' curves in one result. Group or facet by the fixed columns before drawing a
+#' path, which otherwise runs from the end of one curve to the start of the next.
+#'
+#' The proportions at which each free stressor is evaluated are drawn afresh for
+#' each target, from near zero to a little above the target, so each target
+#' searches its own concentrations. The search solves for one free stressor at a
+#' time. It divides the grid into slices, one for each combination of the values
+#' of the other stressors, and reads the joint effect along the free stressor's
+#' concentrations within each slice. A slice returns one row for each interval in
+#' which the joint effect crosses the target, placed between the two grid rows
+#' that bracket the crossing by linear interpolation, and one row for any grid
+#' row whose joint effect equals the target exactly. A slice whose joint effect
+#' does not cross the target returns its grid row closest to the target, where
+#' the joint effect there is within `diff_error` of it, and no row otherwise.
+#' The number of rows therefore differs between targets as well as with `n_prop`.
 #'
 #' A hazard concentration of a concentration-response fit that is above the
 #' highest concentration evaluated is `Inf` (see [hc_fun()]). Grid points with
@@ -41,6 +70,11 @@
 #' in each draw. A draw gives zero concentration when the fixed stressors
 #' alone reach the target. Limits can be `Inf` when draws are censored. Use
 #' [set.seed()] before the call to reproduce the pairing and any SSD bootstraps.
+#' The limits apply at each returned row and are conditional on the fixed values
+#' supplied in the call. To obtain limits along a co-dependence curve, pass a
+#' sequence of concentrations for one stressor through `fixed_conc` and leave
+#' the other stressor free: each row is then one point of the curve, with limits
+#' on the free stressor at the stated concentration of the fixed one.
 #' Computing intervals can take several seconds or longer depending on `nboot`,
 #' `n_prop`, and the fitted models.
 #'
