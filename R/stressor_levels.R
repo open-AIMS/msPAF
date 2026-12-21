@@ -5,7 +5,9 @@
 #' @return A named list of individual fits or references to one level of a fit.
 #' @noRd
 expand_stressor_levels <- function(x, .function_name){
-  if (inherits(x, c("bayesnecgroupfit", "bayesnecjointfit"))) {
+  # A bayesnec fit of any of these classes is itself a list, so the checks below
+  # would read its components as stressors and report a confusing error.
+  if (inherits(x, c("bayesnecgroupfit", "bayesnecjointfit", "bayesnechurdlefit"))) {
     stop(.function_name, "(): supply a ", class(x)[1L],
          " inside a named list, for example x = list(name = fit).", call. = FALSE)
   }

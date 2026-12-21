@@ -127,7 +127,11 @@ joint_hurdle_fit <- function() {
   .mspaf_test_cache$joint_hurdle
 }
 
+# The stored .rda fixtures were saved by bayesnec 3.0.0, which is also the first
+# version whose classes msPAF reads, so skip rather than error on an older one.
 stored_fit <- function(name) {
+  skip_if_not_installed("bayesnec", minimum_version = "3.0.0")
+  skip_if_no_bayesnec()
   env <- new.env(parent = emptyenv())
   load(test_path("fixtures", paste0(name, ".rda")), envir = env)
   env[[name]]

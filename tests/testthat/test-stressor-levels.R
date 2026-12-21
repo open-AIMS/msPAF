@@ -42,6 +42,18 @@ test_that("expanded stressor names must be usable and unique", {
                "pool = \"none\"")
 })
 
+test_that("an unwrapped hurdle fit is named rather than read as a list of fits", {
+  fit <- stored_fit("bayesnec_hurdle_log")
+  expect_s3_class(fit, "bayesnechurdlefit")
+  # A hurdle fit is one stressor, so it is never expanded into levels, but it is
+  # a list of its two parts and would otherwise reach the stressor-name checks.
+  expect_error(additive_hp(fit, fixed_conc = list(growth = 1, survival = 1)),
+               "supply a bayesnechurdlefit inside a named list")
+  expect_error(additive_hc(fit, proportion = 0.1),
+               "supply a bayesnechurdlefit inside a named list")
+  expect_named(expand_stressor_levels(list(both = fit), "additive_hp"), "both")
+})
+
 test_that("equal requests reuse all levels within one fit and one call", {
   fit <- fake_stressor_group(c("a", "b"), joint = TRUE)
   count <- 0L
@@ -96,17 +108,8 @@ test_that("a joint fit keeps the fixed effect matched with the free curve", {
   expect_equal(out$free_ucl, 1)
 })
 
-stressor_fixture <- function(name){
-  skip_if_not_installed("bayesnec", minimum_version = "3.0.0")
-  skip_if_no_bayesnec()
-  path <- test_path("fixtures", paste0(name, ".rda"))
-  env <- new.env(parent = emptyenv())
-  load(path, envir = env)
-  env[[name]]
-}
-
 test_that("grouped levels retain the control and full posterior of each separate fit", {
-  fit <- stressor_fixture("bayesnec_group_unequal")
+  fit <- stored_fit("bayesnec_group_unequal")
   x <- expand_stressor_levels(list(fits = fit), "additive_hp")
   expect_equal(toxval_range(x$a), c(0, 2))
   expect_equal(toxval_range(x$b), c(0.2, 2.2))
@@ -147,7 +150,7 @@ test_that("grouped levels retain the control and full posterior of each separate
 })
 
 test_that("separate metric calls keep the joint posterior draw positions", {
-  fit <- stressor_fixture("bayesnec_joint_shifted")
+  fit <- stored_fit("bayesnec_joint_shifted")
   x <- expand_stressor_levels(list(fits = fit), "additive_hp")
   expect_length(unique(stressor_groups(x)), 1)
   set.seed(1)
@@ -174,14 +177,14 @@ test_that("separate metric calls keep the joint posterior draw positions", {
 })
 
 test_that("nested observed group curves cannot stand for one stressor each", {
-  fit <- stressor_fixture("bayesnec_group_plates")
+  fit <- stored_fit("bayesnec_group_plates")
   x <- expand_stressor_levels(list(fits = fit), "additive_hp")
   expect_error(stressor_metric(toxval::effect_at, x$a, x = 1, resolution = 30),
                "one concentration-response curve per stressor level")
 })
 
 test_that("the additive functions use fitted levels as stressor names", {
-  fit <- stressor_fixture("bayesnec_group_unequal")
+  fit <- stored_fit("bayesnec_group_unequal")
   fits <- list(metals = fit)
   conc <- list(b = c(0.1, 1.1), a = c(0.5, 1))
   separate <- fit$fits[fit$levels]
@@ -216,7 +219,7 @@ test_that("the additive functions use fitted levels as stressor names", {
 })
 
 test_that("joint HP intervals reproduce the original pairs of posterior draws", {
-  fit <- stressor_fixture("bayesnec_joint_shifted")
+  fit <- stored_fit("bayesnec_joint_shifted")
   both <- toxval::effect_at(fit, x = 1, draws = TRUE, pool = "none")
   dec <- both[both$direction == "decreasing", ]
   effects <- lapply(dec$draws, function(d) pmin(1, pmax(0, d$value.draw)))
