@@ -58,7 +58,7 @@ tested on `bayesnec::manec_example`, under toxval 1.0.0.
 `bnecfit` is tested on `predev` with two simulated fixtures (#9, PR #36), both of which
 fall to a lower asymptote near 0.01.
 
-**Test suite.** 844 expectations on `predev` as of 2026-12-21, all passing, with no skips.
+**Test suite.** 917 expectations on `predev` as of 2026-12-22, all passing, with no skips.
 One `CHARACTERISATION:` test remains, in `test-hp_fun.R`, recording the small-ECx error that
 toxval#40 would remove; the convention for them is in `CLAUDE.md`.
 
@@ -328,7 +328,7 @@ Two rules that follow from how this codebase fails:
 ## Suggested next work
 
 Every known defect on `dev` is fixed. On `predev`, #27, #19, #11, #17, #18, #9, #15, #16,
-#40, #41 and #14 are done. The order from here, decided 2026-12-14 and extended
+#40, #41, #14 and #48 are done. The order from here, decided 2026-12-14 and extended
 2026-12-21:
 
 1. toxval#153, a toxval function for the effect at supplied concentrations, on toxval
@@ -342,13 +342,14 @@ Every known defect on `dev` is fixed. On `predev`, #27, #19, #11, #17, #18, #9, 
    Done (PR #52), with the interval question ruled on the issue. #41, hurdle fits, is also
    done (PR #53).
 5. #48, Concentration Addition as a second mixture model. Equal-effect toxic units were
-   ruled on 2026-12-21 and `dezwart2005` is now in the reference library, so the issue is
-   ready to implement.
+   ruled on 2026-12-21. Done (PR #58), except that `additive_hp(model = "ca", ci = TRUE)`
+   is refused: solving the joint proportion in every draw needs a grid of `hc_draws()`
+   wide enough to bracket every draw's root, which is its own change.
 6. #50, the dependency version scheme. Steps 1 to 3 are done; steps 4 to 7 wait on the
    toxval and bayesnec releases.
 7. #42, the vignettes and the pkgdown site. Getting started and the copper and zinc grouped
-   fit can be written now; the mixture models and herbicide vignettes wait on #48, and the
-   co-dependence curves vignette is unblocked by PR #52.
+   fit can be written now, the mixture models and herbicide vignettes are unblocked by
+   PR #58, and the co-dependence curves vignette by PR #52.
 
 toxval#40 (exact inversion in place of the evaluation grid) would remove the one remaining
 `CHARACTERISATION:` test.
@@ -377,8 +378,8 @@ toxval#40 (exact inversion in place of the evaluation grid) would remove the one
 | 16 | Propagate uncertainty | feature | done (PR #43) | — | — |
 | 40 | Read grouped and joint fit levels as stressors | feature | done (PR #44) | — | — |
 | 41 | Accept a `bnec_hurdle()` fit as one stressor | feature | done (PR #53) | — | — |
-| 48 | Concentration Addition as a second mixture model | feature | none, ruled 2026-12-21 | L | predev |
-| 42 | Vignettes and a pkgdown site | docs | #48 for two of the five | L | predev |
+| 48 | Concentration Addition as a second mixture model | feature | done (PR #58) | — | — |
+| 42 | Vignettes and a pkgdown site | docs | none | L | predev |
 | 50 | Version scheme for the toxval and bayesnec dependencies | decision | the toxval and bayesnec releases, for steps 4 to 7 | S | predev |
 | 17 | Component contribution function | feature | done (PR #33) | — | — |
 | 18 | drc support; every concentration-response class through toxval | feature | done (PR #35) | — | — |
