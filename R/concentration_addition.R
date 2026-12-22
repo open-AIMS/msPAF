@@ -163,8 +163,11 @@ ca_refine <- function(sums, z, rows, left, linear){
     return(linear)
   }
   first <- pmin(pmax(left - 1L, 1L), n - 2L)
-  y <- vapply(0:2, function(k) log(sums[cbind(rows, first + k)]), numeric(length(rows)))
-  zz <- vapply(0:2, function(k) z[first + k], numeric(length(rows)))
+  # vapply() drops to a vector for a single row, so give the result its shape back.
+  three <- function(f) matrix(vapply(0:2, f, numeric(length(rows))),
+                              nrow = length(rows), ncol = 3L)
+  y <- three(function(k) log(sums[cbind(rows, first + k)]))
+  zz <- three(function(k) z[first + k])
   # Lagrange interpolation of the quantile at a log toxic-unit sum of zero.
   basis <- cbind(y[, 2L] * y[, 3L] / ((y[, 1L] - y[, 2L]) * (y[, 1L] - y[, 3L])),
                  y[, 1L] * y[, 3L] / ((y[, 2L] - y[, 1L]) * (y[, 2L] - y[, 3L])),
@@ -254,15 +257,23 @@ ca_target_points <- function(x, p, fixed_predictions, names_free, n_prop, ...){
   censored <- union(names_free[is.infinite(hc[names_free])],
                     names_fixed[vapply(fixed_conc, function(v) any(is.infinite(v)),
                                        logical(1))])
-  if (!length(keep_combo) || any(is.infinite(hc[names_free]))) {
+  # A free stressor with no hazard concentration at the target can take no share
+  # of the toxic units. Hold it at zero and solve the plane over the others, as
+  # Independent Action returns the remaining stressors' axis points.
+  names_solve <- names_free[is.finite(hc[names_free])]
+  if (!length(keep_combo) || !length(names_solve)) {
     return(list(points = NULL, censored = censored, indices = NULL))
   }
+  names_zero <- setdiff(names_free, names_solve)
 
-  shares <- ca_shares(names_free, n_prop)
+  shares <- ca_shares(names_solve, n_prop)
   index <- expand.grid(combo = keep_combo, share = seq_len(nrow(shares)))
   vals <- lapply(setNames(nm = names_all), function(k){
     if (!k %in% names_free) {
       return(fixed_conc[[k]][index$combo])
+    }
+    if (k %in% names_zero) {
+      return(rep(0, nrow(index)))
     }
     # Selecting one row and one column of a 1 by 1 share matrix keeps the
     # stressor name, which would become an attribute of the result column.
@@ -272,7 +283,8 @@ ca_target_points <- function(x, p, fixed_predictions, names_free, n_prop, ...){
   vals$additive_proportions <- rep(p, nrow(index))
   points <- as_tibble(vals, .name_repair = "minimal")
   points$proportion <- as.factor(p)
-  order <- path_order(points, names_free, names_fixed, rep(0L, nrow(points)))
+  order <- path_order(points, names_solve, c(names_fixed, names_zero),
+                      rep(0L, nrow(points)))
   list(points = points[order, , drop = FALSE], censored = censored,
        indices = if (length(names_fixed)) {
          combos[index$combo[order], names_fixed, drop = FALSE]

@@ -122,6 +122,17 @@ test_that("additive_predict interpolates the root the exact solver finds", {
   expect_false(isTRUE(all.equal(out$additive_proportions, ia$additive_proportions)))
 })
 
+test_that("additive_predict interpolates one grid row on its own", {
+  skip_if_no_ssddata()
+  fits <- test_fits()
+  one <- additive_predict(fits, proportion = 0.1, model = "ca")
+  expect_equal(nrow(one), 1L)
+  expect_equal(one$additive_proportions,
+               ca_joint_proportion(one[names(fits)], fits), tolerance = 1e-4)
+  single <- additive_predict(fits["boron"], proportion = 0.1, model = "ca")
+  expect_equal(single$additive_proportions, 0.1, tolerance = 1e-4)
+})
+
 test_that("additive_predict gives concentration limits under concentration addition", {
   skip_if_no_ssddata()
   fits <- test_fits()
@@ -182,6 +193,53 @@ test_that("additive_hc returns no point for a censored free stressor", {
     "cannot take a share of the toxic units"
   )
   expect_equal(nrow(out), 0L)
+})
+
+test_that("additive_hc holds a censored free stressor at zero beside a finite one", {
+  skip_if_no_ssddata()
+  fits <- test_fits()
+  local_mocked_bindings(ca_hazard = function(x, proportion, ...) {
+    matrix(rep(c(2, Inf), each = length(proportion)), nrow = length(proportion),
+           dimnames = list(NULL, names(x)))
+  })
+  expect_warning(
+    out <- additive_hc(fits, proportion = 0.1, n_prop = 4, model = "ca"),
+    "cannot take a share of the toxic units"
+  )
+  # Cadmium takes no toxic unit, so boron's axis point is still determined.
+  expect_equal(out$boron, 2)
+  expect_equal(out$cadmium, 0)
+})
+
+test_that("additive_hc returns no rows where every free stressor is censored", {
+  skip_if_no_ssddata()
+  fits <- test_fits()
+  local_mocked_bindings(ca_hazard = function(x, proportion, ...) {
+    matrix(Inf, nrow = length(proportion), ncol = length(x),
+           dimnames = list(NULL, names(x)))
+  })
+  expect_warning(
+    out <- additive_hc(fits, proportion = 0.1, n_prop = 4, model = "ca"),
+    "cannot take a share of the toxic units"
+  )
+  expect_equal(nrow(out), 0L)
+})
+
+test_that("additive_hc gives no limits where a target returns no point", {
+  skip_if_no_ssddata()
+  fits <- test_fits()
+  p <- 0.05
+  above <- 2 * ssd_hazard(fits, p)[["boron"]]
+  set.seed(5)
+  empty <- additive_hc(fits, proportion = p, fixed_conc = list(boron = above),
+                       model = "ca", ci = TRUE, nboot = 100)
+  expect_equal(nrow(empty), 0L)
+  # One empty target beside one with a point must still align the limits.
+  out <- additive_hc(fits, proportion = c(p, 0.5), fixed_conc = list(boron = above),
+                     model = "ca", ci = TRUE, nboot = 100)
+  expect_equal(nrow(out), 1L)
+  expect_equal(as.character(out$proportion), "0.5")
+  expect_true(out$cadmium_lcl <= out$cadmium && out$cadmium <= out$cadmium_ucl)
 })
 
 test_that("a censored concentration leaves no toxic-unit sum", {

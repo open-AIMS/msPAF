@@ -165,8 +165,10 @@ linear concentration space between the two axis points, which are the
 single-stressor hazard concentrations where no stressor is fixed. Each free
 stressor's axis point is one of the divisions, so none is appended
 separately. No point is returned for a combination of fixed values that
-already reaches the target, and none for a free stressor whose own hazard
-concentration at the target is above the highest concentration evaluated. A
+already reaches the target. A free stressor whose own hazard concentration at
+the target is above the highest concentration evaluated can take no share of
+the toxic units, so it is held at 0 and the plane is solved over the other
+free stressors; where it is the only free stressor, no point is returned. A
 fixed stressor whose hazard concentration at the target is above it
 contributes a toxic unit of zero, which is the correct limit and needs no
 special case.

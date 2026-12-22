@@ -135,8 +135,10 @@ toxic unit in total. It is interpolated on a grid of 200 proportions, spaced
 evenly on the normal quantile scale between the smallest value in
 \code{proportion} and 1, because solving each row exactly would take one hazard
 concentration per stressor per iteration and the default \code{proportion} crosses
-to 9,801 rows for two stressors. Use \code{\link[=additive_hp]{additive_hp()}}, which solves each
-scenario with \code{\link[stats:uniroot]{stats::uniroot()}}, where the exact value is wanted.
+to 9,801 rows for two stressors. On the pairs of SSDs in \verb{notes/}, the
+interpolated value is within 3e-5 of the exact root in relative terms. Use
+\code{\link[=additive_hp]{additive_hp()}}, which solves each scenario with \code{\link[stats:uniroot]{stats::uniroot()}}, where
+the exact value is wanted.
 
 A hazard concentration of a concentration-response fit that is above the
 highest concentration evaluated is returned as \code{Inf} (see \code{\link[=hc_fun]{hc_fun()}}). Such

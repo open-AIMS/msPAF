@@ -20,8 +20,10 @@
 #' single-stressor hazard concentrations where no stressor is fixed. Each free
 #' stressor's axis point is one of the divisions, so none is appended
 #' separately. No point is returned for a combination of fixed values that
-#' already reaches the target, and none for a free stressor whose own hazard
-#' concentration at the target is above the highest concentration evaluated. A
+#' already reaches the target. A free stressor whose own hazard concentration at
+#' the target is above the highest concentration evaluated can take no share of
+#' the toxic units, so it is held at 0 and the plane is solved over the other
+#' free stressors; where it is the only free stressor, no point is returned. A
 #' fixed stressor whose hazard concentration at the target is above it
 #' contributes a toxic unit of zero, which is the correct limit and needs no
 #' special case.
@@ -277,17 +279,19 @@ additive_hc <- function(x, proportion = c(0.01, 0.05, 0.1, 0.2),
   })
   warn_censored(censored, at = "target proportion(s)",
                 action = if(model == "ca"){
-                  paste("A stressor without a hazard concentration at the target",
-                        "cannot take a share of the toxic units, and a fixed",
-                        "concentration above the highest evaluated has no toxic unit,",
-                        "so no point is returned for them.")
+                  paste("A free stressor without a hazard concentration at the",
+                        "target cannot take a share of the toxic units, so it is",
+                        "held at 0. A fixed concentration above the highest",
+                        "evaluated has no toxic unit, so that combination of fixed",
+                        "values returns no point.")
                 } else {
                   paste("Grid points with those concentrations were not used in",
                         "the search, and no axis point is returned for them.")
                 })
   out <- lapply(by_target, function(b) b$points) |> bind_rows()
-  if(ci){
-    targets <- rep(proportion, vapply(by_target, function(b) nrow(b$points), integer(1)))
+  if(ci && nrow(out)){
+    # NROW() counts a target that returned no points, where points is NULL.
+    targets <- rep(proportion, vapply(by_target, function(b) NROW(b$points), integer(1)))
     indices <- lapply(by_target, `[[`, "indices") |> bind_rows()
     limits <- if(model == "ca"){
       ca_intervals(x, names_free, targets, level, nboot, ...,
