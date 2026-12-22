@@ -9,6 +9,25 @@
 #' `additive_hc()` solves for its concentration, while each fixed stressor is
 #' held at the values supplied for it.
 #'
+#' Under `model = "ca"` the target is met wherever the concentrations are one
+#' toxic unit in total, `sum(C_i / HC_p,i) = 1`, which is a plane in the free
+#' concentrations. There is no grid search: each fixed stressor's toxic units
+#' are subtracted from 1 and the remainder is divided among the free stressors,
+#' so `n_prop` sets how many divisions are returned rather than the precision,
+#' and `diff_error` has no meaning. With one free stressor the answer is
+#' `HC_p,free` times the remainder. With two, the curve is the straight line in
+#' linear concentration space between the two axis points, which are the
+#' single-stressor hazard concentrations where no stressor is fixed. Each free
+#' stressor's axis point is one of the divisions, so none is appended
+#' separately. No point is returned for a combination of fixed values that
+#' already reaches the target. A free stressor whose own hazard concentration at
+#' the target is above the highest concentration evaluated can take no share of
+#' the toxic units, so it is held at 0 and the plane is solved over the other
+#' free stressors; where it is the only free stressor, no point is returned. A
+#' fixed stressor whose hazard concentration at the target is above it
+#' contributes a toxic unit of zero, which is the correct limit and needs no
+#' special case.
+#'
 #' With two or more free stressors, the result at each target includes axis
 #' points: for each free stressor, the point at which every other free stressor
 #' is at concentration 0 and the fixed stressors are at their fixed values.
@@ -67,7 +86,10 @@
 #' its limits are `NA` on the rows with a supplied concentration. To find the
 #' free stressor's limits, the function pairs draws randomly between fits,
 #' keeps draws matched within a joint fit and solves for the remaining effect
-#' in each draw. A draw gives zero concentration when the fixed stressors
+#' in each draw. Under `model = "ca"` that solution needs no search: the free
+#' stressor's concentration is its own hazard concentration at the target times
+#' the toxic units the fixed stressors leave, evaluated draw by draw. A draw
+#' gives zero concentration when the fixed stressors
 #' alone reach the target. Limits can be `Inf` when draws are censored. Use
 #' [set.seed()] before the call to reproduce the pairing and any SSD bootstraps.
 #' The limits apply at each returned row and are conditional on the fixed values
@@ -100,8 +122,16 @@
 #' @export
 additive_hc <- function(x, proportion = c(0.01, 0.05, 0.1, 0.2),
                         n_prop = 100, diff_error=1,
-                        fixed_prop = NA, fixed_conc = NA, ..., xform = identity,
+                        fixed_prop = NA, fixed_conc = NA, ..., model = c("ia", "ca"),
+                        xform = identity,
                         ci = FALSE, level = 0.95, nboot = 1000){
+  model <- match.arg(model)
+  n_prop_supplied <- !missing(n_prop)
+  if (model == "ca" && !missing(diff_error)) {
+    warning("`diff_error` is the tolerance on the target in the Independent Action ",
+            "grid search. Concentration addition solves for each target exactly, ",
+            "so it is ignored.", call. = FALSE)
+  }
   if (!identical(xform, identity)) {
     stop("additive_hc() requires concentrations in fitted units. Transform the result after prediction.",
          call. = FALSE)
@@ -127,6 +157,7 @@ additive_hc <- function(x, proportion = c(0.01, 0.05, 0.1, 0.2),
     if(!identical(fixed_prop, NA) || !identical(fixed_conc, NA)){
       stop("At least one stressor must be left free")
     }
+    warn_ca_n_prop(model, n_prop_supplied, 1L)
     pred <- muffle_mspaf_censoring(predict_fun(x[[1]], proportion = proportion, ...))
     est <- pred$est[match(proportion, pred$proportion)]
     warn_censored(setNames(list(proportion[is.infinite(est)]), names_all),
@@ -161,12 +192,16 @@ additive_hc <- function(x, proportion = c(0.01, 0.05, 0.1, 0.2),
          "Free stressors: ", if(length(names_free)) paste(names_free, collapse = ", ") else "none",
          ".", call. = FALSE)
   }
+  warn_ca_n_prop(model, n_prop_supplied, length(names_free))
 
   fixed_predictions <- fixed_values(x, fixed_conc, fixed_prop, ...)
 
   cols <- c(names_all, "additive_proportions")
 
   by_target <- lapply(proportion, FUN = function(p){
+    if(model == "ca"){
+      return(ca_target_points(x, p, fixed_predictions, names_free, n_prop, ...))
+    }
     upper <- p*1.1
     if(upper >= 1){
       # The midpoint can round to 1 for targets closest to 1.
@@ -187,8 +222,7 @@ additive_hc <- function(x, proportion = c(0.01, 0.05, 0.1, 0.2),
     grid <- expand.grid(lapply(pred_vals, function(y) seq_along(y$proportion)))
     prop_vals <- Map(function(y, i) y$proportion[i], pred_vals, grid)
     hc_vals <- Map(function(y, i) y$est[i], pred_vals, grid)
-    # Evaluate 1 - prod(1 - p) without cancellation at small proportions.
-    additive_proportions <- -expm1(rowSums(log1p(-do.call(cbind, unname(prop_vals)))))
+    additive_proportions <- joint_proportion(prop_vals)
     hc_dat <- as_tibble(hc_vals, .name_repair = "minimal")
     hc_dat$additive_proportions <- additive_proportions
     hc_dat$diff_vals <- (additive_proportions - p)/p
@@ -244,18 +278,49 @@ additive_hc <- function(x, proportion = c(0.01, 0.05, 0.1, 0.2),
     proportion[vapply(by_target, function(b) y %in% b$censored, logical(1))]
   })
   warn_censored(censored, at = "target proportion(s)",
-                action = paste("Grid points with those concentrations were not used in",
-                               "the search, and no axis point is returned for them."))
+                action = if(model == "ca"){
+                  paste("A free stressor without a hazard concentration at the",
+                        "target cannot take a share of the toxic units, so it is",
+                        "held at 0. A fixed concentration above the highest",
+                        "evaluated has no toxic unit, so that combination of fixed",
+                        "values returns no point.")
+                } else {
+                  paste("Grid points with those concentrations were not used in",
+                        "the search, and no axis point is returned for them.")
+                })
   out <- lapply(by_target, function(b) b$points) |> bind_rows()
-  if(ci){
-    targets <- rep(proportion, vapply(by_target, function(b) nrow(b$points), integer(1)))
+  if(ci && nrow(out)){
+    # NROW() counts a target that returned no points, where points is NULL.
+    targets <- rep(proportion, vapply(by_target, function(b) NROW(b$points), integer(1)))
     indices <- lapply(by_target, `[[`, "indices") |> bind_rows()
-    limits <- hc_intervals(x, names_free, targets, n_prop, level, nboot, ...,
-                           indices = indices, fixed_predictions = fixed_predictions,
-                           fixed_conc = fixed_conc, fixed_prop = fixed_prop)
+    limits <- if(model == "ca"){
+      ca_intervals(x, names_free, targets, level, nboot, ...,
+                   indices = indices, fixed_predictions = fixed_predictions,
+                   fixed_conc = fixed_conc, fixed_prop = fixed_prop)
+    } else {
+      hc_intervals(x, names_free, targets, n_prop, level, nboot, ...,
+                   indices = indices, fixed_predictions = fixed_predictions,
+                   fixed_conc = fixed_conc, fixed_prop = fixed_prop)
+    }
     out <- insert_intervals(out, limits)
   }
   out
+}
+
+#' Warn that `n_prop` has no effect under concentration addition
+#'
+#' @param model The mixture model.
+#' @param supplied Whether the caller gave `n_prop`.
+#' @param n_free The number of free stressors.
+#' @return `NULL`, invisibly.
+#' @noRd
+warn_ca_n_prop <- function(model, supplied, n_free){
+  if (model == "ca" && supplied && n_free < 2L) {
+    warning("`n_prop` sets how many points are returned along the plane on which ",
+            "two or more free stressors meet the target. With one free stressor ",
+            "concentration addition is closed form, so it is ignored.", call. = FALSE)
+  }
+  invisible(NULL)
 }
 
 #' Points where the co-dependence curves meet each free stressor's axis

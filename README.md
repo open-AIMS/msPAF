@@ -5,11 +5,29 @@
 
 `msPAF` is an R package for predicting additive toxicity effects on
 species or communities under multiple stressors. Joint toxicity from two
-or more contaminants and/or stressors is estimated using the Independent
-Action (Response Addition) model, which calculates the sum of
-probabilistic risks when the stressors do not interact and have
-different modes of action (de Zwart and Posthuma 2005 Environmental
-Toxicology and Chemistry 24(10), 2665-2676).
+or more contaminants and/or stressors is estimated with either of the
+two mixture models of de Zwart and Posthuma (2005 Environmental
+Toxicology and Chemistry 24(10), 2665-2676), chosen with the `model`
+argument of each additive function. Independent Action, or response
+addition (`model = "ia"`, the default), multiplies the unaffected
+fractions of the stressors, and applies where they do not interact and
+act by different modes of action. Concentration addition
+(`model = "ca"`) takes the joint concentrations at a proportion affected
+`p` to be those whose toxic units sum to one, each stressor’s toxic unit
+being its concentration divided by its own hazard concentration at `p`,
+and applies where the stressors share a mode of action. Which model
+applies is a property of the stressors rather than of the fitted
+objects, and `msPAF` checks neither condition.
+
+The two models differ in a second respect. Concentration addition reads
+the same percentile of every distribution, which is a single species
+only where species tolerance is completely positively correlated across
+the stressors. The product Independent Action takes instead assumes that
+the species rankings are independent. Concentration addition also
+requires every stressor to be fitted on a concentration scale on which
+zero means absence, because a toxic unit scales potency from zero;
+temperature in degrees has no such origin, and only Independent Action
+applies to it.
 
 While `ms` originally referred to `multi-substance`, we adopt the
 broader interpretation of `multi-stressor` as outlined Negri, et
@@ -196,10 +214,36 @@ hc_vals_out |>
   theme_bw()
 ```
 
-![](man/figures/README-unnamed-chunk-9-1.png)<!-- --> The model-averaged
-additive hazard proportion values can be obtained via `additive_hp` by
-providing the list of fitted SSDs and a named list of concentrations for
-each contaminant.
+![](man/figures/README-unnamed-chunk-9-1.png)<!-- -->
+
+Concentration addition is chosen with `model = "ca"`. The target is then
+met wherever the toxic units sum to one, which is solved exactly rather
+than searched, so `n_prop` sets how many points are returned along the
+curve. For two stressors the curve is the straight line between the two
+axis points.
+
+``` r
+additive_hc(fits, proportion = c(0.05, 0.1), n_prop = 6, model = "ca")
+#> # A tibble: 12 × 4
+#>    boron cadmium additive_proportions proportion
+#>    <dbl>   <dbl>                <dbl> <fct>     
+#>  1 0      0.148                  0.05 0.05      
+#>  2 0.251  0.118                  0.05 0.05      
+#>  3 0.503  0.0886                 0.05 0.05      
+#>  4 0.754  0.0590                 0.05 0.05      
+#>  5 1.01   0.0295                 0.05 0.05      
+#>  6 1.26   0                      0.05 0.05      
+#>  7 0      0.276                  0.1  0.1       
+#>  8 0.476  0.221                  0.1  0.1       
+#>  9 0.953  0.165                  0.1  0.1       
+#> 10 1.43   0.110                  0.1  0.1       
+#> 11 1.91   0.0552                 0.1  0.1       
+#> 12 2.38   0                      0.1  0.1
+```
+
+The model-averaged additive hazard proportion values can be obtained via
+`additive_hp` by providing the list of fitted SSDs and a named list of
+concentrations for each contaminant.
 
 ``` r
 hp_vals_out <- additive_hp(fits, 

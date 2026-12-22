@@ -5,12 +5,13 @@
 #' "bnecfit" as fitted by [bayesnec::bnec()], "drc" as fitted by `drc::drm()`,
 #' "glm" as fitted by [stats::glm()], or "brmsfit" as fitted by `brms::brm()`.
 #' The additive functions take SSDs only or concentration-response fits only,
-#' and refuse a list that mixes them: Independent Action combines proportions of
+#' and refuse a list that mixes them: both mixture models combine quantities of
 #' one kind, the fraction of species affected for an SSD or the effect on one
 #' species' endpoint for a concentration-response fit. Concentration-response
 #' fits combined in one list should describe the same species and endpoint.
-#' Independent Action multiplies the unaffected fractions of exposures that
-#' occur together, and that assumption applies to every stressor in `x`.
+#' Both models combine exposures that occur together, Independent Action by
+#' multiplying their unaffected fractions and concentration addition by summing
+#' their toxic units, and that assumption applies to every stressor in `x`.
 #' Nothing in msPAF checks that they co-occur.
 #'
 #' The additive functions also accept `bayesnecgroupfit` and `bayesnecjointfit`
@@ -48,20 +49,59 @@
 #' concentrations for. These are proportion of the community in the case of a
 #' fitted ssd, or effect proportions relative to the control in the case of a
 #' concentration-response fitted model.
-#' @param n_prop The number of proportions at which each free stressor is
-#' evaluated in the search for the target. With `k` free stressors the search
-#' has `n_prop^k` points, so larger values give more precise curves and take
-#' longer.
+#' @param n_prop Under `model = "ia"`, the number of proportions at which each
+#' free stressor is evaluated in the search for the target. With `k` free
+#' stressors the search has `n_prop^k` points, so larger values give more
+#' precise curves and take longer. Under `model = "ca"` the target is met on a
+#' plane that is solved exactly, and `n_prop` instead sets how many points are
+#' returned along it for each free stressor after the first. It is ignored,
+#' with a warning, where one stressor is free.
 #' @param diff_error Percentage error in estimated additive_proportion affected
-#' considered acceptable as a valid HC estimate.
+#' considered acceptable as a valid HC estimate. It has no meaning under
+#' `model = "ca"`, which solves for each target exactly, and is ignored there
+#' with a warning.
 #' @param fixed_conc A named list of concentration vectors for fixed stressors.
 #' @param fixed_prop A named list of proportion vectors for fixed stressors.
 #' @param expand If `TRUE`, cross all values supplied in `fixed_conc` and
 #'   `fixed_prop`. If `FALSE`, pair the values elementwise. All vectors must
 #'   have the same length for elementwise pairing.
-#' @param method How the joint proportion affected is divided among stressors:
-#' `"proportional"` (in proportion to each stressor's proportion affected) or
-#' `"log"` (in proportion to `-log(1 - p)`). See [additive_contribution()].
+#' @param model The mixture model: `"ia"` for Independent Action (response
+#' addition), the default, or `"ca"` for concentration addition. Independent
+#' Action multiplies the unaffected fractions, `1 - prod(1 - p)`, and applies
+#' where the stressors act by different modes of action. Concentration addition
+#' takes the joint concentrations at a proportion affected `p` to be those
+#' satisfying `sum(C_i / HC_p,i) = 1`, each `HC_p,i` being that stressor's own
+#' hazard concentration at `p`, and applies where the stressors share a mode of
+#' action. The result gains no column, because the model is a property of the
+#' call. No existing call changes its result.
+#'
+#' The two models differ in a second respect as well. Solving
+#' `sum(C_i / HC_p,i) = 1` reads the `p`-th percentile of every stressor's
+#' distribution, which is one species only where species tolerance is completely
+#' positively correlated across the stressors, and the product Independent
+#' Action takes instead assumes the species rankings are independent (de Zwart
+#' and Posthuma 2005). Both conditions are properties of the stressors rather
+#' than of the fits, and msPAF checks neither. For a concentration-response fit
+#' there is one species, so no such assumption arises and `"ca"` is Loewe
+#' additivity as ordinarily defined.
+#'
+#' A toxic unit presumes that zero concentration means no effect and that
+#' potency scales from zero, so `"ca"` requires every element of `x` to be
+#' fitted on a concentration scale with that origin. Temperature in degrees has
+#' none, and nothing in a fitted object reveals its units, so this is a
+#' requirement on the caller rather than a check. `"ca"` also assumes the
+#' inversion-consistent hazard concentration, which ssdtools obtains by solving
+#' `G(u) = p` on the model-averaged cumulative distribution function and msPAF
+#' takes from its `multi_est = TRUE` default. A `multi_est = FALSE` in `...` is
+#' passed to [ssdtools::ssd_hc()] for every stressor and estimates each hazard
+#' concentration as a weighted mean of the component distributions' own values,
+#' which is not in general a quantile of the model-averaged distribution, so the
+#' proportion affected at `HC_p` is then not `p`.
+#' @param method How the joint proportion affected is divided among stressors
+#' under `model = "ia"`: `"proportional"` (in proportion to each stressor's
+#' proportion affected) or `"log"` (in proportion to `-log(1 - p)`). It is
+#' refused under `model = "ca"`, where each stressor's share is its toxic unit.
+#' See [additive_contribution()].
 #' @param xform Increasing function that transforms finite hazard-concentration draws.
 #'   The additive functions require `identity`.
 #' @param ci If `TRUE`, add lower and upper interval limits after each estimated

@@ -2,6 +2,16 @@
 
 ## New features
 
+* `additive_predict()`, `additive_hc()`, `additive_hp()` and
+  `additive_contribution()` gain a `model` argument choosing the mixture model:
+  `"ia"` for Independent Action, the default, or `"ca"` for concentration
+  addition. Concentration addition takes the joint concentrations at a
+  proportion affected `p` to be those satisfying `sum(C_i / HC_p,i) = 1`, each
+  `HC_p,i` coming from that stressor's own fit at `p`, and applies where the
+  stressors share a mode of action. It requires every stressor to be fitted on a
+  concentration scale on which zero means absence. No existing call changes its
+  result (#48).
+
 * A `bnec_hurdle()` fit is now accepted as one stressor, read as its combined
   endpoint: the expected response per unit exposed, measured against the
   control as bayesnec calculates it. msPAF offers no argument selecting a part,

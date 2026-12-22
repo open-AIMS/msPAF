@@ -12,6 +12,7 @@ additive_hc(
   fixed_prop = NA,
   fixed_conc = NA,
   ...,
+  model = c("ia", "ca"),
   xform = identity,
   ci = FALSE,
   level = 0.95,
@@ -24,12 +25,13 @@ additive_hc(
 "bnecfit" as fitted by \code{\link[bayesnec:bnec]{bayesnec::bnec()}}, "drc" as fitted by \code{drc::drm()},
 "glm" as fitted by \code{\link[stats:glm]{stats::glm()}}, or "brmsfit" as fitted by \code{brms::brm()}.
 The additive functions take SSDs only or concentration-response fits only,
-and refuse a list that mixes them: Independent Action combines proportions of
+and refuse a list that mixes them: both mixture models combine quantities of
 one kind, the fraction of species affected for an SSD or the effect on one
 species' endpoint for a concentration-response fit. Concentration-response
 fits combined in one list should describe the same species and endpoint.
-Independent Action multiplies the unaffected fractions of exposures that
-occur together, and that assumption applies to every stressor in \code{x}.
+Both models combine exposures that occur together, Independent Action by
+multiplying their unaffected fractions and concentration addition by summing
+their toxic units, and that assumption applies to every stressor in \code{x}.
 Nothing in msPAF checks that they co-occur.
 
 The additive functions also accept \code{bayesnecgroupfit} and \code{bayesnecjointfit}
@@ -67,13 +69,18 @@ concentrations for. These are proportion of the community in the case of a
 fitted ssd, or effect proportions relative to the control in the case of a
 concentration-response fitted model.}
 
-\item{n_prop}{The number of proportions at which each free stressor is
-evaluated in the search for the target. With \code{k} free stressors the search
-has \code{n_prop^k} points, so larger values give more precise curves and take
-longer.}
+\item{n_prop}{Under \code{model = "ia"}, the number of proportions at which each
+free stressor is evaluated in the search for the target. With \code{k} free
+stressors the search has \code{n_prop^k} points, so larger values give more
+precise curves and take longer. Under \code{model = "ca"} the target is met on a
+plane that is solved exactly, and \code{n_prop} instead sets how many points are
+returned along it for each free stressor after the first. It is ignored,
+with a warning, where one stressor is free.}
 
 \item{diff_error}{Percentage error in estimated additive_proportion affected
-considered acceptable as a valid HC estimate.}
+considered acceptable as a valid HC estimate. It has no meaning under
+\code{model = "ca"}, which solves for each target exactly, and is ignored there
+with a warning.}
 
 \item{fixed_prop}{A named list of proportion vectors for fixed stressors.}
 
@@ -82,6 +89,39 @@ considered acceptable as a valid HC estimate.}
 \item{...}{Additional arguments passed through to the underlying method,
 ultimately to \code{\link[ssdtools:ssd_hc]{ssdtools::ssd_hc()}}, \code{\link[ssdtools:ssd_hp]{ssdtools::ssd_hp()}},
 \code{\link[toxval:ecx]{toxval::ecx()}} or \code{\link[toxval:effect_at]{toxval::effect_at()}} depending on the class of \code{x}.}
+
+\item{model}{The mixture model: \code{"ia"} for Independent Action (response
+addition), the default, or \code{"ca"} for concentration addition. Independent
+Action multiplies the unaffected fractions, \code{1 - prod(1 - p)}, and applies
+where the stressors act by different modes of action. Concentration addition
+takes the joint concentrations at a proportion affected \code{p} to be those
+satisfying \code{sum(C_i / HC_p,i) = 1}, each \verb{HC_p,i} being that stressor's own
+hazard concentration at \code{p}, and applies where the stressors share a mode of
+action. The result gains no column, because the model is a property of the
+call. No existing call changes its result.
+
+The two models differ in a second respect as well. Solving
+\code{sum(C_i / HC_p,i) = 1} reads the \code{p}-th percentile of every stressor's
+distribution, which is one species only where species tolerance is completely
+positively correlated across the stressors, and the product Independent
+Action takes instead assumes the species rankings are independent (de Zwart
+and Posthuma 2005). Both conditions are properties of the stressors rather
+than of the fits, and msPAF checks neither. For a concentration-response fit
+there is one species, so no such assumption arises and \code{"ca"} is Loewe
+additivity as ordinarily defined.
+
+A toxic unit presumes that zero concentration means no effect and that
+potency scales from zero, so \code{"ca"} requires every element of \code{x} to be
+fitted on a concentration scale with that origin. Temperature in degrees has
+none, and nothing in a fitted object reveals its units, so this is a
+requirement on the caller rather than a check. \code{"ca"} also assumes the
+inversion-consistent hazard concentration, which ssdtools obtains by solving
+\code{G(u) = p} on the model-averaged cumulative distribution function and msPAF
+takes from its \code{multi_est = TRUE} default. A \code{multi_est = FALSE} in \code{...} is
+passed to \code{\link[ssdtools:ssd_hc]{ssdtools::ssd_hc()}} for every stressor and estimates each hazard
+concentration as a weighted mean of the component distributions' own values,
+which is not in general a quantile of the model-averaged distribution, so the
+proportion affected at \code{HC_p} is then not \code{p}.}
 
 \item{xform}{Increasing function that transforms finite hazard-concentration draws.
 The additive functions require \code{identity}.}
@@ -113,6 +153,25 @@ target proportion of the community or of the endpoint.
 A stressor named in neither \code{fixed_prop} nor \code{fixed_conc} is free:
 \code{additive_hc()} solves for its concentration, while each fixed stressor is
 held at the values supplied for it.
+
+Under \code{model = "ca"} the target is met wherever the concentrations are one
+toxic unit in total, \code{sum(C_i / HC_p,i) = 1}, which is a plane in the free
+concentrations. There is no grid search: each fixed stressor's toxic units
+are subtracted from 1 and the remainder is divided among the free stressors,
+so \code{n_prop} sets how many divisions are returned rather than the precision,
+and \code{diff_error} has no meaning. With one free stressor the answer is
+\verb{HC_p,free} times the remainder. With two, the curve is the straight line in
+linear concentration space between the two axis points, which are the
+single-stressor hazard concentrations where no stressor is fixed. Each free
+stressor's axis point is one of the divisions, so none is appended
+separately. No point is returned for a combination of fixed values that
+already reaches the target. A free stressor whose own hazard concentration at
+the target is above the highest concentration evaluated can take no share of
+the toxic units, so it is held at 0 and the plane is solved over the other
+free stressors; where it is the only free stressor, no point is returned. A
+fixed stressor whose hazard concentration at the target is above it
+contributes a toxic unit of zero, which is the correct limit and needs no
+special case.
 
 With two or more free stressors, the result at each target includes axis
 points: for each free stressor, the point at which every other free stressor
@@ -172,7 +231,10 @@ ending in \verb{_lcl} and \verb{_ucl}. When a stressor has both types of fixed v
 its limits are \code{NA} on the rows with a supplied concentration. To find the
 free stressor's limits, the function pairs draws randomly between fits,
 keeps draws matched within a joint fit and solves for the remaining effect
-in each draw. A draw gives zero concentration when the fixed stressors
+in each draw. Under \code{model = "ca"} that solution needs no search: the free
+stressor's concentration is its own hazard concentration at the target times
+the toxic units the fixed stressors leave, evaluated draw by draw. A draw
+gives zero concentration when the fixed stressors
 alone reach the target. Limits can be \code{Inf} when draws are censored. Use
 \code{\link[=set.seed]{set.seed()}} before the call to reproduce the pairing and any SSD bootstraps.
 The limits apply at each returned row and are conditional on the fixed values

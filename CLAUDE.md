@@ -11,23 +11,41 @@ project-specific detail are recorded here.
 
 **Remote:** `git@github.com:open-AIMS/msPAF.git` (branch `main`).
 
-`msPAF` predicts joint toxicity of two or more contaminants and/or stressors using the
-**Independent Action (Response Addition)** model — appropriate when stressors do not
-interact and have different modes of action (de Zwart & Posthuma 2005). It implements the
-methods of Negri et al. 2020, *Environmental Science & Technology* 54(2):1102-1110
-(adjusting tropical marine water quality guideline values for elevated ocean temperature).
+`msPAF` predicts joint toxicity of two or more contaminants and/or stressors with either
+of the two mixture models of de Zwart & Posthuma 2005, chosen by the `model` argument of
+every additive function. It implements the methods of Negri et al. 2020, *Environmental
+Science & Technology* 54(2):1102-1110 (adjusting tropical marine water quality guideline
+values for elevated ocean temperature), which combine one contaminant with temperature and
+so use Independent Action only.
 
 `ms` = multi-stressor (originally multi-substance); `PAF` = Potentially Affected Fraction.
 
-The whole package rests on one equation, applied everywhere:
+Independent Action, or response addition, is `model = "ia"` and the default. It applies
+where the stressors do not interact and act by different modes of action:
 
 ```r
-additive_proportions <- 1 - apply(1 - prop_vals, MARGIN = 1, prod)
+additive_proportions <- -expm1(rowSums(log1p(-prop_vals)))
 ```
 
 `prop_vals` must be **proportions on [0, 1]**, one column per stressor. Any code path that
 lets percentages (0-100) reach this line silently produces garbage; that was the fault
-fixed under #1 (see §5).
+fixed under #1 (see §5). The `expm1`/`log1p` form keeps its significant figures at small
+proportions, which the earlier `1 - apply(1 - prop_vals, 1, prod)` did not.
+
+Concentration addition is `model = "ca"` and applies where the stressors share a mode of
+action. It is equal-effect toxic units: at a proportion affected `p` the joint
+concentrations are those satisfying `sum(C_i / HC_p,i) = 1`, each `HC_p,i` coming from that
+stressor's own fit through `hc_fun()` at the `p` being solved for. It is **not** the pooled
+form, which scales every concentration by one reference potency and reads the proportion
+off a single distribution; that is the shared-slope special case, and a model-averaged
+`fitdists` has no single slope (#48). Because every `HC_p,i` is a quantile of its own
+model-averaged distribution, `additive_hp(model = "ca")` inverts
+`additive_hc(model = "ca")` by construction. Do not introduce a reference potency, an HC50
+scaling, or any step that reads a proportion off one stressor's distribution for another.
+`sum(C_i / HC_p,i)` decreases strictly in `p`, which is what makes `stats::uniroot()` safe.
+Concentration addition needs a concentration scale on which zero means absence, so it does
+not apply to temperature in degrees; nothing in a fitted object reveals its units, so this
+is documented rather than checked.
 
 ---
 
@@ -71,10 +89,10 @@ different draw counts.
 
 | Function | File | Purpose |
 |---|---|---|
-| `additive_predict(x, proportion)` | `R/additive_predict.R` | Full response surface over a grid of proportions. |
-| `additive_hc(x, proportion, ...)` | `R/additive_hc.R` | Additive hazard concentrations at target proportions. For >1 stressor these are **co-dependence curves, not points** — the function searches a grid and interpolates the zero-crossing of `(additive_proportions - p)/p` by linear interpolation, then appends each curve's exact axis points. |
-| `additive_hp(x, fixed_conc, expand, ..., fixed_prop)` | `R/additive_hp.R` | Additive proportion affected with each stressor fixed by concentration or proportion. `expand = TRUE` crosses all fixed values. `FALSE` pairs them elementwise. |
-| `additive_contribution(x, fixed_conc, expand, ..., fixed_prop, method)` | `R/additive_contribution.R` | Relative (percentage) and absolute contributions to the additive proportion affected, with one row per scenario and stressor. `method` is `"proportional"` (default) or `"log"`. |
+| `additive_predict(x, proportion, ..., model)` | `R/additive_predict.R` | Full response surface over a grid of proportions. Under `"ca"` the joint proportion is interpolated on one grid of 200 proportions, because solving 9,801 crossed rows exactly would take hours. |
+| `additive_hc(x, proportion, ..., model)` | `R/additive_hc.R` | Additive hazard concentrations at target proportions. For >1 stressor these are **co-dependence curves, not points** — under `"ia"` the function searches a grid and interpolates the zero-crossing of `(additive_proportions - p)/p` by linear interpolation, then appends each curve's exact axis points. Under `"ca"` there is no search: the fixed stressors' toxic units are subtracted from 1 and the remainder divided among the free stressors, so each axis point is one of the divisions and `n_prop` sets how many points are returned rather than the precision. |
+| `additive_hp(x, fixed_conc, expand, ..., fixed_prop, model)` | `R/additive_hp.R` | Additive proportion affected with each stressor fixed by concentration or proportion. `expand = TRUE` crosses all fixed values. `FALSE` pairs them elementwise. Under `"ca"` each scenario is one `stats::uniroot()` solve and `hp_fun()` is not called. |
+| `additive_contribution(x, fixed_conc, expand, ..., fixed_prop, model, method)` | `R/additive_contribution.R` | Relative (percentage) and absolute contributions to the additive proportion affected, with one row per scenario and stressor. `method` is `"proportional"` (default) or `"log"`, and is refused under `"ca"`, where each share is the stressor's toxic unit. |
 
 With `ci = TRUE`, `additive_hp()` adds joint effect limits, `additive_predict()`
 adds concentration limits, and `additive_hc()` adds concentration limits with one

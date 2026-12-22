@@ -7,6 +7,7 @@
 ^CLAUDE\.md$
 ^ROADMAP\.md$
 ^README\.Rmd$
+^README\.html$
 ^\.github$
 ^_pkgdown\.yml$
 ^docs$

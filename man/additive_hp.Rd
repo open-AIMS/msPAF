@@ -10,6 +10,7 @@ additive_hp(
   expand = TRUE,
   ...,
   fixed_prop = NA,
+  model = c("ia", "ca"),
   xform = identity,
   ci = FALSE,
   level = 0.95,
@@ -22,12 +23,13 @@ additive_hp(
 "bnecfit" as fitted by \code{\link[bayesnec:bnec]{bayesnec::bnec()}}, "drc" as fitted by \code{drc::drm()},
 "glm" as fitted by \code{\link[stats:glm]{stats::glm()}}, or "brmsfit" as fitted by \code{brms::brm()}.
 The additive functions take SSDs only or concentration-response fits only,
-and refuse a list that mixes them: Independent Action combines proportions of
+and refuse a list that mixes them: both mixture models combine quantities of
 one kind, the fraction of species affected for an SSD or the effect on one
 species' endpoint for a concentration-response fit. Concentration-response
 fits combined in one list should describe the same species and endpoint.
-Independent Action multiplies the unaffected fractions of exposures that
-occur together, and that assumption applies to every stressor in \code{x}.
+Both models combine exposures that occur together, Independent Action by
+multiplying their unaffected fractions and concentration addition by summing
+their toxic units, and that assumption applies to every stressor in \code{x}.
 Nothing in msPAF checks that they co-occur.
 
 The additive functions also accept \code{bayesnecgroupfit} and \code{bayesnecjointfit}
@@ -72,6 +74,39 @@ ultimately to \code{\link[ssdtools:ssd_hc]{ssdtools::ssd_hc()}}, \code{\link[ssd
 
 \item{fixed_prop}{A named list of proportion vectors for fixed stressors.}
 
+\item{model}{The mixture model: \code{"ia"} for Independent Action (response
+addition), the default, or \code{"ca"} for concentration addition. Independent
+Action multiplies the unaffected fractions, \code{1 - prod(1 - p)}, and applies
+where the stressors act by different modes of action. Concentration addition
+takes the joint concentrations at a proportion affected \code{p} to be those
+satisfying \code{sum(C_i / HC_p,i) = 1}, each \verb{HC_p,i} being that stressor's own
+hazard concentration at \code{p}, and applies where the stressors share a mode of
+action. The result gains no column, because the model is a property of the
+call. No existing call changes its result.
+
+The two models differ in a second respect as well. Solving
+\code{sum(C_i / HC_p,i) = 1} reads the \code{p}-th percentile of every stressor's
+distribution, which is one species only where species tolerance is completely
+positively correlated across the stressors, and the product Independent
+Action takes instead assumes the species rankings are independent (de Zwart
+and Posthuma 2005). Both conditions are properties of the stressors rather
+than of the fits, and msPAF checks neither. For a concentration-response fit
+there is one species, so no such assumption arises and \code{"ca"} is Loewe
+additivity as ordinarily defined.
+
+A toxic unit presumes that zero concentration means no effect and that
+potency scales from zero, so \code{"ca"} requires every element of \code{x} to be
+fitted on a concentration scale with that origin. Temperature in degrees has
+none, and nothing in a fitted object reveals its units, so this is a
+requirement on the caller rather than a check. \code{"ca"} also assumes the
+inversion-consistent hazard concentration, which ssdtools obtains by solving
+\code{G(u) = p} on the model-averaged cumulative distribution function and msPAF
+takes from its \code{multi_est = TRUE} default. A \code{multi_est = FALSE} in \code{...} is
+passed to \code{\link[ssdtools:ssd_hc]{ssdtools::ssd_hc()}} for every stressor and estimates each hazard
+concentration as a weighted mean of the component distributions' own values,
+which is not in general a quantile of the model-averaged distribution, so the
+proportion affected at \code{HC_p} is then not \code{p}.}
+
 \item{xform}{Increasing function that transforms finite hazard-concentration draws.
 The additive functions require \code{identity}.}
 
@@ -104,14 +139,31 @@ supplies the concentration and the input proportion is used directly in
 Independent Action. A proportion of 0 is reported at concentration 0.
 An SSD concentration at proportion 1 can be \code{Inf}.
 
+Under \code{model = "ca"} the joint proportion affected is the \code{p} at which the
+scenario's concentrations are one toxic unit in total, found by solving
+\code{sum(C_i / HC_p,i) = 1} with \code{\link[stats:uniroot]{stats::uniroot()}}. The sum decreases strictly
+in \code{p}, so the root is unique. Each stressor's own proportion affected is not
+used, and none is predicted for a stressor fixed by concentration. The root
+is searched between 1e-10 and 1 - 1e-10; a scenario whose toxic-unit sum does
+not cross 1 within those bounds is returned at the bound it fell outside,
+with a warning. A scenario with no toxic units at all is returned at 0.
+
 For a concentration-response fit, a hazard concentration above the highest
 concentration evaluated is returned as \code{Inf} (see \code{\link[=hc_fun]{hc_fun()}}). The row and
 its supplied proportion are retained, and one warning lists the stressors
-and proportions with censored concentrations.
+and proportions with censored concentrations. Under \code{model = "ca"} such a
+row has no toxic-unit sum, so its joint proportion affected is \code{NA}. A
+hazard concentration of \code{Inf} at the proportion being solved for is a
+stressor with no effect, which contributes a toxic unit of zero.
 
 Arguments in \code{...} go to \code{\link[=hp_fun]{hp_fun()}} for \code{fixed_conc} and \code{\link[=predict_fun]{predict_fun()}}
 for \code{fixed_prop}, so options such as \code{type}, \code{x_range} and \code{x_control} give
 both directions the same control and span.
+
+\code{ci = TRUE} is available under \code{model = "ia"} only, and is refused under
+\code{model = "ca"}: the joint proportion affected would have to be solved for in
+each draw. Use \code{\link[=additive_hc]{additive_hc()}} with \code{ci = TRUE} for limits on a free
+stressor's concentration at a target proportion under either model.
 
 With \code{ci = TRUE}, the joint limits (\code{additive_proportions_lcl} and
 \code{additive_proportions_ucl}) are quantiles of Independent Action applied

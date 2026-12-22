@@ -5,15 +5,24 @@
 #' @param ... Passed to [hp_fun()] or [predict_fun()].
 #' @param use_supplied_proportions Use the input proportions in their original
 #'   order and report zero concentration at zero effect.
+#' @param need_proportions Predict the proportion affected at each fixed
+#'   concentration. Concentration addition does not use it, and predicting it
+#'   adds one [hp_fun()] call on every fit.
 #' @return A named list of data frames with columns `proportion` and `est`.
 #'   For a stressor in both lists, proportion-fixed rows come first.
 #' @importFrom dplyr bind_rows
 #' @importFrom stats setNames
 #' @noRd
-fixed_values <- function(x, fixed_conc, fixed_prop, ..., use_supplied_proportions = FALSE){
+fixed_values <- function(x, fixed_conc, fixed_prop, ..., use_supplied_proportions = FALSE,
+                         need_proportions = TRUE){
   by_conc <- lapply(setNames(nm = names(fixed_conc)), function(k){
     conc <- fixed_conc[[k]]
-    data.frame(proportion = hp_fun(x[[k]], conc = conc, ...)$est, est = conc)
+    proportion <- if (need_proportions) {
+      hp_fun(x[[k]], conc = conc, ...)$est
+    } else {
+      rep(NA_real_, length(conc))
+    }
+    data.frame(proportion = proportion, est = conc)
   })
 
   keys <- union(names(fixed_prop), names(fixed_conc))

@@ -13,6 +13,7 @@ behaviour may change after them.
 | Censored hazard concentrations from `bayesnec` fits (PR #30) | `censored-ecx/` | 2026-12-08 | PR #30 branch `7c6fc4a`; toxval 2.0.0 (`predev`, `2e4c057`); bayesnec 3.0.0 | FAQ on why a co-dependence curve ends early; vignette section on censoring |
 | Intervals for the joint proportion affected (PR #43) | `uncertainty-intervals/` | 2026-12-18 | PR #43 branch `af5c5a8`; ssdtools 2.7.0; toxval 2.0.0 (`predev`, `9f7ec3a`); bayesnec 3.0.0 | FAQ on why two published intervals cannot be combined; vignette section on the interval of a free stressor |
 | The co-dependence surface returned for three or more free stressors (PR #52) | `free-stressor-output/` | 2026-12-21 | `predev` `bbbb00e`; ssdtools 2.7.0; ssddata 2.0.0.9000; R 4.5.1 | FAQ on why a third free stressor cannot be plotted as a curve; vignette section on what to fix before plotting |
+| Independent Action and concentration addition compared | `concentration-addition/` | 2026-12-21 | `feature/48-concentration-addition`; ssdtools 2.7.0; ssddata 2.0.0.9000; toxval 2.0.0.9000; R 4.5.1 | The mixture models vignette planned on #42; FAQ on which model applies and how far the two answers differ |
 
 ## censored-ecx
 
@@ -53,3 +54,16 @@ its crossing, where the `diff_error` filter no longer drops it.
 
 `demo.R` reproduces every number in the page except those of that last section, which
 `superseded_counts.R` reproduces by running the code the counts came from.
+
+## concentration-addition
+
+`explainer.md` compares the two mixture models on three photosystem II inhibiting
+herbicide distributions. It gives the two definitions and the hazard concentrations the
+toxic units are measured against, the two co-dependence curves at a target of 0.05 and the
+factor by which they differ, the joint proportion affected at sixteen combinations of
+concentrations under both models, the log-scale spread at which the two models cross and
+why that rules out a test asserting a direction between them, the precision of the
+interpolated root in `additive_predict()` against `stats::uniroot()`, the contribution
+split, and what is returned for a third free stressor.
+
+`demo.R` reproduces every number in the page.
