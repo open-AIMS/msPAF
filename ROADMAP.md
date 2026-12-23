@@ -355,7 +355,7 @@ Every known defect on `dev` is fixed. On `predev`, #27, #19, #11, #17, #18, #9, 
 5. #48, Concentration Addition as a second mixture model. Equal-effect toxic units were
    ruled on 2026-12-21. Done (PR #58), and completed by #60.
 6. #60, joint effect limits for `additive_hp()` under concentration addition, the one
-   part of #48 that PR #58 did not deliver. Done 2026-12-23.
+   part of #48 that PR #58 did not deliver. Done 2026-12-23 (PR #61).
 7. #50, the dependency version scheme. Steps 1 to 3 are done; steps 4 to 7 wait on the
    toxval and bayesnec releases, which were still being finalised on 2026-12-23.
 8. #42, the vignettes and the pkgdown site. Getting started and the copper and zinc grouped
@@ -392,7 +392,7 @@ toxval#40 (exact inversion in place of the evaluation grid) would remove the one
 | 48 | Concentration Addition as a second mixture model | feature | done (PR #58) | — | — |
 | 42 | Vignettes and a pkgdown site | docs | none | L | predev |
 | 50 | Version scheme for the toxval and bayesnec dependencies | decision | the toxval and bayesnec releases, for steps 4 to 7 | S | predev |
-| 60 | Joint effect limits for `additive_hp()` under concentration addition | feature | done (PR pending) | — | — |
+| 60 | Joint effect limits for `additive_hp()` under concentration addition | feature | done (PR #61) | — | — |
 | 17 | Component contribution function | feature | done (PR #33) | — | — |
 | 18 | drc support; every concentration-response class through toxval | feature | done (PR #35) | — | — |
 | 19 | Extend curve to axes | feature | done (PR #31) | — | — |
