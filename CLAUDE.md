@@ -97,8 +97,17 @@ different draw counts.
 With `ci = TRUE`, `additive_hp()` adds joint effect limits, `additive_predict()`
 adds concentration limits, and `additive_hc()` adds concentration limits with one
 free stressor. Estimated concentrations for fixed proportions also receive limits.
-The suffixes are `_lcl` and `_ucl`. Contributions have no intervals, and
-`additive_hp()` refuses `ci = TRUE` under `"ca"` (#60).
+The suffixes are `_lcl` and `_ucl`. Contributions have no intervals. Under
+`"ca"`, `additive_hp()` solves the crossing of one toxic unit within each draw on
+one grid of 200 proportions spanning `ca_proportion_range`, built by
+`ca_draw_grid()` and read by `ca_cross()`, which the point estimate also uses.
+A draw that crosses outside the grid is held at the bound it fell outside, and a
+stressor fixed by proportion contributes its own drawn concentration, so the
+limits separate from the estimate even where every stressor is fixed by
+proportion (#60). Do not narrow that grid to the scenarios: 200 points over the
+whole range sit within 1.3e-05 of `uniroot()` in relative terms, and `hc_draws()`
+costs 8.3 s at 50 proportions against 16.9 s at 200 for one `ssddata` SSD, so
+narrowing buys precision nothing needs.
 
 `additive_hc()` is the most intricate function in the package. `fixed_prop` / `fixed_conc`
 pin one or more stressors while the rest are solved for; `n_prop` (the number of

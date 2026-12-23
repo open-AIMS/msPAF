@@ -12,6 +12,15 @@
   concentration scale on which zero means absence. No existing call changes its
   result (#48).
 
+* `additive_hp(model = "ca", ci = TRUE)` now returns limits on the joint
+  proportion affected, where it previously stopped. The crossing of one toxic
+  unit is solved within each draw by interpolating on a shared grid of 200
+  proportions, which departed from the `uniroot()` estimate by 1.3e-05 in
+  relative terms on two `ssddata` distributions. A stressor fixed by proportion
+  contributes its own drawn concentration, so unlike Independent Action the
+  limits separate from the estimate even where every stressor is fixed by
+  proportion (#60).
+
 * A `bnec_hurdle()` fit is now accepted as one stressor, read as its combined
   endpoint: the expected response per unit exposed, measured against the
   control as bayesnec calculates it. msPAF offers no argument selecting a part,
