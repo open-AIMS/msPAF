@@ -314,12 +314,19 @@ against toxval 1.0.0 until `predev` is merged into it. These points remain open:
 
 ### 2. Smaller open items
 
-* `vignettes/` contains `getting-started.qmd`, `species-sensitivity-distributions.qmd`
-  and `mixture-models.qmd`, with their citations in `vignettes/mspaf.bib`. The first is an
-  orientation page with no worked example: installation, the mixture models, the classes
-  accepted and the additive functions. The other two fit SSDs only and build on a check
-  machine. Those that remain are the co-dependence curves (#14), and the two that fit
-  `bnecfit` models from `bayesnec` data, which need the precompilation that bayesnec uses.
+* `vignettes/` contains `getting-started.qmd`, `mixture-models.qmd` and
+  `species-sensitivity-distributions.qmd`, in that order on the site, with their citations
+  in `vignettes/mspaf.bib`. **The set is divided by class of fitted object, not by mixture
+  model.** Getting started is an orientation page with no worked example: installation,
+  the mixture models, the classes accepted and the additive functions. Mixture models is
+  the concepts page and fits nothing: what each model assumes, how a mixture is assigned
+  to one of them, and why neither gives the larger joint proportion in general. Species
+  sensitivity distributions is the one worked page for `fitdists` objects, under both
+  models, with boron and cadmium for different modes of action and the photosystem II
+  herbicides for a shared one. A worked page for the concentration-response classes joins
+  it when bayesnec 3.0.0 and toxval 2.1.0 are released; do not re-divide the set by model.
+  Those that remain are the co-dependence curves (#14), and the two that fit `bnecfit`
+  models from `bayesnec` data, which need the precompilation that bayesnec uses.
   `VignetteBuilder: quarto` is in DESCRIPTION and the check is still clean.
 * `_pkgdown.yml` groups the reference as the two layers of section 2, and
   `.github/workflows/pkgdown.yaml` builds the site. GitHub Pages must be enabled on the

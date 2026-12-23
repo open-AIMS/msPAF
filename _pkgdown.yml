@@ -38,5 +38,5 @@ articles:
   navbar: ~
   contents:
   - getting-started
-  - species-sensitivity-distributions
   - mixture-models
+  - species-sensitivity-distributions

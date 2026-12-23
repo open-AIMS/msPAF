@@ -33,11 +33,10 @@ expected to be affected at a given concentration).
 
 Here we cover installing the package, the mixture models it uses to combine
 stressors, the classes of fitted object it accepts, and the functions that return
-each additive quantity. Worked examples are in the
-[Species sensitivity distributions][ssd] vignette, which estimates the joint
-effect of two contaminants under Independent Action, and in the
-[Mixture models][mix] vignette, which compares both models on a set of
-herbicides.
+each additive quantity. The [Mixture models][mix] vignette then gives what each
+model assumes and how a mixture is assigned to one of them, and the
+[Species sensitivity distributions][ssd] vignette works through the additive
+functions under both models on distributions fitted with `ssdtools`.
 
 # Installation
 
@@ -77,8 +76,8 @@ Which model applies is a judgement about the stressors and not about the fitted
 objects, and `msPAF` does not test either condition, so a call made under the
 wrong model returns a joint effect with no warning. The [Mixture models][mix]
 vignette gives what each model assumes, how a mixture spanning several modes of
-action can be assigned to them, and how far their answers differ on three
-herbicide distributions fitted to guideline data.
+action is assigned to them, and why neither model gives the larger joint
+proportion affected in general.
 
 # The classes of fitted object accepted
 
@@ -145,10 +144,12 @@ Contributions, however, are returned without limits.
 
 # Further information
 
-The [Species sensitivity distributions][ssd] vignette works through
-`additive_hp()` and `additive_hc()` on a pair of contaminants, and the
-[Mixture models][mix] vignette describes what each mixture model assumes and
-compares their estimates. The help page of each function
+The [Mixture models][mix] vignette describes what each model assumes and how a
+mixture is assigned to one of them, and the
+[Species sensitivity distributions][ssd] vignette works through `additive_hp()`
+and `additive_hc()` under both models, on a pair of contaminants acting by
+different modes of action and on three herbicides sharing one. The help page of
+each function
 (e.g. `?additive_hp`) gives its arguments, and the argument descriptions shared
 across the functions are collected on `?params`.
 

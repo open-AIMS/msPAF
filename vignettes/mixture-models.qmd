@@ -8,25 +8,12 @@ format:
   html:
     toc: true
     embed-resources: true
-fig-width: 8
-fig-height: 5
-fig-dpi: 150
 bibliography: mspaf.bib
 knitr:
   opts_chunk:
     collapse: true
     comment: "#>"
-    warning: false
-    message: false
-    fig-align: center
-    out-width: "100%"
-    dev: "png"
 ---
-
-```{r setup}
-#| include: false
-set.seed(333)
-```
 
 [start]: getting-started.html
 [ssd]: species-sensitivity-distributions.html
@@ -40,17 +27,20 @@ multiplies the unaffected fractions of the stressors. Concentration addition
 (`model = "ca"`) sums their toxic units. Which of them applies is a property of
 the stressors and not of the fitted objects, and `msPAF` tests none of the
 conditions given below, so a call made under the wrong model returns a joint
-effect with no warning. Here we give what each model assumes, how a mixture can
-be assigned to one of them, and how far their answers differ on three herbicide
-distributions fitted to guideline data. For the additive functions themselves,
-see the [Getting started][start] vignette, and for a worked example under
-Independent Action the [Species sensitivity distributions][ssd] vignette.
+effect with no warning.
+
+Here we give what each model assumes, how a mixture is assigned to one of them,
+and why the direction of the difference between them cannot be anticipated. The
+conditions apply to any fitted object `msPAF` accepts, so this vignette uses
+none, and the [Species sensitivity distributions][ssd] vignette estimates under
+both models from fitted distributions. For the additive functions themselves,
+see the [Getting started][start] vignette.
 
 # Independent Action
 
 Independent Action estimates the joint proportion affected from the proportion
-affected by each stressor on its own, as `1 - prod(1 - p_i)`, the complement of
-the product of the unaffected fractions. A stressor appears in that product only
+affected by each stressor on its own, as `1 - prod(1 - p_i)` (the complement of
+the product of the unaffected fractions). A stressor appears in that product only
 as the proportion it affects, so the stressors need not be measured on comparable
 concentration scales, or in units of one kind (e.g. a contaminant in µg/L
 combined with a temperature in degrees).
@@ -114,230 +104,55 @@ guideline values, uses Independent Action for that reason. Nothing in a fitted
 object records the units of its predictor, so `msPAF` cannot check this, and the
 requirement is on the caller.
 
-# Photosystem II herbicide distributions
-
-Diuron, ametryn and simazine inhibit photosystem II, the molecular target they
-share, so concentration addition is the model that applies to a mixture of them.
-Each was fitted with the default `ssdtools` distributions from the Australian and
-New Zealand guideline data supplied by the `ssddata` package (16 species for
-diuron, 8 for ametryn and 20 for simazine). All three datasets record
-concentrations in µg/L, which concentration addition requires, because a toxic
-unit compares concentrations across stressors.
-
-```{r herbicides}
-library(ssdtools)
-library(msPAF)
-
-herbicides <- list(
-  diuron = ssd_fit_dists(ssddata::anzg_diuron_fresh),
-  ametryn = ssd_fit_dists(ssddata::anzg_ametryn_fresh),
-  simazine = ssd_fit_dists(ssddata::anzg_simazine_fresh)
-)
-```
-
-```{r}
-#| label: fig-cdf
-#| fig-cap: "Model-averaged distributions fitted to the diuron, ametryn and simazine data, estimated at 99 proportions by `predict_fun()`."
-library(ggplot2)
-
-theme_set(theme_bw())
-
-cdfs <- do.call(rbind, lapply(names(herbicides), function(nm) {
-  data.frame(
-    herbicide = nm,
-    predict_fun(herbicides[[nm]], proportion = 1:99 / 100)[, c("proportion", "est")]
-  )
-}))
-
-ggplot(cdfs, aes(x = est, y = proportion, colour = herbicide)) +
-  geom_line() +
-  scale_x_log10() +
-  labs(x = "Concentration (µg/L)", y = "Proportion of species affected")
-```
-
-`predict_fun()` is one of the three generics of the `msPAF` dispatch layer, and
-for a `fitdists` object it calls the `predict()` method of `ssdtools`. Ametryn
-and diuron are close together across the range, and simazine is displaced to the
-right by about an order of magnitude at the lower proportions, although all three
-approach a proportion of one at similar concentrations because the simazine curve
-is the steepest of the three (@fig-cdf).
-
-The hazard concentrations that the toxic units are measured against are points of
-these curves, estimated here at the proportions a guideline value is typically
-derived at (1, 5, 10 and 20 per cent).
-
-```{r hazard-concentrations}
-proportions <- c(0.01, 0.05, 0.1, 0.2)
-
-hazard <- sapply(herbicides, function(f) ssd_hc(f, proportion = proportions)$est)
-data.frame(proportion = proportions, signif(hazard, 3))
-```
-
-Ametryn is the most potent of the three herbicides at each of these proportions
-and simazine the least: the 5 per cent hazard concentration of simazine is about
-145 times that of ametryn. Diuron and ametryn are the closer pair, within a
-factor of six of each other.
-
 # The mode of action condition
 
 Assigning a mixture to one of the models starts from the mode of action of each
-stressor. de Zwart and Posthuma [-@dezwart2005] propose a two-step mixed model
-for a mixture spanning several of them: the stressors are first assigned to
-toxic mode of action groups (stressors acting on one molecular target, e.g. the
-three herbicides above), concentration addition is applied within each group, and
-Independent Action then combines the groups. Warne et al. [-@warne2020]
-apply that scheme to pesticides in deriving the Pesticide Risk Baseline for Great
-Barrier Reef catchments, grouping the pesticides monitored there by mode of
-action before combining the groups.
+stressor. Where the stressors share one, `model = "ca"` applies and a single
+call is enough; where each has a different mode of action, `model = "ia"`
+applies and is the default.
 
-Each `msPAF` call uses a single model, however, so a mixture spanning more than
-one group is run as two steps. Boron added to the three herbicides makes a
-mixture of that kind (boron does not inhibit photosystem II). The concentrations
-used below are in µg/L and are approximately the 5 per cent hazard concentration
-of each contaminant.
-
-```{r groups}
-boron <- list(boron = ssd_fit_dists(ssddata::anzg_boron_fresh))
-
-within_group <- c(
-  additive_hp(herbicides,
-    fixed_conc = list(diuron = 0.35, ametryn = 0.062, simazine = 9),
-    model = "ca"
-  )$additive_proportions,
-  additive_hp(boron, fixed_conc = list(boron = 890), model = "ca")$additive_proportions
-)
-within_group
-
-1 - prod(1 - within_group)
-```
-
-The first step estimates a joint proportion affected within each group under
-concentration addition, and the second combines those group proportions by
-Independent Action, which for proportions already estimated is the single
-expression `1 - prod(1 - within_group)`. A group of one stressor gives an
-identical proportion under either model, so the boron call above could equally
-be left at the default.
-
-Where the stressors of a mixture share a mode of action, `model = "ca"` applies
-and a single call is enough; where each has a different mode of action,
-`model = "ia"` applies and is the default. Diuron and ametryn share a mode of
-action, and the sections below estimate their joint effect under both models.
-
-# The joint proportion affected under each model
-
-`additive_hp()` was called on diuron and ametryn under both models, with each
-herbicide fixed at its own 5, 20 and 50 per cent hazard concentrations and the
-values crossed, giving nine combinations.
-
-```{r hp-both}
-pair <- herbicides[c("diuron", "ametryn")]
-scenarios <- lapply(pair, function(f) ssd_hc(f, proportion = c(0.05, 0.2, 0.5))$est)
-
-ia <- additive_hp(pair, fixed_conc = scenarios)
-ca <- additive_hp(pair, fixed_conc = scenarios, model = "ca")
-
-comparison <- data.frame(
-  diuron = signif(ia$diuron, 3),
-  ametryn = signif(ia$ametryn, 3),
-  ia = ia$additive_proportions,
-  ca = ca$additive_proportions
-)
-comparison$difference <- comparison$ia - comparison$ca
-comparison
-```
-
-Concentration addition estimates the smaller joint proportion affected at all
-nine combinations. The difference between the models is about 0.01 where both
-herbicides are at their 5 per cent hazard concentrations and 0.145 where both are
-at their 50 per cent hazard concentrations, so the choice of model may be of
-little consequence at the low proportions a guideline value is derived at, and of
-considerable consequence at the higher proportions an impact assessment may
-need.
-
-# The co-dependence curve under each model
-
-`additive_hc()` returns the combinations of concentrations at which a target
-proportion is met, which for two stressors is a curve. The curve was estimated
-for diuron and ametryn at a target of 0.05 under each model.
-
-```{r}
-#| label: fig-curves
-#| fig-cap: "Combinations of diuron and ametryn affecting 0.05 of species, under Independent Action and under concentration addition. The curves meet at both ends, where one herbicide is absent."
-curve_ia <- additive_hc(pair, proportion = 0.05)
-curve_ca <- additive_hc(pair, proportion = 0.05, n_prop = 11, model = "ca")
-
-curves <- rbind(
-  data.frame(model = "Independent Action", curve_ia[, c("diuron", "ametryn")]),
-  data.frame(model = "Concentration addition", curve_ca[, c("diuron", "ametryn")])
-)
-
-ggplot(curves, aes(x = diuron, y = ametryn, colour = model)) +
-  geom_path() +
-  labs(x = "Diuron (µg/L)", y = "Ametryn (µg/L)")
-```
-
-Under concentration addition the target is met where the toxic units sum to one,
-which is linear in the concentrations, so for two stressors the curve is the
-straight line between the points at which each herbicide meets the target by
-itself (@fig-curves). There is no search, and `n_prop` sets how many points are
-returned along the line (11 in the call above) instead of the precision of the
-estimate. Under Independent Action the curve bows towards the origin, and a grid
-of `n_prop` proportions is searched for each stressor that has not been fixed.
-
-```{r hc-compare}
-data.frame(
-  diuron = signif(curve_ca$diuron, 3),
-  ia = signif(approx(curve_ia$diuron, curve_ia$ametryn,
-    xout = curve_ca$diuron, ties = "ordered"
-  )$y, 3),
-  ca = signif(curve_ca$ametryn, 3)
-)
-```
-
-Interpolating the Independent Action curve at the diuron concentrations returned
-under concentration addition compares both models at identical diuron
-concentrations. Concentration addition allows more ametryn at each interior
-point, by a factor that rises from about 1.1 next to the ametryn axis to about
-2.8 at 0.282 µg/L of diuron, and more steeply over the last two points, where the
-Independent Action curve approaches zero. The curves meet at both ends, where one
-herbicide is absent and the models coincide.
+A mixture whose stressors fall into more than one mode of action group fails the
+condition of each model taken as a whole, and de Zwart and Posthuma
+[-@dezwart2005] propose a two-step mixed model for it: the stressors are first assigned to toxic mode of action groups
+(stressors acting on one molecular target, e.g. the photosystem II herbicides),
+concentration addition is applied within each group, and Independent Action then
+combines the groups. Warne et al. [-@warne2020] apply that scheme to pesticides
+in deriving the Pesticide Risk Baseline for Great Barrier Reef catchments,
+grouping the pesticides monitored there by mode of action before combining the
+groups. Each `msPAF` call uses a single model, however, so a mixture of this
+kind is run as two calls; the [Species sensitivity distributions][ssd] vignette works one
+through.
 
 # The direction of the difference
 
-Concentration addition estimated the smaller joint proportion affected
-throughout the comparison above. That ordering should not be generalised,
-because the direction depends on the spread of the fitted distributions and not
-on the models. Take two identical lognormal distributions with log-scale
-standard deviation `sigma`, and put each stressor at its own 50 per cent hazard
-concentration. Independent Action gives `1 - 0.5 * 0.5 = 0.75` whatever `sigma`
-is, while concentration addition requires the toxic units to sum to one with both
-concentrations at the median, which rearranges to a joint proportion affected of
-`pnorm(log(2) / sigma)`. The expressions cross where `sigma` is
-`log(2) / qnorm(0.75)`, and concentration addition estimates the larger joint
-proportion below that value and the smaller one above it.
+Neither model gives the larger joint proportion affected in general, and the
+direction depends on the spread of the fitted distributions. Take two identical
+lognormal distributions with log-scale standard deviation `sigma`, and put each
+stressor at its own 50 per cent hazard concentration. Independent Action gives
+`1 - 0.5 * 0.5 = 0.75` whatever `sigma` is, while concentration addition requires
+the toxic units to sum to one with both concentrations at the median, which
+rearranges to a joint proportion affected of `pnorm(log(2) / sigma)`. The
+expressions cross where `sigma` is `log(2) / qnorm(0.75)`.
 
-```{r spread}
+```{r crossing}
 log(2) / qnorm(0.75)
-
-sapply(herbicides, function(f) {
-  hc <- ssd_hc(f, proportion = c(0.05, 0.5))$est
-  log(hc[2] / hc[1]) / qnorm(0.95)
-})
 ```
 
-A rough spread of each herbicide fit was taken as `log(HC50 / HC5) / qnorm(0.95)`
-(which would equal `sigma` for a lognormal distribution). All three values are
-above the crossing point (1.028), which accounts for the direction of the
-difference in the tables above. A pair of narrower distributions would reverse
-it, and in a mixture of three or more stressors the proportions themselves also
-affect the direction, so the ordering seen on these fits is not a general
-property of either model.
+Concentration addition estimates the larger joint proportion below that value and
+the smaller one above it. A rough spread of a fitted distribution, which would
+equal `sigma` for a lognormal distribution, is `log(HC50 / HC5) / qnorm(0.95)`,
+and comparing it with 1.028 indicates which way the difference runs for the fits
+in hand; the [Species sensitivity distributions][ssd] vignette does this for
+three herbicide distributions. In a mixture of three or more stressors the
+proportions themselves also affect the direction, so the comparison is a guide
+and not a rule.
 
 # Further information
 
 `additive_contribution()` divides the joint proportion affected among the
 stressors under either model. Its `method` argument chooses how the division is
-made under Independent Action, and is refused under concentration addition,
+made under Independent Action (`"proportional"`, the default, or `"log"`), and
+is refused under concentration addition,
 where the share of a stressor is its toxic unit.
 
 One limitation of the current release concerns interval limits.
