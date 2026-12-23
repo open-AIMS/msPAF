@@ -363,10 +363,10 @@ Every known defect on `dev` is fixed. On `predev`, #27, #19, #11, #17, #18, #9, 
    Getting started, Mixture models, Species sensitivity distributions and
    Concentration-response curves, the last written against `drc`. A `bnecfit` worked
    example may be added once bayesnec 3.0.0 is released, although the `drc` page already
-   covers the dispatch path those fits take. What remains is publication: Pages was
-   pointed at an empty `gh-pages` branch on 2026-12-23, and the deploy step runs only on
-   a push to `main` or `dev`, so the site stays empty until `predev` is merged into
-   `dev`.
+   covers the dispatch path those fits take. The site was published on 2026-12-23, when
+   `predev` was merged into `dev` (PR #66), and is live at
+   https://open-aims.github.io/msPAF/dev/. The root follows at a release from `main`,
+   which is when `URL:` in DESCRIPTION is pointed at the site.
 
 The README was rewritten under #63 and merged as PR #64 on 2026-12-23. It had described
 a package that has not existed since PR #35 added `drc`, `glm` and `brmsfit` support, and
@@ -400,7 +400,7 @@ toxval#40 (exact inversion in place of the evaluation grid) would remove the one
 | 40 | Read grouped and joint fit levels as stressors | feature | done (PR #44) | — | — |
 | 41 | Accept a `bnec_hurdle()` fit as one stressor | feature | done (PR #53) | — | — |
 | 48 | Concentration Addition as a second mixture model | feature | done (PR #58) | — | — |
-| 42 | Vignettes and a pkgdown site | docs | four written (PR #62, #65); publication needs predev merged into dev | S | dev |
+| 42 | Vignettes and a pkgdown site | docs | done (PR #62, #65, #66); the /dev/ site is live | — | — |
 | 50 | Version scheme for the toxval and bayesnec dependencies | decision | the toxval and bayesnec releases, for steps 4 to 7 | S | predev |
 | 60 | Joint effect limits for `additive_hp()` under concentration addition | feature | done (PR #61) | — | — |
 | 63 | The README describes a package that no longer exists | docs | done (PR #64) | — | — |
