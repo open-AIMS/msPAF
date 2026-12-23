@@ -100,11 +100,6 @@ ca_joint_proportion <- function(conc, x, ..., grid = NULL){
 
 #' Interpolate the crossing of the toxic-unit sum on one grid of proportions
 #'
-#' The crossing is interpolated between the normal quantiles of the two
-#' bracketing proportions against the log of the toxic-unit sum. That relation
-#' is exactly linear for lognormal distributions sharing a log-scale standard
-#' deviation.
-#'
 #' @param conc A matrix of finite concentrations, one column per stressor.
 #' @param x The named list of fits.
 #' @param grid Increasing proportions spanning the roots.
@@ -114,19 +109,41 @@ ca_joint_proportion <- function(conc, x, ..., grid = NULL){
 ca_interpolate <- function(conc, x, grid, ...){
   hc <- ca_hazard(x, grid, ...)
   # One column per grid proportion, decreasing along the row.
-  sums <- conc %*% t(1 / hc)
+  crossed <- ca_cross(conc %*% t(1 / hc), grid)
+  ca_warn_outside(crossed$below, crossed$above)
+  crossed$proportion
+}
+
+#' Find where each row's toxic-unit sum crosses one
+#'
+#' The crossing is interpolated between the normal quantiles of the two
+#' bracketing proportions against the log of the toxic-unit sum. That relation
+#' is exactly linear for lognormal distributions sharing a log-scale standard
+#' deviation. The point estimate and the draws share this function, so that both
+#' read the grid the same way.
+#'
+#' @param sums The toxic-unit sums, one row per case and one column per grid
+#'   proportion, decreasing along each row.
+#' @param grid The increasing grid proportions the sums were formed at.
+#' @return A list: `proportion`, the joint proportion affected of each row, and
+#'   `below` and `above`, how many rows crossed outside the grid.
+#' @noRd
+ca_cross <- function(sums, grid){
   z <- qnorm(grid)
   n <- length(grid)
   counts <- rowSums(sums >= 1)
-  zero <- rowSums(sums) == 0
-  below <- !zero & counts == 0L
-  above <- counts == n
+  # A row holding a missing sum says nothing about where it crosses, and
+  # rowSums() has already turned it into NA.
+  bad <- is.na(counts)
+  zero <- !bad & rowSums(sums) == 0
+  below <- !bad & !zero & counts == 0L
+  above <- !bad & counts == n
   out <- rep(NA_real_, nrow(sums))
   out[zero] <- 0
   out[below] <- grid[1L]
   out[above] <- grid[n]
 
-  inside <- which(!zero & !below & !above)
+  inside <- which(!bad & !zero & !below & !above)
   if (length(inside)) {
     left <- counts[inside]
     logs <- log(sums[cbind(inside, left)])
@@ -137,8 +154,7 @@ ca_interpolate <- function(conc, x, grid, ...){
     linear <- z[left] + (z[left + 1L] - z[left]) * weight
     out[inside] <- pnorm(ca_refine(sums, z, inside, left, linear))
   }
-  ca_warn_outside(sum(below), sum(above))
-  out
+  list(proportion = out, below = sum(below), above = sum(above))
 }
 
 #' Refine the interpolated crossing with the grid point beyond the bracket
@@ -196,6 +212,126 @@ ca_warn_outside <- function(below, above){
             " scenario(s). That proportion is returned for them.", call. = FALSE)
   }
   invisible(NULL)
+}
+
+#' Warn that some draws crossed outside the proportions searched
+#'
+#' Reported once for the whole call rather than once per scenario, because the
+#' same grid serves every scenario.
+#'
+#' @param below,above How many draws crossed below the smallest proportion
+#'   searched and above the largest.
+#' @param total How many draws were examined across all scenarios.
+#' @return `NULL`, invisibly.
+#' @noRd
+ca_warn_draws_outside <- function(below, above, total){
+  outside <- below + above
+  if (outside > 0 && total > 0) {
+    warning(signif(100 * outside / total, 3),
+            "% of draws crossed one toxic unit outside the proportions searched (",
+            signif(ca_proportion_range[1L], 3), " to ",
+            signif(ca_proportion_range[2L], 3),
+            "). Each is held at the bound it fell outside.", call. = FALSE)
+  }
+  invisible(NULL)
+}
+
+#' Proportions on which the draws are solved
+#'
+#' Spans the whole range searched, so that a draw is unbracketed only where its
+#' own crossing lies outside the proportions the point estimate searches. The
+#' measured departure from [stats::uniroot()] over this span is 1.3e-05 in
+#' relative terms on two `ssddata` distributions.
+#'
+#' @return Increasing proportions, evenly spaced on the normal quantile scale.
+#' @noRd
+ca_draw_grid <- function(){
+  pnorm(seq(qnorm(ca_proportion_range[1L]), qnorm(ca_proportion_range[2L]),
+            length.out = ca_grid_points))
+}
+
+#' Joint proportion affected in each draw
+#'
+#' @param conc A named list, one entry per stressor, each either a single
+#'   concentration or one concentration per draw.
+#' @param hazard A named list of draws-by-grid hazard concentration matrices,
+#'   already paired across stressors.
+#' @param grid The grid proportions the matrices were drawn at.
+#' @return The list `ca_cross()` returns, over the draws.
+#' @noRd
+ca_joint_draws <- function(conc, hazard, grid){
+  sums <- 0
+  for (k in names(hazard)) {
+    # Both a single concentration and a draw-wise one recycle down the columns
+    # of the draws-by-grid matrix, which is why neither needs reshaping.
+    sums <- sums + conc[[k]] / hazard[[k]]
+  }
+  ca_cross(sums, grid)
+}
+
+#' Joint and concentration limits for `additive_hp()` under concentration addition
+#'
+#' Draws every stressor's hazard concentrations once on a shared grid and
+#' interpolates each draw's crossing, because solving every draw exactly would
+#' need one hazard concentration per draw per iteration. A stressor fixed by
+#' proportion contributes its own drawn concentration at that proportion, so its
+#' uncertainty reaches the joint limits; under Independent Action a fixed
+#' proportion is instead an exact input.
+#'
+#' @param x The named list of fits.
+#' @param indices One row per scenario, giving each stressor's fixed value.
+#' @param fixed_conc,fixed_prop The fixed values, as supplied.
+#' @param level,nboot The interval arguments.
+#' @param ... Passed to `hc_draws()`.
+#' @return A named list of two-column matrices, one row per scenario.
+#' @importFrom stats setNames
+#' @noRd
+ca_hp_intervals <- function(x, indices, fixed_conc, fixed_prop, level, nboot, ...){
+  # additive_hp() passes these as supplied, and an unused one is still the NA
+  # default rather than an empty list.
+  named <- function(v) if (is.list(v)) v else list()
+  fixed_conc <- named(fixed_conc)
+  fixed_prop <- named(fixed_prop)
+  grid <- ca_draw_grid()
+  # A stressor fixed by proportion needs its own proportion drawn alongside the
+  # grid, so that its concentration and the grid come from one draw.
+  needed <- lapply(setNames(nm = names(x)), function(k){
+    sort(unique(c(grid, fixed_prop[[k]])))
+  })
+  draws <- lapply(setNames(nm = names(x)), function(k){
+    hc_draws(x[[k]], needed[[k]], nboot, ..., level = level)
+  })
+  paired <- pair_draws(draws, nboot, stressor_groups(x))
+  hazard <- lapply(setNames(nm = names(x)), function(k){
+    paired[[k]][, match(grid, needed[[k]]), drop = FALSE]
+  })
+
+  n <- nrow(indices)
+  bounds <- matrix(NA_real_, n, 2L)
+  missing <- numeric(n)
+  outside <- c(below = 0, above = 0)
+  for (i in seq_len(n)) {
+    conc <- lapply(setNames(nm = names(x)), function(k){
+      if (k %in% names(fixed_conc)) {
+        return(fixed_conc[[k]][indices[[k]][i]])
+      }
+      paired[[k]][, match(fixed_prop[[k]][indices[[k]][i]], needed[[k]])]
+    })
+    crossed <- ca_joint_draws(conc, hazard, grid)
+    bounds[i, ] <- interval_limits(crossed$proportion, level)
+    missing[i] <- mean(is.na(crossed$proportion))
+    outside <- outside + c(crossed$below, crossed$above)
+  }
+  warn_missing(max(missing))
+  ca_warn_draws_outside(outside[["below"]], outside[["above"]],
+                        n * nrow(paired[[1L]]))
+
+  limits <- lapply(setNames(nm = names(fixed_prop)), function(k){
+    concentration_limits(x[[k]], fixed_prop[[k]], level, nboot,
+                         ...)[indices[[k]], , drop = FALSE]
+  })
+  limits$additive_proportions <- bounds
+  limits
 }
 
 #' Proportions on which `additive_predict()` interpolates the toxic-unit sum

@@ -160,19 +160,30 @@ Arguments in \code{...} go to \code{\link[=hp_fun]{hp_fun()}} for \code{fixed_co
 for \code{fixed_prop}, so options such as \code{type}, \code{x_range} and \code{x_control} give
 both directions the same control and span.
 
-\code{ci = TRUE} is available under \code{model = "ia"} only, and is refused under
-\code{model = "ca"}: the joint proportion affected would have to be solved for in
-each draw. Use \code{\link[=additive_hc]{additive_hc()}} with \code{ci = TRUE} for limits on a free
-stressor's concentration at a target proportion under either model.
-
 With \code{ci = TRUE}, the joint limits (\code{additive_proportions_lcl} and
-\code{additive_proportions_ucl}) are quantiles of Independent Action applied
-to draws paired randomly between fits and matched within a joint fit.
-Each pairing is reused across scenarios.
-Supplied proportions stay fixed and their estimated concentrations receive
-\verb{_lcl} and \verb{_ucl} limits. A limit can be \code{Inf} even when the estimate is
-finite, and an SSD limit at a proportion of 1 can be \code{Inf}. Supplied
-concentrations have no concentration interval. If all proportions are
-supplied, both joint limits equal the estimate. Generating draws adds a
-second prediction for each fit.
+\code{additive_proportions_ucl}) are quantiles of the mixture model applied within
+each draw, to draws paired randomly between fits and matched within a joint
+fit. Each pairing is reused across scenarios. Supplied proportions stay fixed
+and their estimated concentrations receive \verb{_lcl} and \verb{_ucl} limits. A limit
+can be \code{Inf} even when the estimate is finite, and an SSD limit at a
+proportion of 1 can be \code{Inf}. Supplied concentrations have no concentration
+interval. Generating draws adds a second prediction for each fit.
+
+Under \code{model = "ia"}, both joint limits equal the estimate where every
+stressor is fixed by proportion, because each fixed proportion is then an
+exact input.
+
+Under \code{model = "ca"} the joint proportion affected is solved in every draw.
+Each stressor's hazard concentrations are drawn once on a shared grid of 200
+proportions, evenly spaced on the normal quantile scale across the
+proportions searched, and each draw's crossing of one toxic unit is
+interpolated on that grid, because solving every draw exactly would need a
+hazard concentration per draw per iteration. On two \code{ssddata} distributions
+the grid departed from the \code{\link[stats:uniroot]{stats::uniroot()}} estimate by 1.3e-05 in relative
+terms. A draw whose crossing falls outside the proportions searched is held
+at the bound it fell outside, as the point estimate is, and one warning gives
+the share of draws this affected. A stressor fixed by proportion contributes
+its own drawn concentration at that proportion, which varies between draws,
+so the joint limits are wider than a fixed concentration would make them even
+where every stressor is fixed by proportion.
 }

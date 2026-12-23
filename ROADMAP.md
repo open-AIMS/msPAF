@@ -9,7 +9,8 @@ and #7 were fixed on `dev` and #27 on `predev`, and on 2026-12-14 when #17 was d
 the concentration-response layer was planned onto toxval (#18, toxval#153), and when
 toxval#153 was merged into toxval `predev` (`9f7ec3a`) and #18 was done (PR #35), and on 2026-12-15 when #9 was done (PR #36), #15 was done (PR #37) and the contribution column was renamed (PR #38). It was updated
 again on 2026-12-18, when #16 was done (PR #43) and #40 was done (PR #44), and #45 was
-filed, and on 2026-12-21, when #41 was done (PR #53) and #14 was done (PR #52).
+filed, and on 2026-12-21, when #41 was done (PR #53) and #14 was done (PR #52), and on
+2026-12-23, when #60 completed #48.
 If the issue list has moved on substantially, trust the issues over this document.
 
 ---
@@ -225,6 +226,16 @@ at `resolution` (now `n_prop`) 20, 50 and 100, where 0, 74 and 180 were.
   such a stressor fixed by proportion aborted until the review of PR #53, because
   `concentration_limits()` forwarded the `which` that `toxval_draw_args()` had added; it no
   longer does.
+- **#60 (joint limits under concentration addition)** — done on `predev` 2026-12-23.
+  `additive_hp(model = "ca", ci = TRUE)` solves the crossing of one toxic unit within each
+  draw by interpolating on one grid of 200 proportions spanning the whole range searched,
+  the same grid the point estimate reads through `ca_cross()`. The grid was not narrowed to
+  the scenarios: over the whole range it sits within 1.3e-05 of `uniroot()` in relative
+  terms, and `hc_draws()` costs 8.3 s at 50 proportions against 16.9 s at 200 for one
+  `ssddata` SSD, so most of the cost is the bootstrap rather than the number of proportions.
+  A draw crossing outside the grid is held at the bound it fell outside, which on the
+  measured scenarios moved the upper limit by less than 1e-6 against dropping it as
+  missing. The measurements are in `notes/ca-joint-draws/`.
 - **#17 (contribution)** — done on `predev` 2026-12-14 (PR #33). `additive_contribution()`
   takes `method = "proportional"` (the spreadsheet method, default) or `"log"`; the
   decision is on #17. The default is the per cent relative contribution of Warne et al.
@@ -342,13 +353,11 @@ Every known defect on `dev` is fixed. On `predev`, #27, #19, #11, #17, #18, #9, 
    Done (PR #52), with the interval question ruled on the issue. #41, hurdle fits, is also
    done (PR #53).
 5. #48, Concentration Addition as a second mixture model. Equal-effect toxic units were
-   ruled on 2026-12-21. Done (PR #58), except that `additive_hp(model = "ca", ci = TRUE)`
-   is refused: solving the joint proportion in every draw needs a grid of `hc_draws()`
-   wide enough to bracket every draw's root. That part is #60.
-6. #50, the dependency version scheme. Steps 1 to 3 are done; steps 4 to 7 wait on the
-   toxval and bayesnec releases.
-7. #60, joint effect limits for `additive_hp()` under concentration addition, which is
-   the one part of #48 not implemented. Nothing waits on it.
+   ruled on 2026-12-21. Done (PR #58), and completed by #60.
+6. #60, joint effect limits for `additive_hp()` under concentration addition, the one
+   part of #48 that PR #58 did not deliver. Done 2026-12-23.
+7. #50, the dependency version scheme. Steps 1 to 3 are done; steps 4 to 7 wait on the
+   toxval and bayesnec releases, which were still being finalised on 2026-12-23.
 8. #42, the vignettes and the pkgdown site. Getting started and the copper and zinc grouped
    fit can be written now, the mixture models and herbicide vignettes are unblocked by
    PR #58, and the co-dependence curves vignette by PR #52.
@@ -383,7 +392,7 @@ toxval#40 (exact inversion in place of the evaluation grid) would remove the one
 | 48 | Concentration Addition as a second mixture model | feature | done (PR #58) | — | — |
 | 42 | Vignettes and a pkgdown site | docs | none | L | predev |
 | 50 | Version scheme for the toxval and bayesnec dependencies | decision | the toxval and bayesnec releases, for steps 4 to 7 | S | predev |
-| 60 | Joint effect limits for `additive_hp()` under concentration addition | feature | none | M | predev |
+| 60 | Joint effect limits for `additive_hp()` under concentration addition | feature | done (PR pending) | — | — |
 | 17 | Component contribution function | feature | done (PR #33) | — | — |
 | 18 | drc support; every concentration-response class through toxval | feature | done (PR #35) | — | — |
 | 19 | Extend curve to axes | feature | done (PR #31) | — | — |

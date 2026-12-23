@@ -14,6 +14,7 @@ behaviour may change after them.
 | Intervals for the joint proportion affected (PR #43) | `uncertainty-intervals/` | 2026-12-18 | PR #43 branch `af5c5a8`; ssdtools 2.7.0; toxval 2.0.0 (`predev`, `9f7ec3a`); bayesnec 3.0.0 | FAQ on why two published intervals cannot be combined; vignette section on the interval of a free stressor |
 | The co-dependence surface returned for three or more free stressors (PR #52) | `free-stressor-output/` | 2026-12-21 | `predev` `bbbb00e`; ssdtools 2.7.0; ssddata 2.0.0.9000; R 4.5.1 | FAQ on why a third free stressor cannot be plotted as a curve; vignette section on what to fix before plotting |
 | Independent Action and concentration addition compared | `concentration-addition/` | 2026-12-21 | `feature/48-concentration-addition`; ssdtools 2.7.0; ssddata 2.0.0.9000; toxval 2.0.0.9000; R 4.5.1 | The mixture models vignette planned on #42; FAQ on which model applies and how far the two answers differ |
+| Solving the joint proportion affected in every draw (#60) | `ca-joint-draws/` | 2026-12-23 | `feature/60-ca-hp-intervals`; ssdtools 2.7.0; ssddata 2.0.0.9000; toxval 2.0.0.9000; R 4.5.1 | FAQ on why a concentration addition interval takes longer than an Independent Action one; vignette section on reading the joint interval |
 
 ## censored-ecx
 
