@@ -155,10 +155,14 @@ made under Independent Action (`"proportional"`, the default, or `"log"`), and
 is refused under concentration addition,
 where the share of a stressor is its toxic unit.
 
-One limitation of the current release concerns interval limits.
-`additive_hp(ci = TRUE)` is refused under `model = "ca"`, because solving the
-toxic-unit equation within each draw is not yet implemented; the conditional
-limits from `additive_hc(model = "ca", ci = TRUE)` on a single free stressor may
-be used in its place.
+`additive_hp(ci = TRUE)` obtains its limits differently under each model. Under
+Independent Action the drawn proportions are combined within each draw, so a
+scenario in which each stressor is fixed by proportion has no uncertainty to
+propagate and its limits meet the estimate. Under concentration addition the
+proportion at which the toxic units sum to one is solved within each draw, on a
+grid of 200 proportions, and a stressor fixed by a proportion contributes its own
+drawn concentration at that proportion, so the limits separate from the estimate
+even then. A draw whose crossing falls outside the grid is held at the bound it
+fell outside, which `msPAF` warns about.
 
 # References
