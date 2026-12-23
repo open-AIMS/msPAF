@@ -198,7 +198,10 @@ the contribution function or `drc` support; a feature pull request targets `pred
 `dev` into `predev` after each fix lands, so that features are built on corrected code, and
 merge `predev` into `dev` when a set of features is ready. Branch new work from the branch
 its pull request will target, after `git fetch origin dev` (or `predev`); this replaces the
-global instruction to fetch `main`.
+global instruction to fetch `main`. A change confined to `ROADMAP.md` or to this file
+records the state of the work rather than changing the package, so commit it straight to
+`dev` or `predev` and push, without a pull request. Everything else goes through one,
+`notes/` and `NEWS.md` included.
 
 **README exception to the global no-Rmd rule:** `README.md` is generated from
 `README.Rmd` (`output: github_document`) — the standard R package idiom. Edit the `.Rmd`
