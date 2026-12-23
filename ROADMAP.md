@@ -358,13 +358,15 @@ Every known defect on `dev` is fixed. On `predev`, #27, #19, #11, #17, #18, #9, 
    part of #48 that PR #58 did not deliver. Done 2026-12-23 (PR #61).
 7. #50, the dependency version scheme. Steps 1 to 3 are done; steps 4 to 7 wait on the
    toxval and bayesnec releases, which were still being finalised on 2026-12-23.
-8. #42, the vignettes and the pkgdown site. Partly done 2026-12-23 (PR #62): Getting
-   started, Mixture models and Species sensitivity distributions, written in Quarto and
-   divided by the class of fitted object and not by mixture model. The worked page for
-   the concentration-response classes remains, and can be written against `drc` and `glm`
-   fits now or against `bnecfit` once bayesnec 3.0.0 is released. The site builds on every
-   pull request; publication waits on GitHub Pages being pointed at a `gh-pages` branch,
-   which does not yet exist.
+8. #42, the vignettes and the pkgdown site. The four vignettes are written (PR #62 and
+   PR #65), in Quarto and divided by the class of fitted object and not by mixture model:
+   Getting started, Mixture models, Species sensitivity distributions and
+   Concentration-response curves, the last written against `drc`. A `bnecfit` worked
+   example may be added once bayesnec 3.0.0 is released, although the `drc` page already
+   covers the dispatch path those fits take. What remains is publication: Pages was
+   pointed at an empty `gh-pages` branch on 2026-12-23, and the deploy step runs only on
+   a push to `main` or `dev`, so the site stays empty until `predev` is merged into
+   `dev`.
 
 The README was rewritten under #63 and merged as PR #64 on 2026-12-23. It had described
 a package that has not existed since PR #35 added `drc`, `glm` and `brmsfit` support, and
@@ -398,7 +400,7 @@ toxval#40 (exact inversion in place of the evaluation grid) would remove the one
 | 40 | Read grouped and joint fit levels as stressors | feature | done (PR #44) | — | — |
 | 41 | Accept a `bnec_hurdle()` fit as one stressor | feature | done (PR #53) | — | — |
 | 48 | Concentration Addition as a second mixture model | feature | done (PR #58) | — | — |
-| 42 | Vignettes and a pkgdown site | docs | three written (PR #62); the concentration-response page remains | M | predev |
+| 42 | Vignettes and a pkgdown site | docs | four written (PR #62, #65); publication needs predev merged into dev | S | dev |
 | 50 | Version scheme for the toxval and bayesnec dependencies | decision | the toxval and bayesnec releases, for steps 4 to 7 | S | predev |
 | 60 | Joint effect limits for `additive_hp()` under concentration addition | feature | done (PR #61) | — | — |
 | 63 | The README describes a package that no longer exists | docs | done (PR #64) | — | — |
