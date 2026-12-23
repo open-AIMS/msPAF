@@ -230,7 +230,7 @@
 
 ## Documentation
 
-* Three vignettes are now included, written in Quarto and divided by the class
+* Four vignettes are now included, written in Quarto and divided by the class
   of fitted object rather than by mixture model. *Getting started* covers
   installing the package, the two mixture models, the classes of fitted object
   accepted and the additive functions, without a worked example. *Mixture
@@ -240,8 +240,12 @@
   distributions* estimates under both models from `ssddata` distributions, using
   boron and cadmium for stressors acting by different modes of action and the
   freshwater photosystem II herbicides for stressors sharing one.
-  `VignetteBuilder: quarto` is set in `DESCRIPTION`, so building the package
-  needs the Quarto command line as well as the `quarto` R package (#42).
+  *Concentration-response curves* estimates from two herbicide curves fitted to
+  one species with `drc`, and covers the two effect types, censoring where a
+  curve levels off above the effect asked for, and the arguments each fitted
+  class accepts. `VignetteBuilder: quarto` is set in `DESCRIPTION`, so building
+  the package needs the Quarto command line as well as the `quarto` R package
+  (#42).
 
 * A pkgdown site is configured in `_pkgdown.yml` and built by
   `.github/workflows/pkgdown.yaml`, the repository's first GitHub Action. The
