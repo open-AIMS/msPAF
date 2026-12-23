@@ -85,7 +85,7 @@ the list become the stressor column names in the output of each additive
 function, and the names used to fix a stressor by concentration, so the list
 must be named.
 
-```{r distributions, fig.asp = 0.5, out.width = "100%"}
+```{r distributions, fig.asp = 0.5, out.width = "100%", fig.cap = "The six distributions fitted to the boron and cadmium data by ssd_fit_dists(), with the toxicity values as points."}
 library(ggplot2)
 library(ggpubr)
 
@@ -95,11 +95,10 @@ plots <- lapply(fits, function(f) autoplot(f) + scale_colour_ssd())
 ggarrange(plotlist = plots, common.legend = TRUE, labels = names(plots))
 ```
 
-Each panel shows the six distributions `ssd_fit_dists()` fitted to one dataset,
-with its toxicity values as points. The six agree closely where the data are
-dense and separate in both tails, the lgumbel distribution most visibly, and it
-is their weighted average that `msPAF` estimates from. The axis of each panel is
-a percentage of species affected, while `msPAF` works on [0, 1] throughout.
+The six distributions agree closely where the data are dense and separate in
+both tails, the lgumbel distribution most visibly, and `msPAF` estimates from
+their weighted average. The axis of each panel is a percentage of species
+affected, while `msPAF` works on [0, 1] throughout.
 
 Boron is recorded in mg/L and cadmium in µg/L. Each stressor keeps the units of
 its own fit, and Independent Action combines proportions affected without
@@ -165,7 +164,7 @@ stressor that has not been fixed (100 by default) and interpolating the crossing
 of the target, so a larger `n_prop` may give a more precise curve and takes
 longer to compute.
 
-```{r hc-plot}
+```{r hc-plot, fig.cap = "Co-dependence curves for boron and cadmium at joint proportions affected of 0.05 and 0.1."}
 ggplot(hc_curves, aes(x = boron, y = cadmium, colour = proportion)) +
   geom_path() +
   labs(x = "Boron (mg/L)", y = "Cadmium (µg/L)")

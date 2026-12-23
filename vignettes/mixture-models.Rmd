@@ -131,7 +131,7 @@ herbicides <- list(
 )
 ```
 
-```{r cdf}
+```{r cdf, fig.cap = "Model-averaged distributions fitted to the diuron, ametryn and simazine data."}
 library(ggplot2)
 
 theme_set(theme_bw())
@@ -254,7 +254,7 @@ need.
 proportion is met, which for two stressors is a curve. The curve was estimated
 for diuron and ametryn at a target of 0.05 under each model.
 
-```{r hc-both}
+```{r hc-both, fig.cap = "Combinations of diuron and ametryn affecting 0.05 of species, under Independent Action and under concentration addition."}
 curve_ia <- additive_hc(pair, proportion = 0.05)
 curve_ca <- additive_hc(pair, proportion = 0.05, n_prop = 11, model = "ca")
 
