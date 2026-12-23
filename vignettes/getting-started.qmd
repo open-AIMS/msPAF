@@ -1,0 +1,159 @@
+---
+title: "Getting started"
+vignette: >
+  %\VignetteIndexEntry{Getting started}
+  %\VignetteEngine{quarto::html}
+  %\VignetteEncoding{UTF-8}
+format:
+  html:
+    toc: true
+    embed-resources: true
+bibliography: mspaf.bib
+knitr:
+  opts_chunk:
+    collapse: true
+    comment: "#>"
+---
+
+[ssd]: species-sensitivity-distributions.html
+[mix]: mixture-models.html
+
+# `msPAF`
+
+Water quality guideline values are derived for one contaminant at a time, while
+the species they protect are usually exposed to several contaminants and other
+stressors together, so the proportion of a community affected in the field may be
+greater than the value derived for any single contaminant suggests
+[@dezwart2005; @negri2020]. `msPAF` estimates that joint proportion from species
+sensitivity distributions, or from concentration–response curves, that have
+already been fitted, one for each stressor. Following Negri et al.
+[-@negri2020], `ms` refers to multi-stressor (originally multi-substance), and
+`PAF` to the potentially affected fraction (the proportion of a community
+expected to be affected at a given concentration).
+
+Here we cover installing the package, the mixture models it uses to combine
+stressors, the classes of fitted object it accepts, and the functions that return
+each additive quantity. Worked examples are in the
+[Species sensitivity distributions][ssd] vignette, which estimates the joint
+effect of two contaminants under Independent Action, and in the
+[Mixture models][mix] vignette, which compares both models on a set of
+herbicides.
+
+# Installation
+
+`msPAF` is available from GitHub and not from CRAN, because its dependency
+`toxval` is also an open-AIMS package and a CRAN submission may not depend on one
+that is unavailable there. The `Remotes` field of its `DESCRIPTION` file names
+the branches that `toxval` and `bayesnec` are installed from, so `remotes` and
+`pak` obtain both with the package.
+
+```{r install, eval = FALSE}
+if (!requireNamespace("remotes")) {
+  install.packages("remotes")
+}
+remotes::install_github("open-aims/msPAF")
+```
+
+`ssdtools` is on CRAN (`install.packages("ssdtools")`), and `msPAF` imports it
+without attaching it, so `library(ssdtools)` is needed for the `ssdtools`
+functions used in the other vignettes (e.g. `ssd_fit_dists()`, `autoplot()` and
+`scale_colour_ssd()`). Fitting a new concentration–response model with `bayesnec`
+needs a working CmdStan installation through the `cmdstanr` package, although
+estimating from a fit that has already been made does not, so a stored fit can
+be supplied to `msPAF` on a machine with no Stan installation.
+
+# The mixture models
+
+The additive functions combine the stressors supplied to them by a mixture model
+of de Zwart and Posthuma [-@dezwart2005], selected with the `model` argument.
+Independent Action, or response addition (`model = "ia"`, the default),
+multiplies the unaffected fractions of the stressors, and applies where they do
+not interact and act by different modes of action. Concentration addition
+(`model = "ca"`) sums their toxic units (the concentration of a stressor as a
+fraction of the concentration at which it would affect a given proportion by
+itself), and applies where the stressors share a mode of action.
+
+Which model applies is a judgement about the stressors and not about the fitted
+objects, and `msPAF` does not test either condition, so a call made under the
+wrong model returns a joint effect with no warning. The [Mixture models][mix]
+vignette gives what each model assumes, how a mixture spanning several modes of
+action can be assigned to them, and how far their answers differ on three
+herbicide distributions fitted to guideline data.
+
+# The classes of fitted object accepted
+
+`msPAF` combines fitted objects and fits nothing itself, so each stressor is
+supplied as a fit made with the package appropriate to its data.
+
+| Class | Fitted by | Kind of fit |
+|---|---|---|
+| `fitdists` | `ssdtools::ssd_fit_dists()` | species sensitivity distribution |
+| `bnecfit` | `bayesnec::bnec()` | concentration–response curve |
+| `drc` | `drc::drm()` | concentration–response curve |
+| `glm` | `stats::glm()` | concentration–response curve |
+| `brmsfit` | `brms::brm()` | concentration–response curve |
+
+For a species sensitivity distribution, a proportion is the fraction of the
+community expected to be affected, which is what a hazard concentration such as
+an HC5 is derived from [@thorley2025; @fox2021]. For a concentration–response
+fit it is the proportional effect on the endpoint of one species relative to the
+control, analogous to the `x` in an `ECx`. Because these are different
+quantities, the additive functions refuse a list that mixes a species sensitivity
+distribution with a concentration–response fit, and a mixture of stressors
+measured on more than one species is estimated within each species separately.
+
+The four concentration–response classes are reached through `toxval`, which
+supplies both directions of the curve (`toxval::ecx()` for a concentration and
+`toxval::effect_at()` for an effect), so one definition of an effect applies to
+all of them and arguments passed through `...` reach each of them alike.
+Supporting a new class means adding methods to the dispatch layer, whose
+generics (`hp_fun()`, `hc_fun()` and `predict_fun()`) normalise a fitted object
+for everything above them, and nothing else.
+
+```{r list, eval = FALSE}
+fits <- list(boron = boron_fit, cadmium = cadmium_fit)
+```
+
+The list supplied to an additive function must be named, as in the call above,
+because the names become the stressor columns of the output and are what
+`fixed_conc` and `fixed_prop` match a value to.
+
+# The additive functions
+
+Each additive function takes the named list of fits, applies the mixture model
+given by `model`, and returns a data frame with one row for each scenario
+estimated.
+
+| Function | Returns |
+|---|---|
+| `additive_hp()` | the joint proportion affected, with each stressor fixed by concentration or by proportion |
+| `additive_hc()` | the concentrations meeting a target joint proportion, which for two or more stressors is a co-dependence curve |
+| `additive_predict()` | the joint proportion affected over a grid crossing the proportions of each stressor |
+| `additive_contribution()` | the share of the joint proportion affected contributed by each stressor |
+
+Proportions are on [0, 1] throughout `msPAF`, for the `proportion` argument and
+for the `additive_proportions` column alike. A single-stressor value calculated
+directly from `ssdtools::ssd_hp()` is a percentage unless `proportion = TRUE` is
+supplied (0–100 against 0–1), which is the scale mismatch most likely to go
+unnoticed when a joint result is checked by hand.
+
+`additive_hp()`, `additive_hc()` and `additive_predict()` also accept
+`ci = TRUE`, which adds lower and upper limits (suffixed `_lcl` and `_ucl`) to
+the quantity estimated, propagated from the bootstrap samples or posterior draws
+of each fit. `additive_hc()` returns limits where a single stressor is free.
+Contributions, however, are returned without limits.
+
+# Further information
+
+The [Species sensitivity distributions][ssd] vignette works through
+`additive_hp()` and `additive_hc()` on a pair of contaminants, and the
+[Mixture models][mix] vignette describes what each mixture model assumes and
+compares their estimates. The help page of each function
+(e.g. `?additive_hp`) gives its arguments, and the argument descriptions shared
+across the functions are collected on `?params`.
+
+This package is under development. We are keen to receive feedback on its use,
+and especially a bug report that includes a self-contained reproducible example
+of the unexpected behaviour, which is what allows us to reproduce and correct it.
+
+# References

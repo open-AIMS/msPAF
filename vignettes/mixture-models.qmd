@@ -1,32 +1,35 @@
 ---
 title: "Mixture models"
-output:
-  rmarkdown::html_vignette:
 vignette: >
   %\VignetteIndexEntry{Mixture models}
-  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEngine{quarto::html}
   %\VignetteEncoding{UTF-8}
+format:
+  html:
+    toc: true
+    embed-resources: true
+fig-width: 8
+fig-height: 5
+fig-dpi: 150
 bibliography: mspaf.bib
+knitr:
+  opts_chunk:
+    collapse: true
+    comment: "#>"
+    warning: false
+    message: false
+    fig-align: center
+    out-width: "100%"
+    dev: "png"
 ---
 
-```{r setup, include = FALSE}
+```{r setup}
+#| include: false
 set.seed(333)
-stopifnot(require(knitr))
-knitr::opts_chunk$set(
-  collapse = TRUE,
-  comment = "#>",
-  warning = FALSE,
-  message = FALSE,
-  fig.path = "vignette-fig-mix-",
-  fig.asp = 0.8,
-  out.width = "70%",
-  fig.align = "center",
-  dev = "png",
-  dpi = 100
-)
 ```
 
 [start]: getting-started.html
+[ssd]: species-sensitivity-distributions.html
 
 # The mixture models
 
@@ -37,10 +40,11 @@ multiplies the unaffected fractions of the stressors. Concentration addition
 (`model = "ca"`) sums their toxic units. Which of them applies is a property of
 the stressors and not of the fitted objects, and `msPAF` tests none of the
 conditions given below, so a call made under the wrong model returns a joint
-effect with no warning. This vignette gives what each model assumes, how a
-mixture can be assigned to one of them, and how far their answers differ on
-three herbicide distributions fitted to guideline data. For the additive
-functions themselves, see the [Getting started][start] vignette.
+effect with no warning. Here we give what each model assumes, how a mixture can
+be assigned to one of them, and how far their answers differ on three herbicide
+distributions fitted to guideline data. For the additive functions themselves,
+see the [Getting started][start] vignette, and for a worked example under
+Independent Action the [Species sensitivity distributions][ssd] vignette.
 
 # Independent Action
 
@@ -131,7 +135,9 @@ herbicides <- list(
 )
 ```
 
-```{r cdf, fig.cap = "Model-averaged distributions fitted to the diuron, ametryn and simazine data."}
+```{r}
+#| label: fig-cdf
+#| fig-cap: "Model-averaged distributions fitted to the diuron, ametryn and simazine data, estimated at 99 proportions by `predict_fun()`."
 library(ggplot2)
 
 theme_set(theme_bw())
@@ -154,7 +160,7 @@ for a `fitdists` object it calls the `predict()` method of `ssdtools`. Ametryn
 and diuron are close together across the range, and simazine is displaced to the
 right by about an order of magnitude at the lower proportions, although all three
 approach a proportion of one at similar concentrations because the simazine curve
-is the steepest of the three.
+is the steepest of the three (@fig-cdf).
 
 The hazard concentrations that the toxic units are measured against are points of
 these curves, estimated here at the proportions a guideline value is typically
@@ -254,7 +260,9 @@ need.
 proportion is met, which for two stressors is a curve. The curve was estimated
 for diuron and ametryn at a target of 0.05 under each model.
 
-```{r hc-both, fig.cap = "Combinations of diuron and ametryn affecting 0.05 of species, under Independent Action and under concentration addition."}
+```{r}
+#| label: fig-curves
+#| fig-cap: "Combinations of diuron and ametryn affecting 0.05 of species, under Independent Action and under concentration addition. The curves meet at both ends, where one herbicide is absent."
 curve_ia <- additive_hc(pair, proportion = 0.05)
 curve_ca <- additive_hc(pair, proportion = 0.05, n_prop = 11, model = "ca")
 
@@ -271,10 +279,10 @@ ggplot(curves, aes(x = diuron, y = ametryn, colour = model)) +
 Under concentration addition the target is met where the toxic units sum to one,
 which is linear in the concentrations, so for two stressors the curve is the
 straight line between the points at which each herbicide meets the target by
-itself. There is no search, and `n_prop` sets how many points are returned along
-the line (11 in the call above) instead of the precision of the estimate. Under
-Independent Action the curve bows towards the origin, and a grid of `n_prop`
-proportions is searched for each stressor that has not been fixed.
+itself (@fig-curves). There is no search, and `n_prop` sets how many points are
+returned along the line (11 in the call above) instead of the precision of the
+estimate. Under Independent Action the curve bows towards the origin, and a grid
+of `n_prop` proportions is searched for each stressor that has not been fixed.
 
 ```{r hc-compare}
 data.frame(

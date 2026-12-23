@@ -176,6 +176,16 @@ R CMD check still runs manually; `scratch/1build_package.R` is the working scrat
 build commands (it is gitignored and contains stale `bayesnec` leftovers — treat as a
 menu, not a script).
 
+The vignettes are Quarto documents (`VignetteBuilder: quarto`, `quarto` in Suggests), so
+`R CMD build`, `R CMD check` and `pkgdown::build_site()` need the Quarto command line
+installed as well as the `quarto` R package; the workflow installs it with
+`quarto-dev/quarto-actions/setup@v2`. Quarto numbers figures and resolves
+`@fig-label` cross-references, which neither `rmarkdown::html_vignette` nor pkgdown does,
+and it is what CLAUDE.md section 12 assumes for a figure citation. Render one on its own
+with `quarto render vignettes/<name>.qmd --to html`, which writes the `.html` beside the
+`.qmd`; delete it afterwards. A website or vignette preview for RF goes in
+`scratch/vignette_preview/` with the render date appended to the file's own name.
+
 ```r
 roxygen2::roxygenise()                                   # after any roxygen change
 devtools::test()                                         # allow several minutes for the fitted models
@@ -304,12 +314,13 @@ against toxval 1.0.0 until `predev` is merged into it. These points remain open:
 
 ### 2. Smaller open items
 
-* `vignettes/` contains `getting-started.Rmd` and `mixture-models.Rmd`, the first two of the
-  five planned on #42, with their citations in `vignettes/mspaf.bib`. Both fit SSDs only
-  and build on a check machine. The three that remain are the co-dependence curves
-  (#14), and the two that fit `bnecfit` models from `bayesnec` data, which need the
-  `.Rmd.orig` precompilation that bayesnec uses. `VignetteBuilder: knitr` is back in
-  DESCRIPTION and the check is still clean.
+* `vignettes/` contains `getting-started.qmd`, `species-sensitivity-distributions.qmd`
+  and `mixture-models.qmd`, with their citations in `vignettes/mspaf.bib`. The first is an
+  orientation page with no worked example: installation, the mixture models, the classes
+  accepted and the additive functions. The other two fit SSDs only and build on a check
+  machine. Those that remain are the co-dependence curves (#14), and the two that fit
+  `bnecfit` models from `bayesnec` data, which need the precompilation that bayesnec uses.
+  `VignetteBuilder: quarto` is in DESCRIPTION and the check is still clean.
 * `_pkgdown.yml` groups the reference as the two layers of section 2, and
   `.github/workflows/pkgdown.yaml` builds the site. GitHub Pages must be enabled on the
   repository before anything is published, which is RF's action; `URL:` still points at

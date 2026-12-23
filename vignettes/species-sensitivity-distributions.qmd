@@ -1,0 +1,231 @@
+---
+title: "Species sensitivity distributions"
+vignette: >
+  %\VignetteIndexEntry{Species sensitivity distributions}
+  %\VignetteEngine{quarto::html}
+  %\VignetteEncoding{UTF-8}
+format:
+  html:
+    toc: true
+    embed-resources: true
+fig-width: 8
+fig-height: 5
+fig-dpi: 150
+bibliography: mspaf.bib
+knitr:
+  opts_chunk:
+    collapse: true
+    comment: "#>"
+    warning: false
+    message: false
+    fig-align: center
+    out-width: "100%"
+    dev: "png"
+---
+
+```{r setup}
+#| include: false
+set.seed(333)
+```
+
+[start]: getting-started.html
+[mix]: mixture-models.html
+
+# Boron and cadmium under Independent Action
+
+A guideline value derived from a species sensitivity distribution protects the
+community against one contaminant, while the proportion of that community
+affected where a second contaminant is also present is greater than either
+distribution gives on its own. Here we estimate the joint proportion affected for
+a pair of contaminants, and the combinations of concentrations meeting a target
+joint proportion, using Independent Action throughout. The package and its
+installation are described in the [Getting started][start] vignette, and the
+conditions selecting one mixture model over the other in the
+[Mixture models][mix] vignette.
+
+# The fitted distributions
+
+Boron and cadmium are used here as a pair of contaminants with different modes of
+action, which is the condition Independent Action needs. Both datasets are
+supplied by the `ssddata` package from the Canadian Council of Ministers of the
+Environment, and both record chronic toxicity values for freshwater fish,
+invertebrates, amphibians and plants (28 species for boron and 36 for cadmium).
+A proportion returned by `msPAF` refers to the community the distributions were
+fitted to, so distributions fitted to data from different media (e.g. a
+freshwater distribution combined with a marine one) may describe communities
+with few species in common, and the joint proportion then has no single
+community to refer to.
+Nothing in a fitted object records the media it came from, and `msPAF` does not
+detect the difference.
+
+```{r fits}
+library(ssdtools)
+library(msPAF)
+
+fits <- list(
+  boron = ssd_fit_dists(ssddata::ccme_boron),
+  cadmium = ssd_fit_dists(ssddata::ccme_cadmium)
+)
+```
+
+`ssd_fit_dists()` fits the default set of `ssdtools` distributions by maximum
+likelihood and returns a model-averaged `fitdists` object
+[@thorley2025; @fox2021]. `msPAF` imports `ssdtools` without attaching it, so
+`library(ssdtools)` is needed for the `ssdtools` functions used here
+(`ssd_fit_dists()`, `autoplot()` and `scale_colour_ssd()`). The names given to
+the list become the stressor column names in the output of each additive
+function, and the names used to fix a stressor by concentration, so the list
+must be named.
+
+```{r}
+#| label: fig-distributions
+#| fig-cap: "The six distributions fitted by `ssd_fit_dists()` to the boron (A) and cadmium (B) data, with the toxicity values as points. The axis of each panel is the percentage of species affected, which is the `ssdtools` convention."
+#| fig-height: 4
+library(ggplot2)
+library(ggpubr)
+
+theme_set(theme_bw())
+
+units <- c(boron = "Boron (mg/L)", cadmium = "Cadmium (µg/L)")
+
+plots <- lapply(names(fits), function(nm) {
+  autoplot(fits[[nm]]) +
+    scale_colour_ssd() +
+    labs(x = units[[nm]])
+})
+ggarrange(plotlist = plots, common.legend = TRUE, labels = c("A", "B"))
+```
+
+The six distributions agree closely where the data are dense and separate in both
+tails, the lgumbel distribution most visibly (Figure [-@fig-distributions]A, B),
+and `msPAF` estimates from their weighted average. Note that the axis of each
+panel is a percentage of species affected, while `msPAF` works on [0, 1]
+throughout.
+
+```{r weights}
+weights <- sapply(fits, function(f) ssd_gof(f, wt = TRUE)$wt)
+rownames(weights) <- ssd_gof(fits$boron, wt = TRUE)$dist
+round(weights, 3)
+```
+
+The weight is divided between distributions in each fit, with gamma and weibull
+taking 0.357 each for boron and lgumbel 0.562 with lnorm_lnorm 0.402 for
+cadmium, so no single distribution describes either dataset and the estimates
+below come from the average. Most of the weight for cadmium is given to
+lgumbel, which is also the distribution separating furthest from the others in
+the upper tail (Figure [-@fig-distributions]B), so the joint estimates may be
+less well determined at the high proportions than at the low proportions a
+guideline value is derived at.
+
+Boron is recorded in mg/L and cadmium in µg/L. Each stressor keeps the units of
+its own fit, and Independent Action combines proportions affected without
+comparing concentrations across stressors, so the difference in units needs no
+conversion.
+
+# The joint proportion affected
+
+`additive_hp()` estimates the joint proportion affected at concentrations fixed
+for each stressor. Taking each contaminant at its own 5 per cent hazard
+concentration gives a convenient check on the arithmetic, because the product of
+two unaffected fractions of 0.95 is known in advance.
+
+```{r hp-hc5}
+hc5 <- lapply(fits, function(f) ssd_hc(f, proportion = 0.05)$est)
+hc5
+
+additive_hp(fits, fixed_conc = hc5)
+```
+
+The joint proportion affected is 0.0975, which is `1 - 0.95 * 0.95`, the product
+of the unaffected fraction of boron and the unaffected fraction of cadmium, and
+is almost twice the 0.05 that either contaminant would affect by itself.
+Proportions are on [0, 1] throughout `msPAF`, for the `proportion` argument and
+for the `additive_proportions` column alike. A single-stressor value calculated
+directly from `ssdtools::ssd_hp()` is a percentage unless `proportion = TRUE` is
+supplied (0–100 against 0–1), which is the scale mismatch most likely to go
+unnoticed when a joint result is checked by hand.
+
+More than one concentration can be fixed for a stressor, in which case
+`additive_hp()` crosses the values supplied for each of them.
+
+```{r hp-crossed}
+additive_hp(fits, fixed_conc = list(boron = c(1.2, 2.5), cadmium = c(0.1, 0.3)))
+```
+
+Crossing is the default because the four combinations of two boron and two
+cadmium concentrations are typically what an exposure scenario needs. Where the
+concentrations are instead paired, as they are for a set of observations from one
+site, `expand = FALSE` pairs them elementwise and requires the vectors supplied
+to be of equal length.
+
+# Additive hazard concentrations
+
+For a single stressor, the concentration affecting a target proportion of a
+community is a point, and `ssdtools::ssd_hc()` estimates it. For two stressors,
+however, it is a set of combinations, because a reduction in one of them can be
+offset by an increase in the other, and `additive_hc()` returns points along that
+set. These co-dependence curves are the main difference between a multi-stressor
+hazard concentration and the single-stressor value a guideline is derived from.
+
+```{r hc-curves}
+hc_curves <- additive_hc(fits, proportion = c(0.05, 0.1))
+head(hc_curves)
+```
+
+Each row is one combination at which the joint proportion affected meets the
+target given in the `proportion` column, to within the tolerance set by
+`diff_error` (a percentage, 1 by default). Under Independent Action these
+combinations are found by searching a grid of `n_prop` proportions for each
+stressor that has not been fixed (100 by default) and interpolating the crossing
+of the target, so a larger `n_prop` may give a more precise curve and takes
+longer to compute.
+
+```{r}
+#| label: fig-curves
+#| fig-cap: "Co-dependence curves for boron and cadmium at joint proportions affected of 0.05 and 0.1. Each curve ends on an axis, where one contaminant is absent and the other is at its own hazard concentration."
+#| fig-height: 5
+ggplot(hc_curves, aes(x = boron, y = cadmium, colour = proportion)) +
+  geom_path() +
+  labs(x = "Boron (mg/L)", y = "Cadmium (µg/L)")
+```
+
+The rows of each curve are ordered from one axis to the other, so `geom_path()`
+draws the curve without further sorting (@fig-curves). Each curve ends on an
+axis, where one contaminant is absent and the other is at its own hazard
+concentration (`r signif(hc5$boron, 3)` mg/L of boron and
+`r signif(hc5$cadmium, 3)` µg/L of cadmium at the 5 per cent target). An axis
+point assumes that a concentration of zero means absence in the fitted units,
+which is true of a chemical concentration and not of a stressor such as
+temperature in degrees. Where a stressor is drawn on a log scale, keep only the
+rows with a positive concentration in the column plotted on that axis.
+
+A concentration of interest for one contaminant can be interpolated along the
+curve to give the concentration of the other that meets the target with it.
+
+```{r hc-interp}
+curve_5 <- subset(hc_curves, proportion == "0.05")
+approx(curve_5$boron, curve_5$cadmium, xout = 1, ties = "ordered")$y
+```
+
+The 5 per cent curve passes closer to the origin than the 10 per cent curve, and
+both bow inwards towards it (@fig-curves). At 1 mg/L of boron, four-fifths of the
+boron hazard concentration, the cadmium concentration that meets the 5 per cent
+target jointly is about a third of the `r signif(hc5$cadmium, 3)` µg/L that meets
+it with no boron present. That inward bow is the whole of the Independent Action
+adjustment, and its size depends on the pair of fits.
+
+# Further functions
+
+`additive_predict()` estimates the joint proportion affected over a grid that
+crosses the proportions of each stressor (99 proportions for each stressor by
+default), which for two stressors can be drawn as a response surface, and
+`additive_contribution()` divides the joint proportion among the stressors and
+returns each one's relative contribution as a percentage [@warne2020]. The joint
+proportion and the concentrations estimated above can also be returned with lower
+and upper limits, by supplying `ci = TRUE`.
+
+Concentration addition, the second mixture model, and the conditions that select
+it in place of Independent Action are described in the [Mixture models][mix]
+vignette.
+
+# References
