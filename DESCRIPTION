@@ -19,7 +19,7 @@ Suggests:
     bayesnec (>= 3.0.0),
     brms,
     drc,
-    ggplot2,
+    ggplot2 (>= 3.5.0),
     ggpubr,
     knitr,
     plotly,
