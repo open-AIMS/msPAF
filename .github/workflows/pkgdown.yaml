@@ -1,0 +1,81 @@
+# Only `main` and `dev` publish: `main` to the root, which always shows the
+# released package, and `dev` to /dev/. `predev` is listed for pull requests
+# only, so that a pull request into it builds the site; a push to it publishes
+# nothing.
+#
+# pkgdown reads none of the ignored paths.
+on:
+  push:
+    branches: [main, dev]
+    paths-ignore:
+      - 'notes/**'
+      - 'prompts/**'
+      - 'data-raw/**'
+      - '.claude/**'
+      - 'CLAUDE.md'
+      - 'ROADMAP.md'
+  pull_request:
+    branches: [main, dev, predev]
+    paths-ignore:
+      - 'notes/**'
+      - 'prompts/**'
+      - 'data-raw/**'
+      - '.claude/**'
+      - 'CLAUDE.md'
+      - 'ROADMAP.md'
+  workflow_dispatch:
+
+name: pkgdown
+
+# github-pages-deploy-action pushes to gh-pages, which needs write access to
+# repository contents. Relying on the repository's default workflow permissions
+# leaves the deploy dependent on a setting that is read-only by default on
+# newer repositories.
+permissions:
+  contents: write
+
+jobs:
+  pkgdown:
+    runs-on: ubuntu-latest
+    env:
+      GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
+      # The branch, not the version number, decides where the site is written.
+      PKGDOWN_DEV_MODE: ${{ github.ref_name == 'main' && 'release' || 'devel' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: r-lib/actions/setup-pandoc@v2
+
+      # The vignettes are Quarto documents, which pkgdown renders by calling the
+      # Quarto command line through the quarto R package.
+      - uses: quarto-dev/quarto-actions/setup@v2
+
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          use-public-rspm: true
+
+      # toxval and bayesnec are installed from the branches named in the
+      # Remotes field of DESCRIPTION, not from CRAN.
+      - uses: r-lib/actions/setup-r-dependencies@v2
+        with:
+          extra-packages: any::pkgdown, any::quarto, local::.
+          needs: website
+
+      # pkgdown makes a page of every Markdown file at the package root and does
+      # not read .Rbuildignore, so delete the internal documents before building.
+      - name: Remove internal documents
+        run: rm -f CLAUDE.md ROADMAP.md AGENTS.md
+      - name: Build site
+        run: pkgdown::build_site_github_pages(new_process = FALSE, install = FALSE)
+        shell: Rscript {0}
+
+      # `clean: false` lets the two sites coexist: a build from `main` writes the
+      # root and leaves dev/ alone, and a build from `dev` writes only dev/. With
+      # cleaning on, whichever branch published last deletes the other site.
+      - name: Deploy to GitHub pages 🚀
+        if: github.event_name != 'pull_request' && (github.ref_name == 'main' || github.ref_name == 'dev')
+        uses: JamesIves/github-pages-deploy-action@v4
+        with:
+          clean: false
+          branch: gh-pages
+          folder: docs

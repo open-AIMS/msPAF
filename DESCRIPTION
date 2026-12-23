@@ -23,6 +23,7 @@ Suggests:
     ggpubr,
     knitr,
     plotly,
+    quarto,
     rmarkdown,
     ssddata,
     testthat (>= 3.1.7)
@@ -31,6 +32,7 @@ Remotes:
     open-AIMS/bayesnec@predev
 URL: https://github.com/open-AIMS/msPAF
 BugReports: https://github.com/open-AIMS/msPAF/issues
+VignetteBuilder: quarto
 Roxygen: list(markdown = TRUE)
 Config/testthat/edition: 3
 Config/roxygen2/version: 8.0.0

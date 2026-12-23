@@ -228,6 +228,27 @@
   now a noun phrase without a closing full stop, which also clears two `R CMD check`
   notes.
 
+## Documentation
+
+* Three vignettes are now included, written in Quarto and divided by the class
+  of fitted object rather than by mixture model. *Getting started* covers
+  installing the package, the two mixture models, the classes of fitted object
+  accepted and the additive functions, without a worked example. *Mixture
+  models* gives what Independent Action and concentration addition each assume,
+  how a mixture is assigned to one of them, and why neither gives the larger
+  joint proportion affected in general; it fits nothing. *Species sensitivity
+  distributions* estimates under both models from `ssddata` distributions, using
+  boron and cadmium for stressors acting by different modes of action and the
+  freshwater photosystem II herbicides for stressors sharing one.
+  `VignetteBuilder: quarto` is set in `DESCRIPTION`, so building the package
+  needs the Quarto command line as well as the `quarto` R package (#42).
+
+* A pkgdown site is configured in `_pkgdown.yml` and built by
+  `.github/workflows/pkgdown.yaml`, the repository's first GitHub Action. The
+  function reference is grouped as the additive functions and the dispatch layer
+  generics. Publication waits on GitHub Pages being enabled for the repository
+  (#42).
+
 # msPAF 1.0.0.0
 
 ## Housekeeping

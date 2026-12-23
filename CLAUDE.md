@@ -178,9 +178,22 @@ options(brms.backend = "cmdstanr")
 
 No `air.toml` — **do not** run `air`. Match surrounding formatting by hand.
 
-No GitHub Actions and no `_pkgdown.yml`. Checks are run manually;
-`scratch/1build_package.R` is the working scratchpad of build commands (it is gitignored
-and contains stale `bayesnec` leftovers — treat as a menu, not a script).
+`.github/workflows/pkgdown.yaml` is the only GitHub Action: it builds the pkgdown site
+from `_pkgdown.yml` on a push to `main` or `dev` and on a pull request into `main`, `dev`
+or `predev`, and publishes from `main` to the root of the site and from `dev` to `/dev/`.
+R CMD check still runs manually; `scratch/1build_package.R` is the working scratchpad of
+build commands (it is gitignored and contains stale `bayesnec` leftovers — treat as a
+menu, not a script).
+
+The vignettes are Quarto documents (`VignetteBuilder: quarto`, `quarto` in Suggests), so
+`R CMD build`, `R CMD check` and `pkgdown::build_site()` need the Quarto command line
+installed as well as the `quarto` R package; the workflow installs it with
+`quarto-dev/quarto-actions/setup@v2`. Quarto numbers figures and resolves
+`@fig-label` cross-references, which neither `rmarkdown::html_vignette` nor pkgdown does,
+and it is what CLAUDE.md section 12 assumes for a figure citation. Render one on its own
+with `quarto render vignettes/<name>.qmd --to html`, which writes the `.html` beside the
+`.qmd`; delete it afterwards. A website or vignette preview for RF goes in
+`scratch/vignette_preview/` with the render date appended to the file's own name.
 
 ```r
 roxygen2::roxygenise()                                   # after any roxygen change
@@ -310,11 +323,25 @@ against toxval 1.0.0 until `predev` is merged into it. These points remain open:
 
 ### 2. Smaller open items
 
-* No `vignettes/`. `VignetteBuilder` was removed from DESCRIPTION to keep the check clean
-  — re-add `VignetteBuilder: knitr` when vignettes are written.
-* No `.github/` workflows and no `_pkgdown.yml`. `URL:` now points at the GitHub repo
-  because the pkgdown site 404s; point it back at
-  `https://open-aims.github.io/msPAF/` once the site is built.
+* `vignettes/` contains `getting-started.qmd`, `mixture-models.qmd` and
+  `species-sensitivity-distributions.qmd`, in that order on the site, with their citations
+  in `vignettes/mspaf.bib`. **The set is divided by class of fitted object, not by mixture
+  model.** Getting started is an orientation page with no worked example: installation,
+  the mixture models, the classes accepted and the additive functions. Mixture models is
+  the concepts page and fits nothing: what each model assumes, how a mixture is assigned
+  to one of them, and why neither gives the larger joint proportion in general. Species
+  sensitivity distributions is the one worked page for `fitdists` objects, under both
+  models, with boron and cadmium for different modes of action and the photosystem II
+  herbicides for a shared one. A worked page for the concentration-response classes joins
+  it when bayesnec 3.0.0 and toxval 2.1.0 are released; do not re-divide the set by model.
+  Those that remain are the co-dependence curves (#14), and the two that fit `bnecfit`
+  models from `bayesnec` data, which need the precompilation that bayesnec uses.
+  `VignetteBuilder: quarto` is in DESCRIPTION and the check is still clean.
+* `_pkgdown.yml` groups the reference as the two layers of section 2, and
+  `.github/workflows/pkgdown.yaml` builds the site. GitHub Pages must be enabled on the
+  repository before anything is published, which is RF's action; `URL:` still points at
+  the GitHub repo and is pointed at `https://open-aims.github.io/msPAF/` once the site
+  is live.
 * `man/figures/logo.png` does not exist; the `<img>` was removed from `README.Rmd`
   rather than a logo being added.
 
