@@ -366,10 +366,9 @@ Every known defect on `dev` is fixed. On `predev`, #27, #19, #11, #17, #18, #9, 
    pull request; publication waits on GitHub Pages being pointed at a `gh-pages` branch,
    which does not yet exist.
 
-9. #63, the README, which described a package that has not existed since PR #35 added
-   `drc`, `glm` and `brmsfit` support. Open as PR #64, targeting `predev`. It became
-   urgent when GitHub Pages was pointed at `gh-pages` on 2026-12-23, because pkgdown
-   renders `README.md` as the site's front page.
+The README was rewritten under #63 and merged as PR #64 on 2026-12-23. It had described
+a package that has not existed since PR #35 added `drc`, `glm` and `brmsfit` support, and
+pkgdown renders `README.md` as the site's front page.
 
 toxval#40 (exact inversion in place of the evaluation grid) would remove the one remaining
 `CHARACTERISATION:` test.
@@ -402,7 +401,7 @@ toxval#40 (exact inversion in place of the evaluation grid) would remove the one
 | 42 | Vignettes and a pkgdown site | docs | three written (PR #62); the concentration-response page remains | M | predev |
 | 50 | Version scheme for the toxval and bayesnec dependencies | decision | the toxval and bayesnec releases, for steps 4 to 7 | S | predev |
 | 60 | Joint effect limits for `additive_hp()` under concentration addition | feature | done (PR #61) | — | — |
-| 63 | The README describes a package that no longer exists | docs | none | S | predev |
+| 63 | The README describes a package that no longer exists | docs | done (PR #64) | — | — |
 | 17 | Component contribution function | feature | done (PR #33) | — | — |
 | 18 | drc support; every concentration-response class through toxval | feature | done (PR #35) | — | — |
 | 19 | Extend curve to axes | feature | done (PR #31) | — | — |
