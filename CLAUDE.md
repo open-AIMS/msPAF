@@ -97,7 +97,8 @@ different draw counts.
 With `ci = TRUE`, `additive_hp()` adds joint effect limits, `additive_predict()`
 adds concentration limits, and `additive_hc()` adds concentration limits with one
 free stressor. Estimated concentrations for fixed proportions also receive limits.
-The suffixes are `_lcl` and `_ucl`. Contributions have no intervals.
+The suffixes are `_lcl` and `_ucl`. Contributions have no intervals, and
+`additive_hp()` refuses `ci = TRUE` under `"ca"` (#60).
 
 `additive_hc()` is the most intricate function in the package. `fixed_prop` / `fixed_conc`
 pin one or more stressors while the rest are solved for; `n_prop` (the number of
