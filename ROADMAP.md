@@ -59,7 +59,7 @@ tested on `bayesnec::manec_example`, under toxval 1.0.0.
 `bnecfit` is tested on `predev` with two simulated fixtures (#9, PR #36), both of which
 fall to a lower asymptote near 0.01.
 
-**Test suite.** 917 expectations on `predev` as of 2026-12-22, all passing, with no skips.
+**Test suite.** 931 expectations on `predev` as of 2026-12-23, all passing, with no skips.
 One `CHARACTERISATION:` test remains, in `test-hp_fun.R`, recording the small-ECx error that
 toxval#40 would remove; the convention for them is in `CLAUDE.md`.
 
@@ -358,9 +358,13 @@ Every known defect on `dev` is fixed. On `predev`, #27, #19, #11, #17, #18, #9, 
    part of #48 that PR #58 did not deliver. Done 2026-12-23 (PR #61).
 7. #50, the dependency version scheme. Steps 1 to 3 are done; steps 4 to 7 wait on the
    toxval and bayesnec releases, which were still being finalised on 2026-12-23.
-8. #42, the vignettes and the pkgdown site. Getting started and the copper and zinc grouped
-   fit can be written now, the mixture models and herbicide vignettes are unblocked by
-   PR #58, and the co-dependence curves vignette by PR #52.
+8. #42, the vignettes and the pkgdown site. Partly done 2026-12-23 (PR #62): Getting
+   started, Mixture models and Species sensitivity distributions, written in Quarto and
+   divided by the class of fitted object and not by mixture model. The worked page for
+   the concentration-response classes remains, and can be written against `drc` and `glm`
+   fits now or against `bnecfit` once bayesnec 3.0.0 is released. The site builds on every
+   pull request; publication waits on GitHub Pages being pointed at a `gh-pages` branch,
+   which does not yet exist.
 
 toxval#40 (exact inversion in place of the evaluation grid) would remove the one remaining
 `CHARACTERISATION:` test.
@@ -390,7 +394,7 @@ toxval#40 (exact inversion in place of the evaluation grid) would remove the one
 | 40 | Read grouped and joint fit levels as stressors | feature | done (PR #44) | — | — |
 | 41 | Accept a `bnec_hurdle()` fit as one stressor | feature | done (PR #53) | — | — |
 | 48 | Concentration Addition as a second mixture model | feature | done (PR #58) | — | — |
-| 42 | Vignettes and a pkgdown site | docs | none | L | predev |
+| 42 | Vignettes and a pkgdown site | docs | three written (PR #62); the concentration-response page remains | M | predev |
 | 50 | Version scheme for the toxval and bayesnec dependencies | decision | the toxval and bayesnec releases, for steps 4 to 7 | S | predev |
 | 60 | Joint effect limits for `additive_hp()` under concentration addition | feature | done (PR #61) | — | — |
 | 17 | Component contribution function | feature | done (PR #33) | — | — |
