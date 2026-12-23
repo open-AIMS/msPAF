@@ -169,9 +169,12 @@ options(brms.backend = "cmdstanr")
 
 No `air.toml` — **do not** run `air`. Match surrounding formatting by hand.
 
-No GitHub Actions and no `_pkgdown.yml`. Checks are run manually;
-`scratch/1build_package.R` is the working scratchpad of build commands (it is gitignored
-and contains stale `bayesnec` leftovers — treat as a menu, not a script).
+`.github/workflows/pkgdown.yaml` is the only GitHub Action: it builds the pkgdown site
+from `_pkgdown.yml` on a push to `main` or `dev` and on a pull request into `main`, `dev`
+or `predev`, and publishes from `main` to the root of the site and from `dev` to `/dev/`.
+R CMD check still runs manually; `scratch/1build_package.R` is the working scratchpad of
+build commands (it is gitignored and contains stale `bayesnec` leftovers — treat as a
+menu, not a script).
 
 ```r
 roxygen2::roxygenise()                                   # after any roxygen change
@@ -301,11 +304,17 @@ against toxval 1.0.0 until `predev` is merged into it. These points remain open:
 
 ### 2. Smaller open items
 
-* No `vignettes/`. `VignetteBuilder` was removed from DESCRIPTION to keep the check clean
-  — re-add `VignetteBuilder: knitr` when vignettes are written.
-* No `.github/` workflows and no `_pkgdown.yml`. `URL:` now points at the GitHub repo
-  because the pkgdown site 404s; point it back at
-  `https://open-aims.github.io/msPAF/` once the site is built.
+* `vignettes/` contains `getting-started.Rmd` and `mixture-models.Rmd`, the first two of the
+  five planned on #42, with their citations in `vignettes/mspaf.bib`. Both fit SSDs only
+  and build on a check machine. The three that remain are the co-dependence curves
+  (#14), and the two that fit `bnecfit` models from `bayesnec` data, which need the
+  `.Rmd.orig` precompilation that bayesnec uses. `VignetteBuilder: knitr` is back in
+  DESCRIPTION and the check is still clean.
+* `_pkgdown.yml` groups the reference as the two layers of section 2, and
+  `.github/workflows/pkgdown.yaml` builds the site. GitHub Pages must be enabled on the
+  repository before anything is published, which is RF's action; `URL:` still points at
+  the GitHub repo and is pointed at `https://open-aims.github.io/msPAF/` once the site
+  is live.
 * `man/figures/logo.png` does not exist; the `<img>` was removed from `README.Rmd`
   rather than a logo being added.
 
