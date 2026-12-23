@@ -273,9 +273,6 @@ test_that("concentration addition refuses the Independent Action controls", {
   expect_warning(additive_hc(fits, proportion = 0.1, n_prop = 5,
                              fixed_conc = list(boron = 1), model = "ca"),
                  "With one free stressor")
-  expect_error(additive_hp(fits, model = "ca", ci = TRUE,
-                           fixed_prop = list(boron = 0.1, cadmium = 0.2)),
-               "Independent Action only")
   expect_error(additive_hc(fits, proportion = 0.1, model = "both"),
                "should be one of")
 })
@@ -354,4 +351,79 @@ test_that("a stressor fixed by proportion receives its own concentration limits"
   expect_equal(out$boron, ssd_hazard(fits, 0.05)[["boron"]], ignore_attr = TRUE)
   expect_lte(out$boron_lcl, out$boron)
   expect_gte(out$boron_ucl, out$boron)
+})
+
+test_that("additive_hp limits are the quantiles of the draw-wise crossings", {
+  skip_if_no_ssddata()
+  fits <- test_fits()
+  conc <- list(boron = c(2, 10), cadmium = c(0.1, 0.5))
+  nboot <- 100
+  set.seed(31)
+  out <- additive_hp(fits, fixed_conc = conc, expand = FALSE, model = "ca",
+                     ci = TRUE, nboot = nboot)
+  expect_named(out, c("boron", "cadmium", "additive_proportions",
+                      "additive_proportions_lcl", "additive_proportions_ucl"))
+  expect_true(all(out$additive_proportions_lcl <= out$additive_proportions &
+                  out$additive_proportions <= out$additive_proportions_ucl))
+
+  # Replay the same draws and solve the crossings again, so the test checks the
+  # wiring rather than a stored number.
+  set.seed(31)
+  grid <- ca_draw_grid()
+  draws <- lapply(fits, function(fit) hc_draws(fit, grid, nboot))
+  paired <- pair_draws(draws, nboot, stressor_groups(fits))
+  expected <- vapply(seq_along(conc$boron), function(i){
+    sums <- conc$boron[i] / paired$boron + conc$cadmium[i] / paired$cadmium
+    interval_limits(ca_cross(sums, grid)$proportion, 0.95)
+  }, numeric(2))
+  expect_equal(out$additive_proportions_lcl, expected[1L, ])
+  expect_equal(out$additive_proportions_ucl, expected[2L, ])
+})
+
+test_that("concentration addition gives limits where every stressor is fixed by proportion", {
+  skip_if_no_ssddata()
+  fits <- test_fits()
+  fixed <- list(boron = 0.05, cadmium = 0.05)
+  set.seed(14)
+  out <- additive_hp(fits, fixed_prop = fixed, model = "ca", ci = TRUE, nboot = 100)
+  # Each stressor sits at its own HC05, so together they are two toxic units and
+  # the joint proportion is above the proportion either was fixed at.
+  expect_gt(out$additive_proportions, 0.05)
+  expect_lt(out$additive_proportions_lcl, out$additive_proportions)
+  expect_gt(out$additive_proportions_ucl, out$additive_proportions)
+  # Independent Action treats a fixed proportion as exact, so its limits do not
+  # separate from the estimate here.
+  set.seed(14)
+  ia <- additive_hp(fits, fixed_prop = fixed, ci = TRUE, nboot = 100)
+  expect_equal(ia$additive_proportions_lcl, ia$additive_proportions)
+  expect_equal(ia$additive_proportions_ucl, ia$additive_proportions)
+})
+
+test_that("ca_cross holds a crossing outside the grid at the bound it fell outside", {
+  grid <- c(0.1, 0.5, 0.9)
+  # Rows: never reaches one toxic unit, always above it, no toxic units at all,
+  # and one missing sum.
+  sums <- rbind(c(0.5, 0.3, 0.1), c(5, 3, 2), c(0, 0, 0), c(2, NA, 0.5))
+  got <- ca_cross(sums, grid)
+  expect_equal(got$proportion, c(0.1, 0.9, 0, NA_real_))
+  expect_equal(got$below, 1)
+  expect_equal(got$above, 1)
+})
+
+test_that("additive_hp warns where a draw crosses outside the proportions searched", {
+  skip_if_no_ssddata()
+  fits <- test_fits()
+  grid <- ca_draw_grid()
+  # Hold every draw's hazard concentrations below the fixed concentrations, so
+  # no draw reaches one toxic unit within the grid.
+  local_mocked_bindings(
+    hc_draws = function(x, proportion, nboot, ...){
+      matrix(1e-6, nrow = nboot, ncol = length(proportion))
+    })
+  expect_warning(
+    out <- additive_hp(fits, fixed_conc = list(boron = 1, cadmium = 1),
+                       model = "ca", ci = TRUE, nboot = 100),
+    "crossed one toxic unit outside the proportions searched")
+  expect_equal(out$additive_proportions_lcl, grid[length(grid)])
+  expect_equal(out$additive_proportions_ucl, grid[length(grid)])
 })
