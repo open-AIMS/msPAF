@@ -2,15 +2,15 @@
 % Please edit documentation in R/hc_fun.R
 \name{hc_fun}
 \alias{hc_fun}
-\title{Extracts the hazard concentration given the proportion effected.}
+\title{Hazard concentration at a given proportion affected}
 \usage{
 hc_fun(x, proportion, ...)
 }
 \arguments{
-\item{x}{A named list of ssd's of class "fitdists" as fitted by
-\code{\link[ssdtools:ssd_fit_dists]{ssdtools::ssd_fit_dists()}}. Alternatively, a named list of
-concentration-response fits of class "bnecfit" as fitted by
-\code{\link[bayesnec:bnec]{bayesnec::bnec()}}.}
+\item{x}{A single fitted model: an SSD of class "fitdists" as fitted by
+\code{\link[ssdtools:ssd_fit_dists]{ssdtools::ssd_fit_dists()}}, or a concentration-response fit of class
+"bnecfit" as fitted by \code{\link[bayesnec:bnec]{bayesnec::bnec()}}, "drc" as fitted by \code{drc::drm()},
+"glm" as fitted by \code{\link[stats:glm]{stats::glm()}}, or "brmsfit" as fitted by \code{brms::brm()}.}
 
 \item{proportion}{A numeric vector of proportion values to estimate hazard
 concentrations for. These are proportion of the community in the case of a
@@ -18,13 +18,51 @@ fitted ssd, or effect proportions relative to the control in the case of a
 concentration-response fitted model.}
 
 \item{...}{Additional arguments passed through to the underlying method,
-ultimately to \code{\link[ssdtools:ssd_hc]{ssdtools::ssd_hc()}}, \code{\link[ssdtools:ssd_hp]{ssdtools::ssd_hp()}} or
-\code{\link[toxval:ecx]{toxval::ecx()}} depending on the class of \code{x}.}
+ultimately to \code{\link[ssdtools:ssd_hc]{ssdtools::ssd_hc()}}, \code{\link[ssdtools:ssd_hp]{ssdtools::ssd_hp()}},
+\code{\link[toxval:ecx]{toxval::ecx()}} or \code{\link[toxval:effect_at]{toxval::effect_at()}} depending on the class of \code{x}.}
 }
 \description{
-Extracts the hazard concentration given the proportion effected.
+Hazard concentration at a given proportion affected
 }
 \details{
-This function calculates the hazard concentration, given a desired
-proportion of the community effected or individual species endpoint effect.
+For an SSD this is the concentration at which the given fraction of the
+community is affected. For a concentration-response fit it is the
+concentration at which the endpoint is affected by the given proportion,
+relative to the control.
+
+Methods are provided for SSDs of class \code{fitdists} (ssdtools) and for
+concentration-response fits of class \code{bnecfit} (bayesnec), \code{drc} (drc),
+\code{glm} (stats) and \code{brmsfit} (brms). For the concentration-response classes
+the hazard concentration is the ECx from \code{\link[toxval:ecx]{toxval::ecx()}} for a decreasing
+response. toxval computes the ECx of each posterior draw or bootstrap
+replicate (each realisation) from that realisation's own control and span,
+and \code{est}, \code{lcl} and \code{ucl} are the median and the 2.5\% and 97.5\% quantiles
+of those ECx values; the argument \code{prob_vals} sets other quantiles. With
+\code{type = "absolute"} (the default) or \code{type = "relative"} the proportion is
+taken of the control response or the fitted response range, respectively.
+\code{"relative"} is passed to \code{toxval::ecx()} as its \code{"range"} type. \code{\link[=hp_fun]{hp_fun()}}
+uses the same realisations and spans, through \code{\link[toxval:effect_at]{toxval::effect_at()}}.
+
+For \code{drc} and \code{glm} fits toxval draws parametric bootstrap replicates.
+msPAF passes \code{seed = 1} unless another \code{seed} is given, so that repeated
+calls return the same values; \code{n_boot} sets the number of replicates
+(toxval's default is 1,000). For \code{glm} and \code{brmsfit} fits the concentration
+variable \code{x_var} is taken from the fit where it has one candidate, and must
+otherwise be supplied.
+
+A realisation whose curve has no ECx for the target within the
+concentrations evaluated is censored. Where the median or a limit is a
+censored realisation, it is returned as \code{Inf} rather than as the highest
+concentration evaluated, with a warning, and the \code{censored} column gives the
+share of realisations censored. Other arguments in \code{...}, such as \code{x_range}
+and \code{extrapolate}, are passed to \code{toxval::ecx()}.
+The optional \code{xform} function must map finite draws to finite values in
+increasing order. Summary quantiles are computed on the transformed scale,
+with censored draws ranked above finite concentrations. Results with
+left-censored draws are unsupported.
+
+This function requires a single curve. Use \code{\link[=additive_hc]{additive_hc()}}, or
+\code{\link[=additive_predict]{additive_predict()}} for a grid, to treat each level of a grouped or joint
+bayesnec fit as a separate stressor. A \code{bnec_hurdle()} fit gives its
+combined endpoint, and \code{which} is refused.
 }

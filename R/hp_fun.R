@@ -1,26 +1,46 @@
-#' Extracts the proportion effected given a defined toxicant concentration.
-#' 
+#' Proportion affected at a given concentration
+#'
 #' @details
-#' This function calculates the proportion effected given a concentration of
-#' a toxicant. In the case of an SSD, this returns the proportion of the 
-#' community effected. In the case of concentration-response fit, this returns
-#' the proportional effect on the endpoint, relative to control.
+#' For an SSD this is the fraction of the community affected at the supplied
+#' concentration. For a concentration-response fit it is the proportional
+#' effect on the endpoint at that concentration, relative to the control.
 #' The result has one row per input concentration, in input order, including
 #' duplicates.
 #'
-#' For a concentration-response fit of class `bnecfit`, the proportion affected
-#' is `1 - response / control` with `type = "absolute"` (the default), or
-#' `1 - (response - minimum) / (control - minimum)` with `type = "relative"`.
-#' The control is the median predicted response at the lowest observed
-#' concentration, and the minimum is that at the highest. This is the scale
-#' `toxval::ecx()` uses by default, so `hp_fun()` and [hc_fun()] share one
-#' definition of effect.
+#' Methods are provided for SSDs of class `fitdists` (ssdtools) and for
+#' concentration-response fits of class `bnecfit` (bayesnec), `drc` (drc),
+#' `glm` (stats) and `brmsfit` (brms). For the concentration-response classes
+#' the effect comes from [toxval::effect_at()] for a decreasing response, the
+#' inverse of the [toxval::ecx()] calculation used by [hc_fun()]. The effect
+#' is calculated for each posterior draw or bootstrap replicate (each
+#' realisation) from that realisation's own control and span, and `est`,
+#' `lcl` and `ucl` are the median and the 2.5% and 97.5% quantiles of those
+#' effects; `prob_vals` in `...` sets other quantiles. With
+#' `type = "absolute"` (the default) the effect is `1 - response / control`;
+#' with `type = "relative"` the span is the fitted response range over the
+#' concentrations evaluated, passed to toxval as its `"range"` type. Other
+#' arguments in `...`, such as `x_range`, `x_control` and `extrapolate`, are
+#' passed to `toxval::effect_at()`.
+#'
+#' For `drc` and `glm` fits toxval draws parametric bootstrap replicates.
+#' msPAF passes `seed = 1` unless another `seed` is given, so repeated calls,
+#' and calls to [hc_fun()] with the same `seed` and `n_boot`, use the same
+#' replicates. For `glm` and `brmsfit` fits the concentration variable `x_var`
+#' is taken from the fit where it has one candidate, and must otherwise be
+#' supplied.
 #'
 #' Proportions are bounded to \[0, 1\], the range the Independent Action
 #' equation requires (Negri et al. 2020). A value below 0, from a response
 #' above the control as under hormesis, is set to 0. A value above 1 is set to
 #' 1; under `type = "absolute"` a median above 1 means the predicted response
-#' is below zero, and a warning is given.
+#' is below zero, and a warning is given. A concentration below the control
+#' concentration has an effect of 0. A concentration above the highest
+#' concentration evaluated returns `NA`, with a warning, unless `extrapolate`
+#' extends the range.
+#'
+#' This function requires a single curve. Use [additive_hp()] to treat each
+#' level of a grouped or joint bayesnec fit as a separate stressor. A
+#' `bnec_hurdle()` fit gives its combined endpoint, and `which` is refused.
 #'
 #' @references
 #' Negri, A.P., Smith, R.A., King, O., Frangos, J., Warne, M.St.J. and
@@ -28,15 +48,13 @@
 #' for elevated ocean temperatures. *Environmental Science & Technology*,
 #' 54(2), 1102-1110. \doi{10.1021/acs.est.9b05961}
 #'
+# Keep params_dispatch above params: roxygen2 fills x from the first tag.
+#' @inheritParams params_dispatch
 #' @inheritParams params
 #' 
 #' @importFrom ssdtools ssd_hp
-#' @importFrom bayesnec bnec_newdata
-#' @importFrom brms posterior_epred
-#' @importFrom dplyr bind_rows filter select mutate
-#' @importFrom stats quantile
-#' @importFrom tibble rownames_to_column
-#' @importFrom tidyr pivot_longer pivot_wider starts_with
+#' @importFrom tibble tibble
+#' @importFrom toxval effect_at toxval_predict
 #'
 #' @export
 hp_fun <- function(x, conc, ...){
@@ -56,73 +74,83 @@ hp_fun.fitdists <- function(x, conc, ...){
 #'
 #' @export
 hp_fun.bnecfit <- function(x, conc, type = "absolute", ...){
+  chk_bnec_class(x)
+  hp_toxval(x, conc, type, ...)
+}
 
+#' @noRd
+#'
+#' @export
+hp_fun.drc <- function(x, conc, type = "absolute", ..., seed = 1L){
+  hp_toxval(x, conc, type, ..., seed = seed)
+}
+
+#' @noRd
+#'
+#' @export
+hp_fun.glm <- function(x, conc, type = "absolute", ..., x_var = fitted_x_var(x), seed = 1L){
+  hp_toxval(x, conc, type, ..., x_var = x_var, seed = seed)
+}
+
+#' @noRd
+#'
+#' @export
+hp_fun.brmsfit <- function(x, conc, type = "absolute", ..., x_var = fitted_x_var(x)){
+  hp_toxval(x, conc, type, ..., x_var = x_var)
+}
+
+#' Proportion affected at supplied concentrations from `toxval::effect_at()`
+#'
+#' @param x A concentration-response fit accepted by `toxval::effect_at()`.
+#' @param conc A numeric vector of finite concentrations.
+#' @param type `"absolute"` or `"relative"`.
+#' @param ... Passed to `toxval::effect_at()`, and its prediction arguments to
+#'   `toxval::toxval_predict()` to find the control concentration.
+#' @return A tibble with columns `conc`, `lcl`, `est` and `ucl`, one row per
+#'   element of `conc`, with proportions bounded to \[0, 1\].
+#' @noRd
+hp_toxval <- function(x, conc, type = "absolute", ...){
   type <- match.arg(type, c("absolute", "relative"))
+  # toxval 2.0.0 calls the span that msPAF names "relative" "range".
+  effect_type <- if (type == "relative") "range" else type
 
-  bnec_dat <- bnec_newdata(x, resolution = 2)
-  var_names <- colnames(bnec_dat)
-  if(length(var_names)==2){
-    conc_dat <- data.frame(conc, tot = 1)
-  } else {
-    conc_dat <- data.frame(conc)
+  # toxval::effect_at() returns effects as proportions of the span, not
+  # percentages, so no conversion is needed.
+  vals <- muffle_toxval_range(
+    do.call(stressor_metric,
+            c(list(effect_at, x, x = conc, type = effect_type),
+              list(...), hurdle_which(x, ...)))
+  )
+  vals <- vals[vals$direction == "decreasing", , drop = FALSE]
+  curve_cols <- intersect(c("group", "response"), names(vals))
+  if (length(curve_cols) && nrow(unique(as.data.frame(vals)[curve_cols])) > 1L) {
+    stop("hp_fun() requires one concentration-response curve per fit. ",
+         "Supply a single curve or pool the groups.", call. = FALSE)
   }
-  colnames(conc_dat) <- var_names   
+  out <- tibble(conc = conc, lcl = vals$conf.low, est = vals$estimate,
+                ucl = vals$conf.high)
+  bounds <- c("lcl", "est", "ucl")
 
-  new_dat_limits <- bnec_dat
-  new_dat <- conc_dat
-  
-  pred_vars_limits <- apply(posterior_epred(object = x, newdata = new_dat_limits,
-                                     re_formula = NA), 
-                     MARGIN = 2, FUN = quantile, probs = c(0.025, 0.5, 0.975))
-  # posterior_epred() on a bayesmanecfit returns a malformed matrix for a
-  # one-row newdata, so predict two copies and keep the first column.
-  prediction_dat <- new_dat
-  if(nrow(new_dat) == 1 && inherits(x, "bayesmanecfit")) {
-    prediction_dat <- new_dat[c(1L, 1L), , drop = FALSE]
+  # effect_at() gives NA below the control and above the evaluated range, and
+  # names neither, so read the range from a two-point prediction.
+  undefined <- is.na(out$est)
+  if (any(undefined)) {
+    grid <- do.call(toxval_range, c(list(x), list(...), hurdle_which(x, ...)))
+    below <- undefined & conc < grid[1]
+    out[below, bounds] <- 0
+    above <- undefined & conc > grid[2]
+    warn_undefined_effect(conc[above], conc[undefined & !below & !above])
   }
-  pred_draws <- posterior_epred(object = x, newdata = prediction_dat, re_formula = NA)
-  pred_vars <- apply(pred_draws[, seq_len(nrow(new_dat)), drop = FALSE],
-                     MARGIN = 2, FUN = quantile, probs = c(0.025, 0.5, 0.975))
-  rownames(pred_vars_limits) <- c("lcl", "est", "ucl")
-  # The proportion affected falls as the response rises, so the 2.5% quantile
-  # of the response gives the upper limit of the proportion.
-  rownames(pred_vars) <- c("ucl", "est", "lcl")
-  colnames(pred_vars) <- paste0("X", seq_len(nrow(new_dat)))
-  
-  pred_dat <- pred_vars |>  
-    data.frame() |>
-    rownames_to_column(var="estimate") |> 
-    pivot_longer(cols = starts_with("X"), names_to = "names", values_to = "value") |> 
-    mutate(names=as.numeric(gsub("X", "", names))) 
-  pred_dat$conc <- new_dat[pred_dat$names, 1]
-  
-  control_dat <- pred_vars_limits |>  
-    data.frame() |>
-    rownames_to_column(var="estimate") |> 
-    pivot_longer(cols = starts_with("X"), names_to = "names", values_to = "value") |> 
-    mutate(names=as.numeric(gsub("X", "", names))) 
-  control_dat$conc <- new_dat_limits[control_dat$names, 1]
-  
-  control_val <- control_dat |> 
-    filter(estimate=="est" & conc == min(conc)) |> 
-    select(value) |> 
-    unlist()
-  min_val <- control_dat |> 
-    filter(estimate=="est" & conc == max(conc)) |> 
-    select(value) |> 
-    unlist()
-  
-  if(type == "absolute") { min_val <- 0 } 
-  
-  dif_val <- control_val-min_val
-  # Widen by input position so repeated concentrations retain separate rows.
-  out <- pred_dat |>
-    mutate(proportion=(1-(value - min_val)/dif_val)) |>
-    select(names, estimate, proportion, conc) |>
-    pivot_wider(names_from = estimate, values_from = proportion) |>
-    select(conc, lcl, est, ucl)
+  partial <- vals$excluded > 0 & vals$excluded < 1
+  if (any(partial)) {
+    warning("The effect is undefined for up to ",
+            signif(100 * max(vals$excluded[partial]), 3),
+            "% of realisations at concentration(s) ",
+            paste(signif(conc[partial], 4), collapse = ", "),
+            "; their quantiles use the remaining realisations.", call. = FALSE)
+  }
 
-  n_below_zero <- sum(out$est > 1)
+  n_below_zero <- sum(out$est > 1, na.rm = TRUE)
   if(type == "absolute" && n_below_zero > 0) {
     warning("The median predicted response is below zero at ", n_below_zero,
             " concentration(s), giving a proportion affected above 1; set to 1. ",
@@ -131,8 +159,45 @@ hp_fun.bnecfit <- function(x, conc, type = "absolute", ...){
   }
 
   # additive_*() apply 1 - prod(1 - p), which needs p on [0, 1].
-  bounds <- c("lcl", "est", "ucl")
   out[bounds] <- lapply(out[bounds], function(p) pmin(pmax(p, 0), 1))
   out
 }
 
+#' Warn that no effect is defined at some concentrations
+#'
+#' @param above Concentrations above the highest concentration evaluated.
+#' @param other Other concentrations at which every realisation is undefined.
+#' @return `NULL`, invisibly.
+#' @noRd
+warn_undefined_effect <- function(above, other){
+  fmt <- function(z) paste(signif(sort(unique(z)), 4), collapse = ", ")
+  msg <- c(
+    if (length(above)) paste0(
+      "Concentration(s) ", fmt(above), " are above the highest concentration ",
+      "evaluated and return NA; see `extrapolate` in toxval::effect_at()."),
+    if (length(other)) paste0(
+      "The effect is undefined for every realisation at concentration(s) ",
+      fmt(other), ", which return NA.")
+  )
+  if (length(msg)) {
+    warning(paste(msg, collapse = " "), call. = FALSE)
+  }
+  invisible(NULL)
+}
+
+#' Evaluate a call to `toxval::effect_at()`, muffling its range warning
+#'
+#' toxval's warning has no condition class, so its text is matched.
+#' [hp_fun()] gives its own warning naming the concentrations.
+#'
+#' @param expr A call to `toxval::effect_at()`.
+#' @return The value of `expr`.
+#' @noRd
+muffle_toxval_range <- function(expr){
+  withCallingHandlers(expr, warning = function(w) {
+    if (grepl("exceed an evaluated range and return NA", conditionMessage(w),
+              fixed = TRUE)) {
+      invokeRestart("muffleWarning")
+    }
+  })
+}

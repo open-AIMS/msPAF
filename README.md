@@ -1,214 +1,197 @@
 
 <!-- README.md is generated from README.Rmd. Please edit that file -->
 
-# msPAF with ssdtools
+# msPAF
 
-`msPAF` is an R package for predicting additive toxicity effects on
-species or communities under multiple stressors. Joint toxicity from two
-or more contaminants and/or stressors is estimated using the Independent
-Action (Response Addition) model, which calculates the sum of
-probabilistic risks when the stressors do not interact and have
-different modes of action (de Zwart and Posthuma 2005 Environmental
-Toxicology and Chemistry 24(10), 2665-2676).
+Water quality guideline values are derived for one contaminant at a
+time, while the species they protect are usually exposed to several
+contaminants and other stressors together, so the proportion of a
+community affected in the field may be greater than the value derived
+for any single contaminant suggests (de Zwart & Posthuma 2005
+*Environmental Toxicology and Chemistry* 24(10), 2665-2676; Negri et
+al. 2020 *Environmental Science & Technology* 54(2), 1102-1110). `msPAF`
+estimates that joint proportion from species sensitivity distributions,
+or from concentration–response curves, that have already been fitted,
+one for each stressor. It implements the methods of Negri et al. (2020),
+which adjust tropical marine guideline values for elevated ocean
+temperature.
 
-While `ms` originally referred to `multi-substance`, we adopt the
-broader interpretation of `multi-stressor` as outlined Negri, et
-al. 2020 (Environmental Science and Technology, 54(2), pp.1102-1110),
-reflecting the packages applicability to both chemical and non-chemical
-stressors . The term `PAF` refers to the
-`Potentially Affected Fraction`, derived from models predicting joint
-toxicity based on 2 or more Species Sensitivity Distributions (SSD).
-SSDs are cumulative probability distributions fitted to toxicity data
-across multiple species, as described by Posthuma et al. (2001). Thus
-`msPAF` estimates the proportion of a community (represented by the SSD)
-potentially affected by the combined stressors.
+While `ms` originally referred to multi-substance, we adopt the broader
+interpretation of multi-stressor outlined by Negri et al. (2020),
+reflecting the package’s applicability to both chemical and non-chemical
+stressors. `PAF` refers to the potentially affected fraction, the
+proportion of a community expected to be affected at a given
+concentration.
 
-The current versions of msPAF accepts SSDs generated fitted via the
-`ssdtools` package, which uses Maximum Likelihood to fit distributions
-such as the gamma, log-logistic, log-normal and Weibull to censored
-and/or weighted data, and returns a model averaged SSD.
+## The mixture models
 
-We have extended the `msPAF` methodology estimate the Potentially
-Affected Fraction for individual species, calculated as the percentage
-effect relative to the control under the assumption of additive
-toxicity. Here, `Fraction` refers to the proportional or percentage
-effect, analogous to the `x` in an `ECx` estimate. The package currently
-supports concentration response curves fitted by the package `bayesnec`,
-which uses Hamiltonian Monte Carlo to fit a range of non-linear models
-to concentration response data using Bayesian methods.
+Joint toxicity is estimated with either of the two mixture models of de
+Zwart and Posthuma (2005), chosen with the `model` argument of each
+additive function. Independent Action, or response addition
+(`model = "ia"`, the default), multiplies the unaffected fractions of
+the stressors, and applies where they do not interact and act by
+different modes of action. Concentration addition (`model = "ca"`) takes
+the joint concentrations at a proportion affected `p` to be those whose
+toxic units sum to one, each stressor’s toxic unit being its
+concentration divided by its own hazard concentration at `p`, and
+applies where the stressors share a mode of action.
+
+The models differ in a second respect. Concentration addition evaluates
+the same percentile of each distribution, and those percentiles describe
+one species only where sensitivity is completely positively correlated
+across the stressors, while the product Independent Action takes instead
+assumes that the species rankings are independent. Concentration
+addition also requires each stressor to be fitted on a concentration
+scale on which zero means absence, because a toxic unit scales potency
+from zero; temperature in degrees has no such origin, and only
+Independent Action applies to it. Which model applies is a property of
+the stressors and not of the fitted objects, and `msPAF` does not test
+either condition.
+
+## The fitted objects accepted
+
+`msPAF` combines fitted objects and fits nothing itself. It accepts a
+species sensitivity distribution fitted with `ssdtools` (Thorley et
+al. 2025 *Journal of Open Source Software* 10(105), 7492), which uses
+maximum likelihood to fit distributions such as the gamma, log-logistic,
+log-normal and Weibull to censored or weighted data and returns a
+model-averaged distribution. It also accepts a concentration–response
+curve fitted with `bayesnec`, `drc`, `stats::glm()` or `brms`, each of
+which is reached through `toxval`.
+
+For a species sensitivity distribution, a proportion is the fraction of
+the community affected, which is what a hazard concentration such as an
+HC5 is derived from (Fox et al. 2021 *Environmental Toxicology and
+Chemistry* 40(2), 293-308). For a concentration–response fit it is the
+proportional effect on the endpoint of one species relative to the
+control, analogous to the `x` in an `ECx`. Because these are different
+quantities, the additive functions refuse a list that mixes a species
+sensitivity distribution with a concentration–response fit.
 
 ## Installation
 
-To install the latest version of `ssdtools` from
-[CRAN](https://CRAN.R-project.org/package=ssdtools)
-
-``` r
-install.packages("ssdtools")
-```
-
-To install the latest development version of `msPAF` from
-[GitHub](https://github.com/open-AIMS/msPAF)
+`msPAF` is available from GitHub and not from CRAN, because its
+dependency `toxval` is also an open-AIMS package. The `Remotes` field of
+its `DESCRIPTION` file names the versions of `toxval` and `bayesnec` to
+install, so `remotes` obtains both with the package.
 
 ``` r
 if (!requireNamespace("remotes")) {
   install.packages("remotes")
 }
-remotes::install_github("open-aims/msPAF", ref = "main")
+remotes::install_github("open-aims/msPAF")
 ```
 
-## Introduction
+The development version is on the `predev` branch, installed by adding
+`ref = "predev"`. `ssdtools` is on CRAN
+(`install.packages("ssdtools")`), and `msPAF` imports it without
+attaching it, so `library(ssdtools)` is needed for the `ssdtools`
+functions used below.
 
-`ssdtools` accesses examples SSD data from the
-[ssddata](https://CRAN.R-project.org/package=ssddata) package for a
-range of chemicals. We will use the Boron and Cadmium datasets here as a
-two component mixture example.
+## Example
+
+Boron and cadmium act by different modes of action, so Independent
+Action applies to a mixture of them. Both datasets are supplied by the
+`ssddata` package, and each stressor is fitted separately and passed in
+a named list, whose names become the stressor columns of the output.
 
 ``` r
 library(ssdtools)
-ssddata::ccme_boron
-#> # A tibble: 28 × 6
-#>    Chemical Species                  Conc Group        Units Medium    
-#>    <chr>    <chr>                   <dbl> <fct>        <chr> <chr>     
-#>  1 Boron    Oncorhynchus mykiss       2.1 Fish         mg/L  Freshwater
-#>  2 Boron    Ictalurus punctatus       2.4 Fish         mg/L  Freshwater
-#>  3 Boron    Micropterus salmoides     4.1 Fish         mg/L  Freshwater
-#>  4 Boron    Brachydanio rerio        10   Fish         mg/L  Freshwater
-#>  5 Boron    Carassius auratus        15.6 Fish         mg/L  Freshwater
-#>  6 Boron    Pimephales promelas      18.3 Fish         mg/L  Freshwater
-#>  7 Boron    Daphnia magna             6   Invertebrate mg/L  Freshwater
-#>  8 Boron    Opercularia bimarginata  10   Invertebrate mg/L  Freshwater
-#>  9 Boron    Ceriodaphnia dubia       13.4 Invertebrate mg/L  Freshwater
-#> 10 Boron    Entosiphon sulcatum      15   Invertebrate mg/L  Freshwater
-#> # ℹ 18 more rows
-ssddata::ccme_cadmium
-#> # A tibble: 36 × 6
-#>    Chemical Species                   Conc Group Units Medium    
-#>    <chr>    <chr>                    <dbl> <fct> <chr> <chr>     
-#>  1 Cadmium  Oncorhynchus mykiss       0.23 Fish  ug/L  Freshwater
-#>  2 Cadmium  Salvelinus confluentus    0.83 Fish  ug/L  Freshwater
-#>  3 Cadmium  Cottus bairdi             0.96 Fish  ug/L  Freshwater
-#>  4 Cadmium  Salmo salar               0.99 Fish  ug/L  Freshwater
-#>  5 Cadmium  Acipenser transmontanus   1.14 Fish  ug/L  Freshwater
-#>  6 Cadmium  Prosopium williamsoni     1.25 Fish  ug/L  Freshwater
-#>  7 Cadmium  Salmo trutta              1.36 Fish  ug/L  Freshwater
-#>  8 Cadmium  Salvelinus fontinalis     2.23 Fish  ug/L  Freshwater
-#>  9 Cadmium  Oncorhynchus tshawytscha  2.29 Fish  ug/L  Freshwater
-#> 10 Cadmium  Pimephales promelas       2.36 Fish  ug/L  Freshwater
-#> # ℹ 26 more rows
+library(msPAF)
+
+fits <- list(
+  boron = ssd_fit_dists(ssddata::ccme_boron),
+  cadmium = ssd_fit_dists(ssddata::ccme_cadmium)
+)
 ```
 
-We start by fitting the default `ssdtools` distributions are fit using
-`ssd_fit_dists()`, to create a named list of `ssdtools` `fitdists`
-objects for the chemicals for which we want to explore additive
-toxicity.
+`additive_hp()` estimates the joint proportion affected at
+concentrations fixed for each stressor. Taking each contaminant at its
+own 5 per cent hazard concentration gives a check on the arithmetic,
+because the product of two unaffected fractions of 0.95 is known in
+advance.
 
 ``` r
-fits <- list(boron = ssd_fit_dists(ssddata::ccme_boron), 
-             cadmium = ssd_fit_dists(ssddata::ccme_cadmium))
-             
+hc5 <- lapply(fits, function(f) ssd_hc(f, proportion = 0.05)$est)
+
+additive_hp(fits, fixed_conc = hc5)
+#>      boron   cadmium additive_proportions
+#> 1 1.256778 0.1475882               0.0975
 ```
 
-The resulting fitted distributions can be quickly plotted using
-`autoplot`
+The joint proportion affected is 0.0975, which is `1 - 0.95 * 0.95` and
+almost twice the 0.05 that either contaminant would affect by itself.
+Proportions are on \[0, 1\] throughout `msPAF`.
+
+`additive_hc()` estimates the concentrations meeting a target joint
+proportion. For a single stressor that is a point, and for two stressors
+it is a curve, because a reduction in one of them can be offset by an
+increase in the other.
+
+``` r
+hc_curves <- additive_hc(fits, proportion = c(0.05, 0.1))
+head(hc_curves)
+#> # A tibble: 6 × 4
+#>     boron cadmium additive_proportions proportion
+#>     <dbl>   <dbl>                <dbl> <fct>     
+#> 1 0         0.148               0.05   0.05      
+#> 2 0.00227   0.148               0.0501 0.05      
+#> 3 0.00227   0.147               0.05   0.05      
+#> 4 0.0140    0.146               0.05   0.05      
+#> 5 0.0160    0.146               0.05   0.05      
+#> 6 0.0290    0.145               0.05   0.05
+```
 
 ``` r
 library(ggplot2)
-library(ggpubr)
 
-theme_set(theme_bw())
-
-plot_list <- lapply(fits, FUN = function(p){
-  autoplot(p) +
-    scale_colour_ssd()  
-})
-
-ggarrange(plotlist = plot_list, common.legend = TRUE, labels = names(plot_list))
-```
-
-![](man/figures/README-unnamed-chunk-5-1.png)<!-- --> We can obtain
-predictions of the additive proportion of species affected across both
-chemicals using
-
-``` r
-library(msPAF)
-plot_dat <- additive_predict(fits)
-head(plot_dat)
-#>       boron    cadmium additive_proportions
-#> 1 0.2672578 0.04869861               0.0199
-#> 2 0.5310847 0.04869861               0.0298
-#> 3 0.7829869 0.04869861               0.0397
-#> 4 1.0239697 0.04869861               0.0496
-#> 5 1.2567784 0.04869861               0.0595
-#> 6 1.4843001 0.04869861               0.0694
-```
-
-For two contaminants, these can be visualized as a surface.
-
-``` r
-library(plotly)
-z=plot_dat$additive_proportions
-y=plot_dat$boron
-x=plot_dat$cadmium
-dat <- data.frame(z,y,x)
-plot_ly(z = ~xtabs(z ~ x + y), data = dat) |> 
-  add_surface() 
-```
-
-The model-averaged additive 1, 5, 10 and 20% hazard concentration can be
-estimated via `additive_hc`. Note that for two contaminants, these form
-a curve.
-
-``` r
-hc_vals_out <- additive_hc(fits)
-hc_vals_out
-#> # A tibble: 720 × 4
-#>    boron  cadmium additive_proportions proportion
-#>    <dbl>    <dbl>                <dbl> <fct>     
-#>  1 0.267 0.000637               0.0101 0.01      
-#>  2 0.264 0.00185                0.0101 0.01      
-#>  3 0.261 0.00320                0.0101 0.01      
-#>  4 0.258 0.00454                0.0101 0.01      
-#>  5 0.255 0.00583                0.0101 0.01      
-#>  6 0.252 0.00705                0.0101 0.01      
-#>  7 0.249 0.00820                0.0101 0.01      
-#>  8 0.246 0.00928                0.0101 0.01      
-#>  9 0.243 0.0103                 0.0101 0.01      
-#> 10 0.240 0.0113                 0.0101 0.01      
-#> # ℹ 710 more rows
-```
-
-For only two contaminants, these co-dependence curves can easily be
-visualized.
-
-``` r
-hc_vals_out |> 
-  ggplot(aes(x=boron, y=cadmium, colour = proportion)) +
-  geom_smooth(se=FALSE) +
+ggplot(hc_curves, aes(x = boron, y = cadmium, colour = proportion)) +
+  geom_path() +
+  labs(x = "Boron (mg/L)", y = "Cadmium (µg/L)") +
   theme_bw()
-#> `geom_smooth()` using method = 'loess' and formula = 'y ~ x'
 ```
 
-![](man/figures/README-unnamed-chunk-9-1.png)<!-- --> The model-averaged
-additive hazard proportion values can be obtained via `additive_hp` by
-providing the list of fitted SSDs and a named list of concentrations for
-each contaminant.
+<img src="man/figures/README-curves-1.png" alt="Two co-dependence curves, for joint proportions affected of 0.05 and 0.1, on axes of boron in mg per litre and cadmium in micrograms per litre. Both curves bow towards the origin and end on an axis, where one contaminant is absent and the other is at its own hazard concentration."  />
+
+The rows of each curve are ordered from one axis to the other, so
+`geom_path()` draws it without further sorting. Where a stressor is
+drawn on a log scale, keep only the rows with a positive concentration
+in the column plotted on that axis.
+
+`additive_predict()` estimates the joint proportion affected over a grid
+crossing the proportions of each stressor, which for two stressors can
+be drawn as a response surface, and `additive_contribution()` divides
+the joint proportion among the stressors. Each of `additive_hp()`,
+`additive_hc()` and `additive_predict()` also accepts `ci = TRUE`, which
+adds lower and upper limits to the quantity it estimates.
+
+## Articles
+
+Three vignettes are supplied with the package, divided by the class of
+fitted object rather than by mixture model.
 
 ``` r
-hp_vals_out <- additive_hp(fits, 
-                           fixed_conc = list(boron = c(1, 5, 10), 
-                                       cadmium = c(0.1, 0.2)))
-hp_vals_out
-#>   boron cadmium additive_proportions
-#> 1     1     0.1           0.06779069
-#> 2     5     0.1           0.23094237
-#> 3    10     0.1           0.38846537
-#> 4     1     0.2           0.10759568
-#> 5     5     0.2           0.26378084
-#> 6    10     0.2           0.41457767
+vignette("getting-started", package = "msPAF")
+vignette("mixture-models", package = "msPAF")
+vignette("species-sensitivity-distributions", package = "msPAF")
 ```
 
-## Further Information
+*Getting started* covers installation, the mixture models, the classes
+of fitted object accepted and the additive functions. *Mixture models*
+gives what each model assumes, how a mixture spanning several modes of
+action is assigned to them, and how the interval limits differ between
+them. *Species sensitivity distributions* works through the additive
+functions under both models, on a pair of contaminants acting by
+different modes of action and on three herbicides sharing one.
 
-`bayesnec` is provided by the [Australian Institute of Marine
-Science](https://www.aims.gov.au/) under the GPL-2 License
+## Further information
+
+`msPAF` is provided by the [Australian Institute of Marine
+Science](https://www.aims.gov.au/) under the GPL-2 licence
 ([GPL-2](https://opensource.org/license/gpl-2-0)).
+
+The package is under development. We are keen to receive feedback on its
+use, and especially a [bug
+report](https://github.com/open-AIMS/msPAF/issues) that includes a
+self-contained reproducible example of the unexpected behaviour, which
+is what allows us to reproduce and correct it.

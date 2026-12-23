@@ -2,35 +2,188 @@
 % Please edit documentation in R/additive_hp.R
 \name{additive_hp}
 \alias{additive_hp}
-\title{Calculates the additive proportion effected given concentrations of two or
-more intoxicants.}
+\title{Additive proportion affected by fixed stressors}
 \usage{
-additive_hp(x, fixed_conc, expand = TRUE, ...)
+additive_hp(
+  x,
+  fixed_conc = NA,
+  expand = TRUE,
+  ...,
+  fixed_prop = NA,
+  model = c("ia", "ca"),
+  xform = identity,
+  ci = FALSE,
+  level = 0.95,
+  nboot = 1000
+)
 }
 \arguments{
 \item{x}{A named list of ssd's of class "fitdists" as fitted by
-\code{\link[ssdtools:ssd_fit_dists]{ssdtools::ssd_fit_dists()}}. Alternatively, a named list of
-concentration-response fits of class "bnecfit" as fitted by
-\code{\link[bayesnec:bnec]{bayesnec::bnec()}}.}
+\code{\link[ssdtools:ssd_fit_dists]{ssdtools::ssd_fit_dists()}}, concentration-response fits of class
+"bnecfit" as fitted by \code{\link[bayesnec:bnec]{bayesnec::bnec()}}, "drc" as fitted by \code{drc::drm()},
+"glm" as fitted by \code{\link[stats:glm]{stats::glm()}}, or "brmsfit" as fitted by \code{brms::brm()}.
+The additive functions take SSDs only or concentration-response fits only,
+and refuse a list that mixes them: both mixture models combine quantities of
+one kind, the fraction of species affected for an SSD or the effect on one
+species' endpoint for a concentration-response fit. Concentration-response
+fits combined in one list should describe the same species and endpoint.
+Both models combine exposures that occur together, Independent Action by
+multiplying their unaffected fractions and concentration addition by summing
+their toxic units, and that assumption applies to every stressor in \code{x}.
+Nothing in msPAF checks that they co-occur.
 
-\item{fixed_conc}{List of concentrations series to use for additive HC
-estimation.}
+The additive functions also accept \code{bayesnecgroupfit} and \code{bayesnecjointfit}
+objects from \code{bayesnec::bnec_group()} and \code{bayesnec::bnec_joint()}. Supply
+each object once, for example \code{x = list(metals = fit)}. Its levels replace
+the list entry in fitted order. For levels named copper and zinc, use
+\code{fixed_conc = list(copper = 1, zinc = 2)}. The enclosing name \code{metals}
+is discarded. All resulting stressor names must be unique.
 
-\item{expand}{Should fixed concentrations be expanded to include all
-combinations of values supplied, or should these be used as specific
-combinations only.}
+A fitted grouping factor often fails the co-occurrence assumption above:
+plates, time points and climate scenarios are alternative conditions rather
+than exposures that occur together, and a product over them has no meaning.
+Levels are evaluated separately (\code{pool = "none"}), by default relative to
+each level's own control. A numeric extrapolation limit must cover all
+levels of the fit.
+
+A \code{bayesnechurdlefit} from \code{bayesnec::bnec_hurdle()} is one stressor, not
+several, and is read as its combined endpoint: the expected response per
+unit exposed, measured against the control as bayesnec calculates it. The
+\code{which} argument of toxval is refused, because the forward and inverse
+calculations must measure the same endpoint. To use one part of a hurdle
+fit, supply that part as a stressor of its own, as in
+\code{x = list(copper = fit$survival, zinc = other_fit)}; each part is an
+ordinary \code{bayesnecfit} or \code{bayesmanecfit}.
+
+Both effect types are defined on a hurdle fit's combined curve. \code{bayesnec}
+refuses its own \code{type = "relative"} there, because the combined curve has no
+single fitted asymptote, but msPAF's \code{type = "relative"} is passed to toxval
+as its \code{"range"} type, the span from the combined control to the lowest
+combined response over the concentrations evaluated, which needs no
+asymptote.}
+
+\item{fixed_conc}{A named list of concentration vectors for fixed stressors.}
+
+\item{expand}{If \code{TRUE}, cross all values supplied in \code{fixed_conc} and
+\code{fixed_prop}. If \code{FALSE}, pair the values elementwise. All vectors must
+have the same length for elementwise pairing.}
 
 \item{...}{Additional arguments passed through to the underlying method,
-ultimately to \code{\link[ssdtools:ssd_hc]{ssdtools::ssd_hc()}}, \code{\link[ssdtools:ssd_hp]{ssdtools::ssd_hp()}} or
-\code{\link[toxval:ecx]{toxval::ecx()}} depending on the class of \code{x}.}
+ultimately to \code{\link[ssdtools:ssd_hc]{ssdtools::ssd_hc()}}, \code{\link[ssdtools:ssd_hp]{ssdtools::ssd_hp()}},
+\code{\link[toxval:ecx]{toxval::ecx()}} or \code{\link[toxval:effect_at]{toxval::effect_at()}} depending on the class of \code{x}.}
+
+\item{fixed_prop}{A named list of proportion vectors for fixed stressors.}
+
+\item{model}{The mixture model: \code{"ia"} for Independent Action (response
+addition), the default, or \code{"ca"} for concentration addition. Independent
+Action multiplies the unaffected fractions, \code{1 - prod(1 - p)}, and applies
+where the stressors act by different modes of action. Concentration addition
+takes the joint concentrations at a proportion affected \code{p} to be those
+satisfying \code{sum(C_i / HC_p,i) = 1}, each \verb{HC_p,i} being that stressor's own
+hazard concentration at \code{p}, and applies where the stressors share a mode of
+action. The result gains no column, because the model is a property of the
+call. No existing call changes its result.
+
+The two models differ in a second respect as well. Solving
+\code{sum(C_i / HC_p,i) = 1} reads the \code{p}-th percentile of every stressor's
+distribution, which is one species only where species tolerance is completely
+positively correlated across the stressors, and the product Independent
+Action takes instead assumes the species rankings are independent (de Zwart
+and Posthuma 2005). Both conditions are properties of the stressors rather
+than of the fits, and msPAF checks neither. For a concentration-response fit
+there is one species, so no such assumption arises and \code{"ca"} is Loewe
+additivity as ordinarily defined.
+
+A toxic unit presumes that zero concentration means no effect and that
+potency scales from zero, so \code{"ca"} requires every element of \code{x} to be
+fitted on a concentration scale with that origin. Temperature in degrees has
+none, and nothing in a fitted object reveals its units, so this is a
+requirement on the caller rather than a check. \code{"ca"} also assumes the
+inversion-consistent hazard concentration, which ssdtools obtains by solving
+\code{G(u) = p} on the model-averaged cumulative distribution function and msPAF
+takes from its \code{multi_est = TRUE} default. A \code{multi_est = FALSE} in \code{...} is
+passed to \code{\link[ssdtools:ssd_hc]{ssdtools::ssd_hc()}} for every stressor and estimates each hazard
+concentration as a weighted mean of the component distributions' own values,
+which is not in general a quantile of the model-averaged distribution, so the
+proportion affected at \code{HC_p} is then not \code{p}.}
+
+\item{xform}{Increasing function that transforms finite hazard-concentration draws.
+The additive functions require \code{identity}.}
+
+\item{ci}{If \code{TRUE}, add lower and upper interval limits after each estimated
+quantity. Draws stay matched across levels of a joint posterior.
+Separate fits, including levels fitted separately by \code{bnec_group()},
+are assumed independent. If they share a control,
+positive dependence can make intervals for the joint effect too narrow.
+Use \code{\link[=set.seed]{set.seed()}} before the call to reproduce random pairing and bootstraps.}
+
+\item{level}{Central interval probability, strictly between 0 and 1.
+With \code{ci = TRUE}, use this instead of \code{prob_vals}.}
+
+\item{nboot}{Number of bootstrap replicates for intervals and maximum number
+of draws to pair, at least 10. Fewer than 100 may give unstable limits.
+Pairing uses the smallest available draw count, without replacement.
+More replicates take longer. If supplied, \code{n_boot} must agree with \code{nboot}
+when computing intervals.}
 }
 \description{
-Calculates the additive proportion effected given concentrations of two or
-more intoxicants.
+Additive proportion affected by fixed stressors
 }
 \details{
-This function calculates the additive proportion of the community effected, or
-additive individual species endpoint response effect
-across two or more input ssds, or input concentration response models,
-as input via a named list.
+Supply each stressor in exactly one of \code{fixed_conc} and \code{fixed_prop}.
+Supply \code{fixed_prop} by name. Each fixed vector must contain at least one
+value. Fixed proportions must be numeric and non-missing, on [0, 1]. The
+result has one concentration column per stressor in the order of \code{x},
+followed by \code{additive_proportions}. For \code{fixed_prop}, \code{\link[=predict_fun]{predict_fun()}}
+supplies the concentration and the input proportion is used directly in
+Independent Action. A proportion of 0 is reported at concentration 0.
+An SSD concentration at proportion 1 can be \code{Inf}.
+
+Under \code{model = "ca"} the joint proportion affected is the \code{p} at which the
+scenario's concentrations are one toxic unit in total, found by solving
+\code{sum(C_i / HC_p,i) = 1} with \code{\link[stats:uniroot]{stats::uniroot()}}. The sum decreases strictly
+in \code{p}, so the root is unique. Each stressor's own proportion affected is not
+used, and none is predicted for a stressor fixed by concentration. The root
+is searched between 1e-10 and 1 - 1e-10; a scenario whose toxic-unit sum does
+not cross 1 within those bounds is returned at the bound it fell outside,
+with a warning. A scenario with no toxic units at all is returned at 0.
+
+For a concentration-response fit, a hazard concentration above the highest
+concentration evaluated is returned as \code{Inf} (see \code{\link[=hc_fun]{hc_fun()}}). The row and
+its supplied proportion are retained, and one warning lists the stressors
+and proportions with censored concentrations. Under \code{model = "ca"} such a
+row has no toxic-unit sum, so its joint proportion affected is \code{NA}. A
+hazard concentration of \code{Inf} at the proportion being solved for is a
+stressor with no effect, which contributes a toxic unit of zero.
+
+Arguments in \code{...} go to \code{\link[=hp_fun]{hp_fun()}} for \code{fixed_conc} and \code{\link[=predict_fun]{predict_fun()}}
+for \code{fixed_prop}, so options such as \code{type}, \code{x_range} and \code{x_control} give
+both directions the same control and span.
+
+With \code{ci = TRUE}, the joint limits (\code{additive_proportions_lcl} and
+\code{additive_proportions_ucl}) are quantiles of the mixture model applied within
+each draw, to draws paired randomly between fits and matched within a joint
+fit. Each pairing is reused across scenarios. Supplied proportions stay fixed
+and their estimated concentrations receive \verb{_lcl} and \verb{_ucl} limits. A limit
+can be \code{Inf} even when the estimate is finite, and an SSD limit at a
+proportion of 1 can be \code{Inf}. Supplied concentrations have no concentration
+interval. Generating draws adds a second prediction for each fit.
+
+Under \code{model = "ia"}, both joint limits equal the estimate where every
+stressor is fixed by proportion, because each fixed proportion is then an
+exact input.
+
+Under \code{model = "ca"} the joint proportion affected is solved in every draw.
+Each stressor's hazard concentrations are drawn once on a shared grid of 200
+proportions, evenly spaced on the normal quantile scale across the
+proportions searched, and each draw's crossing of one toxic unit is
+interpolated on that grid, because solving every draw exactly would need a
+hazard concentration per draw per iteration. On two \code{ssddata} distributions
+the grid departed from the \code{\link[stats:uniroot]{stats::uniroot()}} estimate by 1.3e-05 in relative
+terms. A draw whose crossing falls outside the proportions searched is held
+at the bound it fell outside, as the point estimate is, and one warning gives
+the share of draws this affected. A stressor fixed by proportion contributes
+its own drawn concentration at that proportion, which varies between draws,
+so the joint limits are wider than a fixed concentration would make them even
+where every stressor is fixed by proportion.
 }

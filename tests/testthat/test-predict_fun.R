@@ -1,8 +1,10 @@
 # predict_fun(): proportion affected -> hazard concentration, over a grid
 
-test_that("predict_fun is generic with fitdists and bnecfit methods", {
-  expect_true("predict_fun.fitdists" %in% as.character(utils::methods("predict_fun")))
-  expect_true("predict_fun.bnecfit" %in% as.character(utils::methods("predict_fun")))
+test_that("predict_fun is generic with methods for every supported class", {
+  methods <- as.character(utils::methods("predict_fun"))
+  for (cls in c("fitdists", "bnecfit", "drc", "glm", "brmsfit")) {
+    expect_true(paste0("predict_fun.", cls) %in% methods)
+  }
 })
 
 test_that("predict_fun.fitdists agrees with ssdtools::predict", {
@@ -44,4 +46,29 @@ test_that("predict_fun.bnecfit equals hc_fun.bnecfit", {
     predict_fun(bnec_fits()$nec, proportion = p),
     hc_fun(bnec_fits()$nec, proportion = p)
   )
+})
+
+test_that("predict_fun equals hc_fun for drc and glm fits", {
+  p <- c(0.1, 0.5)
+  expect_identical(predict_fun(glm_fit(), proportion = p), hc_fun(glm_fit(), proportion = p))
+
+  skip_if_no_drc()
+  expect_identical(predict_fun(drc_fit(), proportion = p), hc_fun(drc_fit(), proportion = p))
+})
+
+test_that("predict_fun delegates to hc_fun for binomial bnecfit inputs", {
+  skip_if_no_bayesnec()
+  for (fit in species_b_fits()[c("contaminant_a", "contaminant_b")]) {
+    set.seed(1)
+    predicted <- predict_fun(fit, proportion = 0.25)
+    set.seed(1)
+    expect_equal(predicted, hc_fun(fit, proportion = 0.25))
+  }
+})
+
+test_that("predict_fun agrees with predict on the non-default aluminium SSD", {
+  skip_if_no_ssddata()
+  fit <- aims_fits()$aims_aluminium_marine
+  p <- c(0.05, 0.1)
+  expect_equal(predict_fun(fit, proportion = p), predict(fit, proportion = p))
 })

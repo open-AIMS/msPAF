@@ -2,29 +2,165 @@
 % Please edit documentation in R/additive_predict.R
 \name{additive_predict}
 \alias{additive_predict}
-\title{Calculates the additive hazard concentrations of one or more input toxicants
-across a range of proportions effected.}
+\title{Additive hazard concentrations across a range of proportions affected}
 \usage{
-additive_predict(x, proportion = 1:99/100)
+additive_predict(
+  x,
+  proportion = 1:99/100,
+  ...,
+  model = c("ia", "ca"),
+  xform = identity,
+  ci = FALSE,
+  level = 0.95,
+  nboot = 1000
+)
 }
 \arguments{
 \item{x}{A named list of ssd's of class "fitdists" as fitted by
-\code{\link[ssdtools:ssd_fit_dists]{ssdtools::ssd_fit_dists()}}. Alternatively, a named list of
-concentration-response fits of class "bnecfit" as fitted by
-\code{\link[bayesnec:bnec]{bayesnec::bnec()}}.}
+\code{\link[ssdtools:ssd_fit_dists]{ssdtools::ssd_fit_dists()}}, concentration-response fits of class
+"bnecfit" as fitted by \code{\link[bayesnec:bnec]{bayesnec::bnec()}}, "drc" as fitted by \code{drc::drm()},
+"glm" as fitted by \code{\link[stats:glm]{stats::glm()}}, or "brmsfit" as fitted by \code{brms::brm()}.
+The additive functions take SSDs only or concentration-response fits only,
+and refuse a list that mixes them: both mixture models combine quantities of
+one kind, the fraction of species affected for an SSD or the effect on one
+species' endpoint for a concentration-response fit. Concentration-response
+fits combined in one list should describe the same species and endpoint.
+Both models combine exposures that occur together, Independent Action by
+multiplying their unaffected fractions and concentration addition by summing
+their toxic units, and that assumption applies to every stressor in \code{x}.
+Nothing in msPAF checks that they co-occur.
+
+The additive functions also accept \code{bayesnecgroupfit} and \code{bayesnecjointfit}
+objects from \code{bayesnec::bnec_group()} and \code{bayesnec::bnec_joint()}. Supply
+each object once, for example \code{x = list(metals = fit)}. Its levels replace
+the list entry in fitted order. For levels named copper and zinc, use
+\code{fixed_conc = list(copper = 1, zinc = 2)}. The enclosing name \code{metals}
+is discarded. All resulting stressor names must be unique.
+
+A fitted grouping factor often fails the co-occurrence assumption above:
+plates, time points and climate scenarios are alternative conditions rather
+than exposures that occur together, and a product over them has no meaning.
+Levels are evaluated separately (\code{pool = "none"}), by default relative to
+each level's own control. A numeric extrapolation limit must cover all
+levels of the fit.
+
+A \code{bayesnechurdlefit} from \code{bayesnec::bnec_hurdle()} is one stressor, not
+several, and is read as its combined endpoint: the expected response per
+unit exposed, measured against the control as bayesnec calculates it. The
+\code{which} argument of toxval is refused, because the forward and inverse
+calculations must measure the same endpoint. To use one part of a hurdle
+fit, supply that part as a stressor of its own, as in
+\code{x = list(copper = fit$survival, zinc = other_fit)}; each part is an
+ordinary \code{bayesnecfit} or \code{bayesmanecfit}.
+
+Both effect types are defined on a hurdle fit's combined curve. \code{bayesnec}
+refuses its own \code{type = "relative"} there, because the combined curve has no
+single fitted asymptote, but msPAF's \code{type = "relative"} is passed to toxval
+as its \code{"range"} type, the span from the combined control to the lowest
+combined response over the concentrations evaluated, which needs no
+asymptote.}
 
 \item{proportion}{A numeric vector of proportion values to estimate hazard
 concentrations for. These are proportion of the community in the case of a
 fitted ssd, or effect proportions relative to the control in the case of a
 concentration-response fitted model.}
+
+\item{...}{Additional arguments passed through to the underlying method,
+ultimately to \code{\link[ssdtools:ssd_hc]{ssdtools::ssd_hc()}}, \code{\link[ssdtools:ssd_hp]{ssdtools::ssd_hp()}},
+\code{\link[toxval:ecx]{toxval::ecx()}} or \code{\link[toxval:effect_at]{toxval::effect_at()}} depending on the class of \code{x}.}
+
+\item{model}{The mixture model: \code{"ia"} for Independent Action (response
+addition), the default, or \code{"ca"} for concentration addition. Independent
+Action multiplies the unaffected fractions, \code{1 - prod(1 - p)}, and applies
+where the stressors act by different modes of action. Concentration addition
+takes the joint concentrations at a proportion affected \code{p} to be those
+satisfying \code{sum(C_i / HC_p,i) = 1}, each \verb{HC_p,i} being that stressor's own
+hazard concentration at \code{p}, and applies where the stressors share a mode of
+action. The result gains no column, because the model is a property of the
+call. No existing call changes its result.
+
+The two models differ in a second respect as well. Solving
+\code{sum(C_i / HC_p,i) = 1} reads the \code{p}-th percentile of every stressor's
+distribution, which is one species only where species tolerance is completely
+positively correlated across the stressors, and the product Independent
+Action takes instead assumes the species rankings are independent (de Zwart
+and Posthuma 2005). Both conditions are properties of the stressors rather
+than of the fits, and msPAF checks neither. For a concentration-response fit
+there is one species, so no such assumption arises and \code{"ca"} is Loewe
+additivity as ordinarily defined.
+
+A toxic unit presumes that zero concentration means no effect and that
+potency scales from zero, so \code{"ca"} requires every element of \code{x} to be
+fitted on a concentration scale with that origin. Temperature in degrees has
+none, and nothing in a fitted object reveals its units, so this is a
+requirement on the caller rather than a check. \code{"ca"} also assumes the
+inversion-consistent hazard concentration, which ssdtools obtains by solving
+\code{G(u) = p} on the model-averaged cumulative distribution function and msPAF
+takes from its \code{multi_est = TRUE} default. A \code{multi_est = FALSE} in \code{...} is
+passed to \code{\link[ssdtools:ssd_hc]{ssdtools::ssd_hc()}} for every stressor and estimates each hazard
+concentration as a weighted mean of the component distributions' own values,
+which is not in general a quantile of the model-averaged distribution, so the
+proportion affected at \code{HC_p} is then not \code{p}.}
+
+\item{xform}{Increasing function that transforms finite hazard-concentration draws.
+The additive functions require \code{identity}.}
+
+\item{ci}{If \code{TRUE}, add lower and upper interval limits after each estimated
+quantity. Draws stay matched across levels of a joint posterior.
+Separate fits, including levels fitted separately by \code{bnec_group()},
+are assumed independent. If they share a control,
+positive dependence can make intervals for the joint effect too narrow.
+Use \code{\link[=set.seed]{set.seed()}} before the call to reproduce random pairing and bootstraps.}
+
+\item{level}{Central interval probability, strictly between 0 and 1.
+With \code{ci = TRUE}, use this instead of \code{prob_vals}.}
+
+\item{nboot}{Number of bootstrap replicates for intervals and maximum number
+of draws to pair, at least 10. Fewer than 100 may give unstable limits.
+Pairing uses the smallest available draw count, without replacement.
+More replicates take longer. If supplied, \code{n_boot} must agree with \code{nboot}
+when computing intervals.}
 }
 \description{
-Calculates the additive hazard concentrations of one or more input toxicants
-across a range of proportions effected.
+Additive hazard concentrations across a range of proportions affected
 }
 \details{
-This function calculates the additive hazard concentrations, for a give
-proportion of the community effected or individual species endpoint effect
-values across two or more input ssds or concentration-response curves,
-as input via a named list.
+These are the concentrations at which two or more stressors, supplied as a
+named list of SSDs or concentration-response fits, together affect each
+proportion of the community or of the endpoint in \code{proportion}.
+
+Under \code{model = "ca"} the grid of concentrations is the same, and the joint
+proportion affected is the \code{p} at which the concentrations of a row are one
+toxic unit in total. It is interpolated on a grid of 200 proportions, spaced
+evenly on the normal quantile scale between the smallest value in
+\code{proportion} and 1, because solving each row exactly would take one hazard
+concentration per stressor per iteration and the default \code{proportion} crosses
+to 9,801 rows for two stressors. On the pairs of SSDs in \verb{notes/}, the
+interpolated value is within 3e-5 of the exact root in relative terms. Use
+\code{\link[=additive_hp]{additive_hp()}}, which solves each scenario with \code{\link[stats:uniroot]{stats::uniroot()}}, where
+the exact value is wanted.
+
+A hazard concentration of a concentration-response fit that is above the
+highest concentration evaluated is returned as \code{Inf} (see \code{\link[=hc_fun]{hc_fun()}}). Such
+rows are kept, the \code{censored} column marks them, and one warning names the
+stressors and proportions affected. Under \code{model = "ca"} such a row has no
+toxic-unit sum, so its joint proportion affected is \code{NA}. Arguments in \code{...}
+are passed to \code{\link[=predict_fun]{predict_fun()}} for every element of \code{x}.
+Use the fitted concentration units throughout the grid. The names
+\code{additive_proportions} and \code{censored} are reserved for result columns.
+
+With \code{ci = TRUE}, each stressor's concentration is followed by its
+\verb{_lcl} and \verb{_ucl} limits. Each fit is evaluated at the requested proportions
+before expanding the grid, so bootstrap work scales with the number of fits.
+The joint proportion has no interval under either model. Under
+\code{model = "ia"} it depends only on the supplied proportions; under
+\code{model = "ca"} it is the root at the median hazard concentrations.
+A limit can be \code{Inf} even when the estimate is finite. Only
+censored estimates set the \code{censored} flag. \code{nboot} sets the number of
+bootstrap replicates for an SSD, a \code{drc} fit or a \code{glm} fit. The limits of a
+posterior fit (\code{bnecfit} or \code{brmsfit}) are quantiles of all its draws, so
+\code{nboot} does not change them. Where \code{nboot} is not toxval's own default, a
+\code{drc} or \code{glm} fit is bootstrapped twice: once at that default for the
+estimate, and once at \code{nboot} for the limits. Pass \code{n_boot = nboot} as well to
+bootstrap once, so that the estimate comes from the same replicates.
 }

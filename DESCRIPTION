@@ -1,6 +1,6 @@
 Package: msPAF
 Title: Multi-Stressor Potentially Affected Fraction from Species Sensitivity Distributions
-Version: 1.0.0.0
+Version: 1.0.0.9000
 Authors@R: c(person("Rebecca", "Fisher", email = "r.fisher@aims.gov.au", role = c("aut", "cre")), person("Andrew","Negri",role="aut"))
 Description: This repository contains code to replicate the methods for adjusting water quality guideline values for additive stressors, as derscribed in Negri, et al. 2019. Adjusting tropical marine water quality guideline values for elevated ocean temperatures. Environmental Science &amp; Technology, 54(2), pp.1102-1110.
 Depends:
@@ -9,25 +9,30 @@ License: GPL-2
 Encoding: UTF-8
 Biarch: true
 Imports:
-    bayesnec,
-    brms,
     dplyr,
     ssdtools,
     stats,
     tibble,
-    tidyr,
-    toxval,
+    toxval (>= 2.0.0.9000),
     utils
 Suggests:
-    ggplot2,
+    bayesnec (>= 3.0.0),
+    brms,
+    drc,
+    ggplot2 (>= 3.5.0),
     ggpubr,
     knitr,
     plotly,
+    quarto,
     rmarkdown,
     ssddata,
     testthat (>= 3.1.7)
+Remotes:
+    open-AIMS/toxval@predev,
+    open-AIMS/bayesnec@predev
 URL: https://github.com/open-AIMS/msPAF
 BugReports: https://github.com/open-AIMS/msPAF/issues
+VignetteBuilder: quarto
 Roxygen: list(markdown = TRUE)
 Config/testthat/edition: 3
 Config/roxygen2/version: 8.0.0

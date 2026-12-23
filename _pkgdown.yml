@@ -1,0 +1,43 @@
+url: https://open-aims.github.io/msPAF/
+
+template:
+  bootstrap: 5
+
+reference:
+- title: Additive functions
+  desc: >
+    The user-facing functions. Each takes a named list of fitted objects, one for
+    each stressor, and returns a data frame. The mixture model is chosen with the
+    `model` argument.
+  contents:
+  - additive_hp
+  - additive_hc
+  - additive_predict
+  - additive_contribution
+
+- title: Dispatch layer
+  desc: >
+    S3 generics that normalise the model classes msPAF accepts. Each takes one
+    fitted object and has methods for `fitdists` (ssdtools) and for the
+    concentration-response classes `bnecfit`, `drc`, `glm` and `brmsfit`.
+    Supporting a new model class means adding methods here.
+  contents:
+  - hp_fun
+  - hc_fun
+  - predict_fun
+
+- title: Shared argument descriptions
+  desc: >
+    Argument documentation included by the pages above through `@inheritParams`.
+  contents:
+  - params
+  - params_dispatch
+
+articles:
+- title: Articles
+  navbar: ~
+  contents:
+  - getting-started
+  - mixture-models
+  - species-sensitivity-distributions
+  - concentration-response-curves
