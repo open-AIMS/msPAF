@@ -122,9 +122,9 @@ unchanged by the move from ssdtools 2.4.0 and ssddata 1.0.0.
 `predev` requires toxval 2.0.0.9000 and bayesnec 3.0.0, and is developed against the
 `predev` branches of both. toxval `main` and the tag `v2.0.0` are also 2.0.0 and lack
 `effect_at()`, so the `.9000` suffix, set on toxval `predev` at `ba7cda8`, is what the
-version requirement tests (#50). The tests were last run on 2026-12-21 against toxval
+version requirement tests (#50). The tests were last run on 2026-12-22 against toxval
 `644fb4c` (2.0.0.9000) and bayesnec `9941db3` (3.0.0), with chk 0.11.0 and drc 3.0.1:
-844 passed, 0 failed, 0 skipped. These are installed
+917 passed, 0 failed, 0 skipped. These are installed
 in a separate library, `mspaf-predev-lib` beside the user library under
 `%LOCALAPPDATA%/R/`, which must come first on the library path: set `R_LIBS` to it in the
 same shell command as `Rscript`, or call `.libPaths()` with it first in an R session.
@@ -180,7 +180,7 @@ rmarkdown::render("README.Rmd")                          # after editing README.
 rcmdcheck::rcmdcheck(args = c("--no-manual", "--as-cran"), error_on = "never")
 ```
 
-Baseline as of 2026-12-21 on `predev`: **0 errors, 1 warning, 0 notes**. The warning is
+Baseline as of 2026-12-22 on `predev`: **0 errors, 1 warning, 0 notes**. The warning is
 the unavoidable `toxval` one above, and since #50 set the version to 1.0.0.9000 it also
 lists "New submission" and "Version contains large components (1.0.0.9000)" inside the
 same WARNING. Both follow from the `.9000` development suffix and neither is a defect. A
