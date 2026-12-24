@@ -10,7 +10,7 @@ the concentration-response layer was planned onto toxval (#18, toxval#153), and 
 toxval#153 was merged into toxval `predev` (`9f7ec3a`) and #18 was done (PR #35), and on 2026-12-15 when #9 was done (PR #36), #15 was done (PR #37) and the contribution column was renamed (PR #38). It was updated
 again on 2026-12-18, when #16 was done (PR #43) and #40 was done (PR #44), and #45 was
 filed, and on 2026-12-21, when #41 was done (PR #53) and #14 was done (PR #52), and on
-2026-12-23, when #60 completed #48.
+2026-12-23, when #60 completed #48, and on 2026-12-24, when #67 was filed.
 If the issue list has moved on substantially, trust the issues over this document.
 
 ---
@@ -160,6 +160,16 @@ at `resolution` (now `n_prop`) 20, 50 and 100, where 0, 74 and 180 were.
   `diff_error` filter kept. The measurements and the script behind them are in
   `notes/free-stressor-output/`.
 
+- **#67** — filed 2026-12-24. With two free stressors the finite points of a co-dependence
+  curve stop at each stressor's hazard concentration for a proportion of 0.0001, the lowest
+  proportion the grid searches, so a curve drawn on logarithmic axes ends part way across
+  the panel once the axis point at a concentration of 0 is filtered out. For `ccme_boron`
+  with `ccme_silver` the lowest finite concentrations are 0.128 and 0.0112, against axis
+  points at 2.63939 and 0.33281. Raising `n_prop` subdivides the range above 0.0001 and
+  leaves the lowest point where it is. The fix is a ladder of exact points between the
+  lowest grid point and the axis point, computed as `axis_points()` computes the axis
+  point, for two free stressors only.
+
 ### Phase 4 — Test infrastructure
 
 - **#9** — done on `predev` 2026-12-15 (PR #36). The simulated case studies are two
@@ -258,6 +268,7 @@ numbers independently will produce a confusing history.
 | #13 | `additive_hp()` on `bnecfit` — from error to output | — |
 | #27 | `bnecfit` hazard concentrations; the lowest `additive_hc()` concentrations for an `ecx4param` stressor | #16 |
 | #18 | `hp_fun()` on `bnecfit`, and so `additive_hp()` and `additive_hc(fixed_conc=)` with a `bnecfit` stressor | #16 |
+| #67 | `additive_hc()` row counts, and the lowest concentrations on a co-dependence curve | #19 |
 
 `additive_hc()`'s stored values were re-baselined under PR #29. #19 changes them again.
 
