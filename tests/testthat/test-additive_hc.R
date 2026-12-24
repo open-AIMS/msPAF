@@ -194,6 +194,19 @@ test_that("additive_hc returns no axis point where fixed stressors reach the tar
   expect_equal(sum(out$cadmium == 0 | out$chloride == 0), 2L)
 })
 
+test_that("additive_hc requires one distribution per SSD without averaging", {
+  skip_if_no_ssddata()
+  fits <- test_fits()
+  expect_error(additive_hc(fits, 0.05, n_prop = 8, average = FALSE),
+    "one curve per stressor"
+  )
+  selected <- lapply(fits, subset, delta = 0)
+  expect_equal(
+    additive_hc(fits, 0.05, n_prop = 8, average = FALSE, delta = 0),
+    additive_hc(selected, 0.05, n_prop = 8, average = FALSE)
+  )
+})
+
 test_that("additive_hc extends each curve below the grid's lowest proportion", {
   # Without the ladder the lowest positive concentration of a free stressor is
   # its hazard concentration at 0.0001, the lowest proportion the grid searches,
@@ -223,7 +236,9 @@ test_that("additive_hc ladder points invert Independent Action exactly", {
 
   q_boron <- ssd_prop(fits$boron, out$boron)
   q_cadmium <- ssd_prop(fits$cadmium, out$cadmium)
-  ladder <- (q_boron < 0.0001 | q_cadmium < 0.0001) & out$boron > 0 & out$cadmium > 0
+  # Separate the last added proportion (3.16e-05) from the grid at 1e-04
+  # without depending on the rounding of the inverse prediction.
+  ladder <- pmin(q_boron, q_cadmium) < 5e-05 & out$boron > 0 & out$cadmium > 0
   expect_gt(sum(ladder), 0L)
   q <- pmin(q_boron, q_cadmium)[ladder]
   p_free <- pmax(q_boron, q_cadmium)[ladder]
@@ -246,11 +261,8 @@ test_that("additive_hc keeps each curve ordered from one axis to the other", {
     expect_equal(sub$cadmium[n], 0)
     expect_true(all(sub$boron[-1] > 0))
     expect_true(all(sub$cadmium[-n] > 0))
-    # A grid row accepted above the target inside diff_error can exceed the
-    # concentration of the axis point that follows it, so only such a row may
-    # sit above its successor.
-    drops <- which(diff(sub$boron) < 0)
-    expect_true(all(sub$additive_proportions[drops] > p[i]))
+    expect_true(all(diff(sub$boron) >= 0))
+    expect_true(all(diff(sub$cadmium) <= 0))
   }
 })
 
@@ -267,7 +279,7 @@ test_that("additive_hc ladder points leave fixed stressors at their fixed values
 
   q_cadmium <- ssd_prop(fits$cadmium, out$cadmium)
   q_chloride <- ssd_prop(fits$chloride, out$chloride)
-  ladder <- (q_cadmium < 0.0001 | q_chloride < 0.0001) &
+  ladder <- pmin(q_cadmium, q_chloride) < 5e-05 &
     out$cadmium > 0 & out$chloride > 0
   expect_equal(sort(unique(out$boron[ladder])), conc)
   expect_equal(as.vector(table(out$boron[ladder])), rep(sum(ladder) / 2, 2))
@@ -275,6 +287,28 @@ test_that("additive_hc ladder points leave fixed stressors at their fixed values
   q_boron <- ssd_prop(fits$boron, out$boron[ladder])
   joint <- 1 - (1 - q_boron) * (1 - q_cadmium[ladder]) * (1 - q_chloride[ladder])
   expect_equal(joint, rep(p, sum(ladder)), tolerance = 1e-6)
+})
+
+test_that("additive_hc orders overlapping tails when little effect remains", {
+  skip_if_no_ssddata()
+  fits <- test_fits3()
+  p <- 0.1
+  fixed <- 0.09997
+  out <- additive_hc(fits, proportion = p, n_prop = 10,
+    fixed_prop = list(boron = fixed)
+  )
+
+  # The lowest grid row exceeds the target but falls within the default
+  # tolerance. Check the order of the directly predicted points together.
+  out <- out[abs(out$additive_proportions - p) < 1e-12, ]
+  a <- ssd_prop(fits$cadmium, out$cadmium)
+  b <- ssd_prop(fits$chloride, out$chloride)
+  expect_true(any(a > 0 & b > 0))
+  expect_true(all(diff(a) >= 0))
+  expect_true(all(diff(b) <= 0))
+  expect_equal(1 - (1 - fixed) * (1 - a) * (1 - b), rep(p, length(a)),
+    tolerance = 1e-10
+  )
 })
 
 test_that("additive_hc adds no ladder to three free stressors or to concentration addition", {
@@ -294,6 +328,9 @@ test_that("additive_hc adds no ladder to three free stressors or to concentratio
   expect_equal(max(ca$boron), ssdtools::ssd_hc(fits$boron, proportion = p)$est,
     tolerance = 1e-6
   )
+  toxic_units <- ca$boron / ssdtools::ssd_hc(fits$boron, proportion = p)$est +
+    ca$cadmium / ssdtools::ssd_hc(fits$cadmium, proportion = p)$est
+  expect_equal(toxic_units, rep(1, nrow(ca)), tolerance = 1e-10)
 })
 
 test_that("additive_hc with fixed_prop inverts Independent Action for the free stressor", {
@@ -452,7 +489,8 @@ test_that("additive_hc interpolates each crossing linearly", {
     predict_fun(f, proportion = seq(0.0001, p * 1.1, length = resolution))$est
   })
   on_axis <- out$boron == 0 | out$cadmium == 0
-  interpolated <- !(out$boron %in% grid$boron & out$cadmium %in% grid$cadmium) & !on_axis
+  # Interpolation changes only the concentration being solved for.
+  interpolated <- xor(out$boron %in% grid$boron, out$cadmium %in% grid$cadmium) & !on_axis
   joint <- 1 - (1 - ssd_prop(fits$boron, out$boron)) *
     (1 - ssd_prop(fits$cadmium, out$cadmium))
 
@@ -637,12 +675,13 @@ test_that("additive_hc treats stressor names as labels", {
     data.frame(est = proportion, proportion = proportion)
   })
   fits <- list(a = NULL, b = NULL)
-  expected <- additive_hc(fits, proportion = 0.05, n_prop = 20)
-  names(fits)[1] <- "deparse.level"
-  out <- additive_hc(fits, proportion = 0.05, n_prop = 20)
-  names(out)[1] <- "a"
-
-  expect_identical(out, expected)
+  expected <- additive_hc(fits, proportion = 0.05, n_prop = 12)
+  for (name in c("deparse.level", "p", "diff_error")) {
+    names(fits)[1] <- name
+    out <- additive_hc(fits, proportion = 0.05, n_prop = 12)
+    names(out)[1] <- "a"
+    expect_identical(out, expected)
+  }
 })
 
 test_that("additive_hc leaves censored grid points out of the search with one warning", {
@@ -666,6 +705,21 @@ test_that("additive_hc leaves censored grid points out of the search with one wa
   target <- as.numeric(as.character(out$proportion))
   expect_true(all(abs(joint - target) / target < 0.01))
   expect_setequal(levels(droplevels(out$proportion)), c("0.05", "0.1"))
+})
+
+test_that("additive_hc warns once when only the tail predictions are censored", {
+  testthat::local_mocked_bindings(predict_fun = function(x, proportion) {
+    est <- proportion
+    if (x) est[proportion < 0.0001] <- Inf
+    data.frame(proportion = proportion, est = est)
+  })
+  warnings <- capture_warnings(
+    out <- additive_hc(list(a = TRUE, b = FALSE), proportion = 0.1, n_prop = 10)
+  )
+  expect_length(warnings, 1L)
+  expect_match(warnings, "for a at target proportion(s) 0.1.", fixed = TRUE)
+  expect_true(all(is.finite(out$a) & (out$a == 0 | out$a >= 0.0001)))
+  expect_true(any(out$b > 0 & out$b < 0.0001))
 })
 
 test_that("additive_hc drops a censored target for a single stressor", {

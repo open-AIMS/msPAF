@@ -71,24 +71,15 @@
 
 ## Changes in behaviour
 
-* `additive_hc()` returns further points along each co-dependence curve with two
-  free stressors, between the lowest row of the grid search and the axis point
-  the curve runs towards. The grid is linear in proportion and its lowest
-  proportion is 0.0001, so the finite points of a curve previously stopped at
-  each free stressor's hazard concentration for that proportion: for
-  `ccme_boron` with `ccme_silver`, each fitted as a single lognormal, at a
-  target of 0.1 a boron concentration of 0.128 against an axis point at 2.64,
-  and a silver concentration of 0.0112 against an axis point at 0.333. On
-  logarithmic axes, which cannot show the axis point at a concentration of 0,
-  the curve ended part way across the panel, and raising `n_prop` added no point
-  there. The ladder extends that curve to 0.0122 in boron and to 0.0008 in
-  silver. Each new point is predicted
-  at the proportion one free stressor must affect for the joint effect to equal
-  the target with the other at a proportion log-spaced from 1e-08 to 0.0001, so
-  it is exact rather than interpolated. The number of rows therefore changes;
-  every point returned before is returned unchanged. No point is added with
-  three or more free stressors, or under `model = "ca"`, where the divisions of
-  the toxic units already end at the axis points (#67).
+* Under Independent Action with two free stressors, `additive_hc()` returns
+  additional points towards both axes of each co-dependence curve. These
+  points extend the curve on logarithmic scales, where zero cannot be shown.
+  The proportions for one free stressor are spaced logarithmically from
+  1e-08 to the lower limit of the grid, where that limit exceeds 1e-08.
+  The other free stressor supplies the remaining effect. For single lognormal
+  distributions fitted to `ccme_boron` and `ccme_silver` at a target of 0.1
+  and `n_prop = 100`, the lowest positive concentrations decreased from 0.128
+  to 0.0122 for boron and from 0.0112 to 0.0008 for silver (#67).
 
 * `additive_hc()` rejects a stressor named `additive_proportions`, `proportion` or
   `diff_vals`, the names it uses for its own columns, as `additive_hp()` and
@@ -192,6 +183,17 @@
   only rows with positive concentrations in each column plotted on a log scale (#19).
 
 ## Bug fixes
+
+* `additive_hc()` now requires one curve per stressor. With `average = FALSE`
+  and several distributions per SSD, the grid combined predictions from
+  different distributions and the axis points used only the first.
+  Select one distribution per SSD or use the default model average.
+
+* A stressor named `p` or `diff_error` could change which points
+  `additive_hc()` retained under Independent Action. With a stressor named
+  `p`, the `proportion` column also contained its concentrations. The filter
+  now uses the supplied tolerance and the target proportion, and each row
+  is labelled with its target.
 
 * `hp_fun()` on a `bnecfit` now returns `lcl` below `ucl`. The two were reversed, because
   the proportion affected falls as the response rises (#20).
