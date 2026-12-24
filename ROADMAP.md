@@ -59,7 +59,7 @@ tested on `bayesnec::manec_example`, under toxval 1.0.0.
 `bnecfit` is tested on `predev` with two simulated fixtures (#9, PR #36), both of which
 fall to a lower asymptote near 0.01.
 
-**Test suite.** 931 expectations on `predev` as of 2026-12-23, all passing, with no skips.
+**Test suite.** 971 expectations on `predev` as of 2026-12-24, all passing, with no skips.
 One `CHARACTERISATION:` test remains, in `test-hp_fun.R`, recording the small-ECx error that
 toxval#40 would remove; the convention for them is in `CLAUDE.md`.
 
@@ -160,7 +160,7 @@ at `resolution` (now `n_prop`) 20, 50 and 100, where 0, 74 and 180 were.
   `diff_error` filter kept. The measurements and the script behind them are in
   `notes/free-stressor-output/`.
 
-- **#67** — filed 2026-12-24. With two free stressors the finite points of a co-dependence
+- **#67** — done on `predev` 2026-12-24 (PR #68). With two free stressors the finite points of a co-dependence
   curve stop at each stressor's hazard concentration for a proportion of 0.0001, the lowest
   proportion the grid searches, so a curve drawn on logarithmic axes ends part way across
   the panel once the axis point at a concentration of 0 is filtered out. For `ccme_boron`
@@ -168,7 +168,13 @@ at `resolution` (now `n_prop`) 20, 50 and 100, where 0, 74 and 180 were.
   points at 2.63939 and 0.33281. Raising `n_prop` subdivides the range above 0.0001 and
   leaves the lowest point where it is. The fix is a ladder of exact points between the
   lowest grid point and the axis point, computed as `axis_points()` computes the axis
-  point, for two free stressors only.
+  point, for two free stressors only. Nine proportions log-spaced from 1e-08 to the grid's
+  lowest proportion, for each free stressor and combination of fixed values. The
+  independent review of PR #68 also found that `additive_hc()` read a stressor column
+  named `p` or `diff_error` in place of the variable of that name, which decided which
+  grid rows were kept, and that a stressor named `p` replaced the target labels with its
+  concentrations. Both are fixed, and `average = FALSE` is now refused where an SSD gives
+  several predictions per proportion.
 
 ### Phase 4 — Test infrastructure
 
@@ -268,7 +274,7 @@ numbers independently will produce a confusing history.
 | #13 | `additive_hp()` on `bnecfit` — from error to output | — |
 | #27 | `bnecfit` hazard concentrations; the lowest `additive_hc()` concentrations for an `ecx4param` stressor | #16 |
 | #18 | `hp_fun()` on `bnecfit`, and so `additive_hp()` and `additive_hc(fixed_conc=)` with a `bnecfit` stressor | #16 |
-| #67 | `additive_hc()` row counts, and the lowest concentrations on a co-dependence curve | #19 |
+| #67 | `additive_hc()` row counts, and the lowest concentrations on a co-dependence curve (done, PR #68) | #19 |
 
 `additive_hc()`'s stored values were re-baselined under PR #29. #19 changes them again.
 
