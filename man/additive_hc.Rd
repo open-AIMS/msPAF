@@ -181,13 +181,32 @@ the fixed stressors leave to reach the target, computed directly with
 \code{\link[=predict_fun]{predict_fun()}} rather than by the grid search. The axis points assume zero
 represents absence in the fitted concentration units. No axis point is returned
 where the fixed stressors alone reach the target. Within each target the rows
-are grouped by the fixed concentrations and ordered by the first free
-stressor, from the axis point at which it is 0 to its own axis point, so that
-\code{ggplot2::geom_path()} draws each two-stressor curve from one axis to the
-other. A log-scaled axis cannot show a concentration of 0: ggplot2
+are grouped by the fixed concentrations. With two free stressors each curve
+starts where the first free stressor is at 0 and ends at its own axis point.
+Use \code{ggplot2::geom_path()} to draw the points in this order.
+A log-scaled axis cannot show a concentration of 0: ggplot2
 transforms it to \code{-Inf}, warns, and draws the axis point on the edge of the
 panel. Keep only rows with positive concentrations in each column plotted
 on a log scale.
+
+Under Independent Action with exactly two free stressors, additional points
+extend each curve towards both axes for plotting on logarithmic scales.
+Increasing \code{n_prop} leaves the lower limit of the grid unchanged. This limit
+is the smaller of 0.0001 and the target proportion divided by twice the
+total number of stressors. No points are added if the limit is at or below
+1e-08.
+
+For each combination of fixed values, one free stressor takes proportions
+spaced evenly on a logarithmic scale from 1e-08 up to, but excluding, the
+lower limit. The other free stressor must supply the remaining effect.
+Where this effect is positive, \code{\link[=predict_fun]{predict_fun()}} gives both concentrations
+directly. Each free stressor takes each of the two roles in turn. Where
+the fixed stressors account for almost all of the target, the two sets of
+points can overlap. The smaller of the two free effects determines which
+end of the curve each point belongs to. At the join with the grid, a
+concentration can briefly reverse direction. A grid point accepted within
+\code{diff_error} or a concentration interpolated between grid rows can exceed
+the adjacent concentration predicted directly.
 
 With three or more free stressors the target is met on a surface rather than
 a curve. Three free stressors give a two-dimensional surface in the three
@@ -220,10 +239,10 @@ The number of rows therefore differs between targets as well as with \code{n_pro
 
 A hazard concentration of a concentration-response fit that is above the
 highest concentration evaluated is \code{Inf} (see \code{\link[=hc_fun]{hc_fun()}}). Grid points with
-such a concentration are not used in the search for the target, and no axis
-point with such a concentration is returned. No returned concentration is
-therefore \code{Inf}, and one warning names the stressors and target proportions
-whose point estimates were affected. An interval limit can still be \code{Inf}.
+such a concentration are not used in the search for the target, and points
+on or near an axis with such a concentration are omitted. One warning names
+the stressors and target proportions whose point estimates were affected.
+An interval limit can still be \code{Inf}.
 
 With \code{ci = TRUE}, leave exactly one stressor free. The free stressor and
 each stressor fixed by proportion receive concentration limits in columns
@@ -248,7 +267,9 @@ Computing intervals can take several seconds or longer depending on \code{nboot}
 Arguments in \code{...} go to \code{\link[=predict_fun]{predict_fun()}} for free stressors and
 \code{fixed_prop} values, and to \code{\link[=hp_fun]{hp_fun()}} for \code{fixed_conc} values, so options
 such as \code{type}, \code{x_range} and \code{x_control} give both directions the same
-control and span. \code{resolution} sets the number of concentrations on which
+control and span. Each SSD must give one concentration per proportion.
+To use \code{average = FALSE}, select a single distribution for each stressor.
+\code{resolution} sets the number of concentrations on which
 \code{\link[toxval:ecx]{toxval::ecx()}} and \code{\link[toxval:effect_at]{toxval::effect_at()}} evaluate each concentration-response
 curve (500 by default). They locate a small ECx of a curve with a threshold,
 such as an NEC model, only to within one step of that grid, so a finer grid

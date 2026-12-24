@@ -36,13 +36,32 @@
 #' [predict_fun()] rather than by the grid search. The axis points assume zero
 #' represents absence in the fitted concentration units. No axis point is returned
 #' where the fixed stressors alone reach the target. Within each target the rows
-#' are grouped by the fixed concentrations and ordered by the first free
-#' stressor, from the axis point at which it is 0 to its own axis point, so that
-#' `ggplot2::geom_path()` draws each two-stressor curve from one axis to the
-#' other. A log-scaled axis cannot show a concentration of 0: ggplot2
+#' are grouped by the fixed concentrations. With two free stressors each curve
+#' starts where the first free stressor is at 0 and ends at its own axis point.
+#' Use `ggplot2::geom_path()` to draw the points in this order.
+#' A log-scaled axis cannot show a concentration of 0: ggplot2
 #' transforms it to `-Inf`, warns, and draws the axis point on the edge of the
 #' panel. Keep only rows with positive concentrations in each column plotted
 #' on a log scale.
+#'
+#' Under Independent Action with exactly two free stressors, additional points
+#' extend each curve towards both axes for plotting on logarithmic scales.
+#' Increasing `n_prop` leaves the lower limit of the grid unchanged. This limit
+#' is the smaller of 0.0001 and the target proportion divided by twice the
+#' total number of stressors. No points are added if the limit is at or below
+#' 1e-08.
+#'
+#' For each combination of fixed values, one free stressor takes proportions
+#' spaced evenly on a logarithmic scale from 1e-08 up to, but excluding, the
+#' lower limit. The other free stressor must supply the remaining effect.
+#' Where this effect is positive, [predict_fun()] gives both concentrations
+#' directly. Each free stressor takes each of the two roles in turn. Where
+#' the fixed stressors account for almost all of the target, the two sets of
+#' points can overlap. The smaller of the two free effects determines which
+#' end of the curve each point belongs to. At the join with the grid, a
+#' concentration can briefly reverse direction. A grid point accepted within
+#' `diff_error` or a concentration interpolated between grid rows can exceed
+#' the adjacent concentration predicted directly.
 #'
 #' With three or more free stressors the target is met on a surface rather than
 #' a curve. Three free stressors give a two-dimensional surface in the three
@@ -75,10 +94,10 @@
 #'
 #' A hazard concentration of a concentration-response fit that is above the
 #' highest concentration evaluated is `Inf` (see [hc_fun()]). Grid points with
-#' such a concentration are not used in the search for the target, and no axis
-#' point with such a concentration is returned. No returned concentration is
-#' therefore `Inf`, and one warning names the stressors and target proportions
-#' whose point estimates were affected. An interval limit can still be `Inf`.
+#' such a concentration are not used in the search for the target, and points
+#' on or near an axis with such a concentration are omitted. One warning names
+#' the stressors and target proportions whose point estimates were affected.
+#' An interval limit can still be `Inf`.
 #'
 #' With `ci = TRUE`, leave exactly one stressor free. The free stressor and
 #' each stressor fixed by proportion receive concentration limits in columns
@@ -103,7 +122,9 @@
 #' Arguments in `...` go to [predict_fun()] for free stressors and
 #' `fixed_prop` values, and to [hp_fun()] for `fixed_conc` values, so options
 #' such as `type`, `x_range` and `x_control` give both directions the same
-#' control and span. `resolution` sets the number of concentrations on which
+#' control and span. Each SSD must give one concentration per proportion.
+#' To use `average = FALSE`, select a single distribution for each stressor.
+#' `resolution` sets the number of concentrations on which
 #' [toxval::ecx()] and [toxval::effect_at()] evaluate each concentration-response
 #' curve (500 by default). They locate a small ECx of a curve with a threshold,
 #' such as an NEC model, only to within one step of that grid, so a finer grid
@@ -115,7 +136,7 @@
 #'
 #' @inheritParams params
 #'
-#' @importFrom dplyr across all_of bind_rows filter group_by group_rows mutate select
+#' @importFrom dplyr across all_of bind_rows group_by group_rows select
 #' @importFrom stats setNames
 #' @importFrom tibble as_tibble
 #'
@@ -137,7 +158,8 @@ additive_hc <- function(x, proportion = c(0.01, 0.05, 0.1, 0.2),
          call. = FALSE)
   }
   x <- expand_stressor_levels(x, "additive_hc")
-  check_toxval_resolution(x, list(...)$resolution)
+  dots <- list(...)
+  check_toxval_resolution(x, dots$resolution)
   names_all <- names(x)
   if(is.null(names_all) || anyNA(names_all) || any(names_all == "")){
     stop("x must be a named list")
@@ -151,6 +173,16 @@ additive_hc <- function(x, proportion = c(0.01, 0.05, 0.1, 0.2),
   if(!is.numeric(proportion) || is.complex(proportion) ||
      anyNA(proportion) || any(proportion <= 0 | proportion >= 1)){
     stop("proportion must have values strictly between 0 and 1")
+  }
+  if(isFALSE(dots[["average"]])){
+    for(fit in x){
+      # ssdtools can select a single distribution through `delta`.
+      if(inherits(fit, "fitdists") && length(fit) > 1L &&
+         nrow(predict_fun(fit, proportion = proportion[1L], ...)) > 1L){
+        stop("additive_hc() requires one curve per stressor. Use `average = TRUE` ",
+             "or select one distribution per SSD.", call. = FALSE)
+      }
+    }
   }
 
   if(length(x) == 1){
@@ -239,9 +271,9 @@ additive_hc <- function(x, proportion = c(0.01, 0.05, 0.1, 0.2),
           crossing_points(hc_dat[rows, , drop = FALSE], cols, diff_error, l)
         })
         candidates <- bind_rows(by_slice)
+        keep <- which(abs(candidates$additive_proportions - p)/p < diff_error/100)
         indices <- NULL
         if(ci){
-          keep <- which(abs(candidates$additive_proportions - p)/p < diff_error/100)
           slice_id <- rep(seq_along(slices), vapply(by_slice, nrow, integer(1)))[keep]
           if(anyDuplicated(slice_id)){
             stop("additive_hc() found more than one crossing for one combination of ",
@@ -255,10 +287,7 @@ additive_hc <- function(x, proportion = c(0.01, 0.05, 0.1, 0.2),
           source_rows <- vapply(slices[slice_id], `[`, integer(1), 1L)
           indices <- grid[source_rows, slice_cols, drop = FALSE]
         }
-        points <- candidates |>
-          dplyr::filter((abs(additive_proportions-p)/p)<(diff_error/100)) |>
-          mutate(proportion = as.factor(p))
-        list(points = points, indices = indices)
+        list(points = candidates[keep, , drop = FALSE], indices = indices)
       })
     points <- lapply(crossings, `[[`, "points") |> bind_rows()
     if(length(names_free) > 1){
@@ -266,9 +295,18 @@ additive_hc <- function(x, proportion = c(0.01, 0.05, 0.1, 0.2),
       censored <- union(censored, axis$censored)
       position <- c(rep(0L, nrow(points)), axis$position)
       points <- bind_rows(points, axis$points)
+      if(length(names_free) == 2L){
+        ladder <- ladder_points(x, p, pred_vals, names_free, lower, diff_error, ...)
+        censored <- union(censored, ladder$censored)
+        position <- c(position, ladder$position)
+        points <- bind_rows(points, ladder$points)
+      }
       if(nrow(points)){
         points <- points[path_order(points, names_free, setdiff(names_all, names_free), position), ]
       }
+    }
+    if(length(names_free)){
+      points$proportion <- as.factor(p)
     }
     list(points = points, censored = censored,
          indices = if(ci) crossings[[1L]]$indices)
@@ -286,7 +324,8 @@ additive_hc <- function(x, proportion = c(0.01, 0.05, 0.1, 0.2),
                         "values returns no point.")
                 } else {
                   paste("Grid points with those concentrations were not used in",
-                        "the search, and no axis point is returned for them.")
+                        "the search, and no axis or ladder point is returned for",
+                        "them.")
                 })
   out <- lapply(by_target, function(b) b$points) |> bind_rows()
   if(ci && nrow(out)){
@@ -375,11 +414,103 @@ axis_points <- function(x, p, pred_vals, names_free, diff_error, ...){
     out[is.finite(est[[i]]) &
           abs(out$additive_proportions - p)/p < diff_error/100, , drop = FALSE]
   })
-  axis_position <- c(1L, rep(-1L, length(names_free) - 1L))
+  # Leave room between the grid rows at 0 and each axis point for ladder_points().
+  axis_position <- c(3L, rep(-3L, length(names_free) - 1L))
   position <- rep(axis_position, vapply(points, nrow, integer(1)))
-  points <- bind_rows(points) |>
-    mutate(proportion = as.factor(p))
+  points <- bind_rows(points)
   censored <- names_free[vapply(est, function(e) any(is.infinite(e)), logical(1))]
+  list(points = points, censored = censored, position = position)
+}
+
+# Include the lower grid limit in the spacing calculation only.
+ladder_n <- 9L
+ladder_from <- 1e-08
+
+#' Points between the lowest grid row and each axis point
+#'
+#' The grid is linear in proportion, so its lowest row is the hazard
+#' concentration of `lower` and no row is returned between that and the axis
+#' point at concentration 0. At each ladder point one free stressor is at a
+#' proportion below `lower` and the other is solved exactly, as `axis_points()`
+#' solves it with the other at 0.
+#'
+#' @param x The named list of fits.
+#' @param p The target proportion.
+#' @param pred_vals A named list, one data frame of `proportion` and `est` per
+#'   stressor, holding the fixed stressors' values as the grid does.
+#' @param names_free The two free stressors. Call this only with two: with three
+#'   or more the target is met on a surface and the rows are a sort, not a path.
+#' @param lower The lowest proportion the grid searches.
+#' @param diff_error Percent tolerance on the target, as in the grid search.
+#' @param ... Passed to [predict_fun()].
+#' @return A list shaped as `axis_points()` returns: `points`, one row per
+#'   ladder proportion, free stressor and combination of fixed values;
+#'   `censored`, the free stressors whose ladder concentration is `Inf`; and
+#'   `position`, the ordering key placing each row between the grid rows and the
+#'   axis point it approaches.
+#' @noRd
+ladder_points <- function(x, p, pred_vals, names_free, lower, diff_error, ...){
+  empty <- list(points = NULL, censored = character(0), position = integer(0))
+  if(!is.finite(lower) || lower <= ladder_from){
+    return(empty)
+  }
+  q <- exp(seq(log(ladder_from), log(lower), length.out = ladder_n))
+  # Drop the highest proportion: the grid's own lowest row is already at it.
+  q <- q[-ladder_n]
+
+  names_all <- names(x)
+  names_fixed <- setdiff(names_all, names_free)
+  combos <- expand.grid(lapply(pred_vals[names_fixed], function(y) seq_along(y$proportion)))
+  n <- if(length(names_fixed)) nrow(combos) else 1L
+  fixed_est <- lapply(Map(function(y, i) y$est[i], pred_vals[names_fixed], combos),
+                      function(v) rep(v, length(q)))
+  log_fixed <- rep(Reduce(`+`, Map(function(y, i) log1p(-y$proportion[i]),
+                                   pred_vals[names_fixed], combos), rep(0, n)),
+                   length(q))
+  # Each fixed combination is repeated within a ladder proportion, so the two
+  # keys stay aligned.
+  q <- rep(q, each = n)
+
+  # The proportion one free stressor must affect for the joint effect to equal p
+  # with the other free stressor at q and the fixed stressors at their values.
+  p_free <- -expm1(log1p(-p) - log1p(-q) - log_fixed)
+  keep <- is.finite(p_free) & p_free > 0 &
+    Reduce(`&`, lapply(fixed_est, is.finite), rep(TRUE, length(q)))
+  if(!any(keep)){
+    return(empty)
+  }
+  q <- q[keep]
+  p_free <- p_free[keep]
+  log_fixed <- log_fixed[keep]
+  fixed_est <- lapply(fixed_est, function(v) v[keep])
+  joint <- -expm1(log1p(-p_free) + log1p(-q) + log_fixed)
+
+  predicted <- function(stressor, at){
+    pred <- muffle_mspaf_censoring(
+      predict_fun(x[[stressor]], proportion = unique(at), ...))
+    pred$est[match(at, pred$proportion)]
+  }
+  # The two tails overlap when the fixed stressors leave little effect.
+  # Assign the smaller effect to the stressor approaching zero.
+  larger <- lapply(setNames(nm = names_free), predicted, at = pmax(p_free, q))
+  smaller <- lapply(setNames(nm = names_free), predicted, at = pmin(p_free, q))
+
+  points <- lapply(names_free, function(i){
+    other <- setdiff(names_free, i)
+    vals <- lapply(setNames(nm = names_all), function(k){
+      if(k == i) larger[[i]] else if(k == other) smaller[[other]] else fixed_est[[k]]
+    })
+    vals$additive_proportions <- joint
+    out <- as_tibble(vals, .name_repair = "minimal")
+    out[is.finite(larger[[i]]) & is.finite(smaller[[other]]) &
+          abs(joint - p)/p < diff_error/100, , drop = FALSE]
+  })
+  # Order each ladder between the grid rows and the axis point it approaches.
+  position <- rep(c(2L, -2L), vapply(points, nrow, integer(1)))
+  points <- bind_rows(points)
+  censored <- names_free[vapply(names_free, function(i){
+    any(is.infinite(larger[[i]])) || any(is.infinite(smaller[[i]]))
+  }, logical(1))]
   list(points = points, censored = censored, position = position)
 }
 
@@ -388,8 +519,8 @@ axis_points <- function(x, p, pred_vals, names_free, diff_error, ...){
 #' @param points The points for one target.
 #' @param names_free The free stressors.
 #' @param names_fixed The fixed stressors.
-#' @param position The ordering key distinguishing the starting axis points,
-#'   grid rows and ending axis points.
+#' @param position The ordering key separating the starting axis points, the
+#'   grid rows, the ladder points beside each axis and the ending axis points.
 #' @return A row index that groups points by fixed concentrations, then sorts
 #'   them by axis position and concentration.
 #' @noRd
