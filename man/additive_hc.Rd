@@ -189,6 +189,26 @@ transforms it to \code{-Inf}, warns, and draws the axis point on the edge of the
 panel. Keep only rows with positive concentrations in each column plotted
 on a log scale.
 
+With exactly two free stressors the result also includes a ladder: further
+exact points between the lowest grid row of each curve and the axis point the
+curve runs towards. The grid is linear in proportion and its lowest
+proportion is 0.0001, so without the ladder the finite points of a curve stop
+at each free stressor's hazard concentration for that proportion, and on
+logarithmic axes the curve ends part way across the panel once the axis point
+is filtered out. Raising \code{n_prop} adds no point there, because further grid
+points subdivide the range above 0.0001. At each ladder point one free
+stressor is at a proportion log-spaced from 1e-08 to the grid's lowest
+proportion, the other free stressor's concentration comes from
+\code{\link[=predict_fun]{predict_fun()}} at the proportion that brings the joint effect to the target,
+as the axis points do, and the fixed stressors are at their fixed values. The
+ladder points are therefore exact rather than interpolated, and one is
+returned for each of those proportions, free stressor and combination of
+fixed values. They are ordered between the grid rows and the axis point they
+approach, so that \code{ggplot2::geom_path()} still draws the curve from one axis
+to the other. No ladder is returned with three or more free stressors, where
+the rows are a sort rather than a path, or under \code{model = "ca"}, where the
+divisions of the toxic units already end at the axis points.
+
 With three or more free stressors the target is met on a surface rather than
 a curve. Three free stressors give a two-dimensional surface in the three
 concentrations, and \code{k} free stressors a surface of \code{k - 1} dimensions. The

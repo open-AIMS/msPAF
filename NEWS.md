@@ -71,6 +71,25 @@
 
 ## Changes in behaviour
 
+* `additive_hc()` returns further points along each co-dependence curve with two
+  free stressors, between the lowest row of the grid search and the axis point
+  the curve runs towards. The grid is linear in proportion and its lowest
+  proportion is 0.0001, so the finite points of a curve previously stopped at
+  each free stressor's hazard concentration for that proportion: for
+  `ccme_boron` with `ccme_silver`, each fitted as a single lognormal, at a
+  target of 0.1 a boron concentration of 0.128 against an axis point at 2.64,
+  and a silver concentration of 0.0112 against an axis point at 0.333. On
+  logarithmic axes, which cannot show the axis point at a concentration of 0,
+  the curve ended part way across the panel, and raising `n_prop` added no point
+  there. The ladder extends that curve to 0.0122 in boron and to 0.0008 in
+  silver. Each new point is predicted
+  at the proportion one free stressor must affect for the joint effect to equal
+  the target with the other at a proportion log-spaced from 1e-08 to 0.0001, so
+  it is exact rather than interpolated. The number of rows therefore changes;
+  every point returned before is returned unchanged. No point is added with
+  three or more free stressors, or under `model = "ca"`, where the divisions of
+  the toxic units already end at the axis points (#67).
+
 * `additive_hc()` rejects a stressor named `additive_proportions`, `proportion` or
   `diff_vals`, the names it uses for its own columns, as `additive_hp()` and
   `additive_predict()` already rejected theirs. With a stressor named `proportion`
