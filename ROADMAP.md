@@ -10,7 +10,7 @@ the concentration-response layer was planned onto toxval (#18, toxval#153), and 
 toxval#153 was merged into toxval `predev` (`9f7ec3a`) and #18 was done (PR #35), and on 2026-12-15 when #9 was done (PR #36), #15 was done (PR #37) and the contribution column was renamed (PR #38). It was updated
 again on 2026-12-18, when #16 was done (PR #43) and #40 was done (PR #44), and #45 was
 filed, and on 2026-12-21, when #41 was done (PR #53) and #14 was done (PR #52), and on
-2026-12-23, when #60 completed #48.
+2026-12-23, when #60 completed #48, and on 2026-12-24, when #67 was filed.
 If the issue list has moved on substantially, trust the issues over this document.
 
 ---
@@ -59,7 +59,7 @@ tested on `bayesnec::manec_example`, under toxval 1.0.0.
 `bnecfit` is tested on `predev` with two simulated fixtures (#9, PR #36), both of which
 fall to a lower asymptote near 0.01.
 
-**Test suite.** 931 expectations on `predev` as of 2026-12-23, all passing, with no skips.
+**Test suite.** 971 expectations on `predev` as of 2026-12-24, all passing, with no skips.
 One `CHARACTERISATION:` test remains, in `test-hp_fun.R`, recording the small-ECx error that
 toxval#40 would remove; the convention for them is in `CLAUDE.md`.
 
@@ -160,6 +160,22 @@ at `resolution` (now `n_prop`) 20, 50 and 100, where 0, 74 and 180 were.
   `diff_error` filter kept. The measurements and the script behind them are in
   `notes/free-stressor-output/`.
 
+- **#67** — done on `predev` 2026-12-24 (PR #68). With two free stressors the finite points of a co-dependence
+  curve stop at each stressor's hazard concentration for a proportion of 0.0001, the lowest
+  proportion the grid searches, so a curve drawn on logarithmic axes ends part way across
+  the panel once the axis point at a concentration of 0 is filtered out. For `ccme_boron`
+  with `ccme_silver` the lowest finite concentrations are 0.128 and 0.0112, against axis
+  points at 2.63939 and 0.33281. Raising `n_prop` subdivides the range above 0.0001 and
+  leaves the lowest point where it is. The fix is a ladder of exact points between the
+  lowest grid point and the axis point, computed as `axis_points()` computes the axis
+  point, for two free stressors only. Nine proportions log-spaced from 1e-08 to the grid's
+  lowest proportion, for each free stressor and combination of fixed values. The
+  independent review of PR #68 also found that `additive_hc()` read a stressor column
+  named `p` or `diff_error` in place of the variable of that name, which decided which
+  grid rows were kept, and that a stressor named `p` replaced the target labels with its
+  concentrations. Both are fixed, and `average = FALSE` is now refused where an SSD gives
+  several predictions per proportion.
+
 ### Phase 4 — Test infrastructure
 
 - **#9** — done on `predev` 2026-12-15 (PR #36). The simulated case studies are two
@@ -258,6 +274,7 @@ numbers independently will produce a confusing history.
 | #13 | `additive_hp()` on `bnecfit` — from error to output | — |
 | #27 | `bnecfit` hazard concentrations; the lowest `additive_hc()` concentrations for an `ecx4param` stressor | #16 |
 | #18 | `hp_fun()` on `bnecfit`, and so `additive_hp()` and `additive_hc(fixed_conc=)` with a `bnecfit` stressor | #16 |
+| #67 | `additive_hc()` row counts, and the lowest concentrations on a co-dependence curve (done, PR #68) | #19 |
 
 `additive_hc()`'s stored values were re-baselined under PR #29. #19 changes them again.
 
@@ -363,10 +380,10 @@ Every known defect on `dev` is fixed. On `predev`, #27, #19, #11, #17, #18, #9, 
    Getting started, Mixture models, Species sensitivity distributions and
    Concentration-response curves, the last written against `drc`. A `bnecfit` worked
    example may be added once bayesnec 3.0.0 is released, although the `drc` page already
-   covers the dispatch path those fits take. What remains is publication: Pages was
-   pointed at an empty `gh-pages` branch on 2026-12-23, and the deploy step runs only on
-   a push to `main` or `dev`, so the site stays empty until `predev` is merged into
-   `dev`.
+   covers the dispatch path those fits take. The site was published on 2026-12-23, when
+   `predev` was merged into `dev` (PR #66), and is live at
+   https://open-aims.github.io/msPAF/dev/. The root follows at a release from `main`,
+   which is when `URL:` in DESCRIPTION is pointed at the site.
 
 The README was rewritten under #63 and merged as PR #64 on 2026-12-23. It had described
 a package that has not existed since PR #35 added `drc`, `glm` and `brmsfit` support, and
@@ -400,7 +417,7 @@ toxval#40 (exact inversion in place of the evaluation grid) would remove the one
 | 40 | Read grouped and joint fit levels as stressors | feature | done (PR #44) | — | — |
 | 41 | Accept a `bnec_hurdle()` fit as one stressor | feature | done (PR #53) | — | — |
 | 48 | Concentration Addition as a second mixture model | feature | done (PR #58) | — | — |
-| 42 | Vignettes and a pkgdown site | docs | four written (PR #62, #65); publication needs predev merged into dev | S | dev |
+| 42 | Vignettes and a pkgdown site | docs | done (PR #62, #65, #66); the /dev/ site is live | — | — |
 | 50 | Version scheme for the toxval and bayesnec dependencies | decision | the toxval and bayesnec releases, for steps 4 to 7 | S | predev |
 | 60 | Joint effect limits for `additive_hp()` under concentration addition | feature | done (PR #61) | — | — |
 | 63 | The README describes a package that no longer exists | docs | done (PR #64) | — | — |
