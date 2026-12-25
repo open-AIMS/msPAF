@@ -284,9 +284,9 @@ hc_curves <- additive_hc(fits, proportion = c(0.1, 0.5), n_prop = 50)
 subset(as.data.frame(hc_curves), bentazone == 0 | glyphosate == 0)
 #>     bentazone glyphosate additive_proportions proportion
 #> 1     0.00000   30.37253                  0.1        0.1
-#> 92   19.77397    0.00000                  0.1        0.1
-#> 93    0.00000   78.93189                  0.5        0.5
-#> 184  31.99285    0.00000                  0.5        0.5
+#> 108  19.77397    0.00000                  0.1        0.1
+#> 109   0.00000   78.93189                  0.5        0.5
+#> 216  31.99285    0.00000                  0.5        0.5
 ```
 
 `n_prop` sets how many proportions are searched for each free stressor

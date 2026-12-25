@@ -167,14 +167,14 @@ Figure 1: The six distributions fitted by <code><a href="https://bcgov.github.i
 <code class="sourceCode R"><span><span class="va">hc_curves</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/additive_hc.html">additive_hc</a></span><span class="op">(</span><span class="va">fits</span>, proportion <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.05</span>, <span class="fl">0.1</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">hc_curves</span><span class="op">)</span></span>
 <span><span class="co">#&gt; # A tibble: 6 × 4</span></span>
-<span><span class="co">#&gt;     boron cadmium additive_proportions proportion</span></span>
-<span><span class="co">#&gt;     &lt;dbl&gt;   &lt;dbl&gt;                &lt;dbl&gt; &lt;fct&gt;     </span></span>
-<span><span class="co">#&gt; 1 0         0.148               0.05   0.05      </span></span>
-<span><span class="co">#&gt; 2 0.00227   0.148               0.0501 0.05      </span></span>
-<span><span class="co">#&gt; 3 0.00227   0.147               0.05   0.05      </span></span>
-<span><span class="co">#&gt; 4 0.0140    0.146               0.05   0.05      </span></span>
-<span><span class="co">#&gt; 5 0.0160    0.146               0.05   0.05      </span></span>
-<span><span class="co">#&gt; 6 0.0290    0.145               0.05   0.05</span></span></code></pre></div>
+<span><span class="co">#&gt;         boron cadmium additive_proportions proportion</span></span>
+<span><span class="co">#&gt;         &lt;dbl&gt;   &lt;dbl&gt;                &lt;dbl&gt; &lt;fct&gt;     </span></span>
+<span><span class="co">#&gt; 1 0             0.148                 0.05 0.05      </span></span>
+<span><span class="co">#&gt; 2 0.000000152   0.148                 0.05 0.05      </span></span>
+<span><span class="co">#&gt; 3 0.000000504   0.148                 0.05 0.05      </span></span>
+<span><span class="co">#&gt; 4 0.00000168    0.148                 0.05 0.05      </span></span>
+<span><span class="co">#&gt; 5 0.00000559    0.148                 0.05 0.05      </span></span>
+<span><span class="co">#&gt; 6 0.0000186     0.148                 0.05 0.05</span></span></code></pre></div>
 </div>
 <p>Each row is one combination at which the joint proportion affected meets the target given in the <code>proportion</code> column, to within the tolerance set by <code>diff_error</code> (a percentage, 1 by default). Under Independent Action these combinations are found by searching a grid of <code>n_prop</code> proportions for each stressor that has not been fixed (100 by default) and interpolating the crossing of the target, so a larger <code>n_prop</code> may give a more precise curve and takes longer to compute.</p>
 <div class="cell" data-layout-align="center">
@@ -321,17 +321,17 @@ Figure 4: Combinations of diuron and ametryn affecting 0.05 of species, under I
 <span>  ca <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">signif</a></span><span class="op">(</span><span class="va">curve_ca</span><span class="op">$</span><span class="va">ametryn</span>, <span class="fl">3</span><span class="op">)</span></span>
 <span><span class="op">)</span></span>
 <span><span class="co">#&gt;    diuron       ia      ca</span></span>
-<span><span class="co">#&gt; 1  0.0000 6.21e-02 0.06210</span></span>
-<span><span class="co">#&gt; 2  0.0352 4.97e-02 0.05590</span></span>
-<span><span class="co">#&gt; 3  0.0704 4.21e-02 0.04970</span></span>
-<span><span class="co">#&gt; 4  0.1060 3.52e-02 0.04350</span></span>
-<span><span class="co">#&gt; 5  0.1410 2.84e-02 0.03730</span></span>
-<span><span class="co">#&gt; 6  0.1760 2.18e-02 0.03110</span></span>
-<span><span class="co">#&gt; 7  0.2110 1.54e-02 0.02480</span></span>
-<span><span class="co">#&gt; 8  0.2470 9.43e-03 0.01860</span></span>
-<span><span class="co">#&gt; 9  0.2820 4.40e-03 0.01240</span></span>
-<span><span class="co">#&gt; 10 0.3170 9.59e-04 0.00621</span></span>
-<span><span class="co">#&gt; 11 0.3520 9.19e-10 0.00000</span></span></code></pre></div>
+<span><span class="co">#&gt; 1  0.0000 0.062100 0.06210</span></span>
+<span><span class="co">#&gt; 2  0.0352 0.049700 0.05590</span></span>
+<span><span class="co">#&gt; 3  0.0704 0.042100 0.04970</span></span>
+<span><span class="co">#&gt; 4  0.1060 0.035200 0.04350</span></span>
+<span><span class="co">#&gt; 5  0.1410 0.028400 0.03730</span></span>
+<span><span class="co">#&gt; 6  0.1760 0.021800 0.03110</span></span>
+<span><span class="co">#&gt; 7  0.2110 0.015400 0.02480</span></span>
+<span><span class="co">#&gt; 8  0.2470 0.009430 0.01860</span></span>
+<span><span class="co">#&gt; 9  0.2820 0.004400 0.01240</span></span>
+<span><span class="co">#&gt; 10 0.3170 0.000959 0.00621</span></span>
+<span><span class="co">#&gt; 11 0.3520 0.000000 0.00000</span></span></code></pre></div>
 </div>
 <p>Interpolating the Independent Action curve at the diuron concentrations returned under concentration addition compares both models at identical diuron concentrations. Concentration addition allows more ametryn at each interior point, by a factor that rises from about 1.1 next to the ametryn axis to about 2.8 at 0.282 µg/L of diuron, and more steeply over the last two points, where the Independent Action curve approaches zero. The curves meet at both ends, where one herbicide is absent and the models coincide.</p>
 </section><section class="section level2"><h2 id="a-mixture-spanning-both-models">A mixture spanning both models<a class="anchor" aria-label="anchor" href="#a-mixture-spanning-both-models"></a>

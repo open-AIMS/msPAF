@@ -115,6 +115,19 @@
 
 ### Changes in behaviour
 
+- Under Independent Action with two free stressors,
+  [`additive_hc()`](https://open-aims.github.io/msPAF/dev/reference/additive_hc.md)
+  returns additional points towards both axes of each co-dependence
+  curve. These points extend the curve on logarithmic scales, where zero
+  cannot be shown. The proportions for one free stressor are spaced
+  logarithmically from 1e-08 to the lower limit of the grid, where that
+  limit exceeds 1e-08. The other free stressor supplies the remaining
+  effect. For single lognormal distributions fitted to `ccme_boron` and
+  `ccme_silver` at a target of 0.1 and `n_prop = 100`, the lowest
+  positive concentrations decreased from 0.128 to 0.0122 for boron and
+  from 0.0112 to 0.0008 for silver
+  ([\#67](https://github.com/open-AIMS/msPAF/issues/67)).
+
 - [`additive_hc()`](https://open-aims.github.io/msPAF/dev/reference/additive_hc.md)
   rejects a stressor named `additive_proportions`, `proportion` or
   `diff_vals`, the names it uses for its own columns, as
@@ -306,6 +319,19 @@
   ([\#19](https://github.com/open-AIMS/msPAF/issues/19)).
 
 ### Bug fixes
+
+- [`additive_hc()`](https://open-aims.github.io/msPAF/dev/reference/additive_hc.md)
+  now requires one curve per stressor. With `average = FALSE` and
+  several distributions per SSD, the grid combined predictions from
+  different distributions and the axis points used only the first.
+  Select one distribution per SSD or use the default model average.
+
+- A stressor named `p` or `diff_error` could change which points
+  [`additive_hc()`](https://open-aims.github.io/msPAF/dev/reference/additive_hc.md)
+  retained under Independent Action. With a stressor named `p`, the
+  `proportion` column also contained its concentrations. The filter now
+  uses the supplied tolerance and the target proportion, and each row is
+  labelled with its target.
 
 - [`hp_fun()`](https://open-aims.github.io/msPAF/dev/reference/hp_fun.md)
   on a `bnecfit` now returns `lcl` below `ucl`. The two were reversed,
