@@ -126,10 +126,11 @@ documents `x` as a named list again.
 ## 3. Dependencies
 
 Installed and working as of 2026-12-07 (Windows R 4.5.1): ssdtools 2.7.0, ssddata 2.0.0.9000,
-bayesnec 2.1.3.1, brms 2.23.0, toxval 1.0.0. The stored test values were
+brms 2.23.0. The stored test values were
 unchanged by the move from ssdtools 2.4.0 and ssddata 1.0.0.
 
-`predev` requires toxval 2.0.0.9000 and bayesnec 3.0.0, and is developed against the
+msPAF requires toxval 2.0.0.9000 and bayesnec 3.0.0 on every branch, `dev` and `main`
+included, since PR #66 merged `predev` into `dev`, and is developed against the
 `predev` branches of both. toxval `main` and the tag `v2.0.0` are also 2.0.0 and lack
 `effect_at()`, so the `.9000` suffix, set on toxval `predev` at `ba7cda8`, is what the
 version requirement tests (#50). The tests were last run on 2026-12-24 against toxval
@@ -138,10 +139,11 @@ version requirement tests (#50). The tests were last run on 2026-12-24 against t
 in a separate library, `mspaf-predev-lib` beside the user library under
 `%LOCALAPPDATA%/R/`, which must come first on the library path: set `R_LIBS` to it in the
 same shell command as `Rscript`, or call `.libPaths()` with it first in an R session.
-The user library keeps toxval 1.0.0 for `dev`; never install the `predev` packages into it.
-On `predev`, DESCRIPTION has `Remotes: open-AIMS/toxval@predev, open-AIMS/bayesnec@predev`,
+The user library still contains toxval 1.0.0, which no longer satisfies the requirement, so
+every branch is run from `mspaf-predev-lib` until toxval there is upgraded.
+DESCRIPTION has `Remotes: open-AIMS/toxval@predev, open-AIMS/bayesnec@predev`,
 so `pak` and `remotes` install the branches the package is developed against. Without the
-`@predev`, they install toxval's default branch, `main`, which lacks functions `predev`
+`@predev`, they install toxval's default branch, `main`, which lacks functions msPAF
 needs, such as `effect_at()` (toxval#153). bayesnec is listed because toxval has it
 only in Suggests, so its own `Remotes` entry for bayesnec is not followed. When `predev` is
 merged into `dev` or `main`, point `Remotes` at the tags `open-AIMS/toxval@v2.1.0` and
@@ -302,8 +304,9 @@ particular the golden-value collision table.
 
 ### 1. Remaining toxval 2.0.0 work
 
-`hc_fun.bnecfit()` was rewritten for toxval 2.0.0 on `predev` (#27). `dev` still runs
-against toxval 1.0.0 until `predev` is merged into it. These points remain open:
+`hc_fun.bnecfit()` was rewritten for toxval 2.0.0 on `predev` (#27), and PR #66 merged that
+work into `dev`, so every branch now runs against toxval 2.0.0.9000. These points remain
+open:
 
 * toxval's warning about censored draws has no condition class, so
   `muffle_toxval_censoring()` matches its text, in both the `predev` and the `main`
